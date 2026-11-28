@@ -4,6 +4,7 @@ import { buildApp } from './app';
 import { loadConfig, type Config, type VapidConfig } from './config';
 import { startMaintenance } from './maintenance';
 import { createDb } from './db/client';
+import { createMemoryBus, createRedisBus } from './core/events';
 import { createInviteCode } from './core/invites';
 import { startBackgroundJobs } from './modules/rooms/jobs';
 import { createGifsRuProvider } from './core/gifs/gifsru';
@@ -50,7 +51,9 @@ const mailer = new ConsoleMailer((message) => app.log.info(message));
 const voice = config.voice ? createLiveKitGateway(config.voice) : null;
 const media = config.mediaDir ? new DiskMediaStorage(config.mediaDir) : new MemoryMediaStorage();
 const gifs = config.gifsRuApiKey ? createGifsRuProvider(config.gifsRuApiKey) : null;
-const app = await buildApp({ config, db, mailer, push, voice, media, gifs });
+const events = config.redisUrl ? createRedisBus(config.redisUrl, (error) => app.log.error(error)) : createMemoryBus();
+const app = await buildApp({ config, db, mailer, push, voice, media, gifs, events });
+if (!config.redisUrl) app.log.info('REDIS_URL не задан: новые комментарии рассылаются только внутри этого сервера');
 if (!gifs) app.log.warn('GIFS_RU_API_KEY не задан: окно GIF будет отвечать «недоступно»');
 
 await startBackgroundJobs({ db, schedule: config.schedule, push, voice, onError: (error) => app.log.error(error) });

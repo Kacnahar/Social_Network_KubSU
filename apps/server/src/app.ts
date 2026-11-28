@@ -3,12 +3,14 @@
 
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
+import websocket from '@fastify/websocket';
 import type { ErrorCode, ErrorResponse } from '@app/shared';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
 import { registerAdminRoutes } from './admin/routes';
 import type { Config } from './config';
 import { ApiError } from './core/errors';
+import { createMemoryBus, type EventBus } from './core/events';
 import type { GifProvider } from './core/gifs/gifsru';
 import { registerGifsRoutes } from './core/gifs/routes';
 import type { Mailer } from './core/mailer';
@@ -34,13 +36,15 @@ export type AppDeps = {
   media: MediaStorage;
   // Источник GIF (gifs.ru); null — ключ не задан, GIF недоступны
   gifs: GifProvider | null;
+  // Рассылка событий реального времени; не задана — в памяти этого сервера
+  events?: EventBus;
   // Сообщает о каждом зарегистрированном адресе — для автотестов, которые проверяют все адреса сразу
   onRoute?: (route: { method: string; url: string }) => void;
 };
 
 const errorBody = (code: ErrorCode, message: string): ErrorResponse => ({ error: { code, message } });
 
-export async function buildApp({ config, db, mailer, push, voice, media, gifs, onRoute }: AppDeps): Promise<FastifyInstance> {
+export async function buildApp({ config, db, mailer, push, voice, media, gifs, events = createMemoryBus(), onRoute }: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({ logger: config.env !== 'test' });
 
   if (onRoute) {
@@ -53,6 +57,8 @@ export async function buildApp({ config, db, mailer, push, voice, media, gifs, o
     origin: config.corsOrigins,
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
   });
+  // Приложение по WebSocket шлёт только короткое сообщение с токеном
+  await app.register(websocket, { options: { maxPayload: 2048 } });
   await app.register(rateLimit, {
     max: config.rateLimitPerMinute,
     timeWindow: '1 minute',
@@ -89,7 +95,7 @@ export async function buildApp({ config, db, mailer, push, voice, media, gifs, o
   registerCoreRoutes(app, { config, db, mailer, push, media });
   registerGifsRoutes(app, { db, gifs, rateLimitPerMinute: config.gifsRateLimitPerMinute });
   registerRoomsRoutes(app, { db, voice });
-  registerPostsRoutes(app, { db, media });
+  registerPostsRoutes(app, { db, media, push, events });
   registerFeedRoutes(app, { db });
   registerStoriesRoutes(app, { db, media });
   registerAdminRoutes(app, { config, db, media, voice });

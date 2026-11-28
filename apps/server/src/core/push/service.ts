@@ -3,7 +3,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { generateVAPIDKeys, sendNotification } from 'web-push';
 import type { VapidConfig } from '../../config';
 import type { Db } from '../../db/client';
-import { accounts, pushSubscriptions } from '../../db/schema';
+import { accounts, profiles, pushSubscriptions } from '../../db/schema';
 import { isBanned } from '../account';
 import { ApiError } from '../errors';
 
@@ -110,6 +110,10 @@ export async function broadcastPush(
   // Здесь бан без срока тоже считается действующим
   const targets = rows.filter((row) => !isBanned(row, now) && (!onlyWith || can(row.role, onlyWith)));
 
+  await deliver(deps, targets, message, ttlSeconds);
+}
+
+async function deliver(deps: BroadcastDeps, targets: PushTarget[], message: PushMessage, ttlSeconds: number): Promise<void> {
   const gone: string[] = [];
   for (let index = 0; index < targets.length; index += SEND_BATCH_SIZE) {
     const batch = targets.slice(index, index + SEND_BATCH_SIZE);
@@ -120,4 +124,28 @@ export async function broadcastPush(
     });
   }
   if (gone.length > 0) await deps.db.delete(pushSubscriptions).where(inArray(pushSubscriptions.endpoint, gone));
+}
+
+// Уведомление конкретным людям (по номерам профилей), кроме забаненных
+export async function pushToProfiles(
+  deps: BroadcastDeps,
+  profileIds: string[],
+  message: PushMessage,
+  ttlSeconds: number,
+  now: Date,
+): Promise<void> {
+  if (profileIds.length === 0) return;
+  const rows = await deps.db
+    .select({
+      endpoint: pushSubscriptions.endpoint,
+      p256dh: pushSubscriptions.p256dh,
+      auth: pushSubscriptions.auth,
+      status: accounts.status,
+      bannedUntil: accounts.bannedUntil,
+    })
+    .from(pushSubscriptions)
+    .innerJoin(accounts, eq(accounts.id, pushSubscriptions.accountId))
+    .innerJoin(profiles, eq(profiles.accountId, accounts.id))
+    .where(inArray(profiles.id, profileIds));
+  await deliver(deps, rows.filter((row) => !isBanned(row, now)), message, ttlSeconds);
 }

@@ -1,7 +1,7 @@
 // Таблицы МОДУЛЯ «Посты». Работают с открытым профилем; о комнатах и персоне ничего не знают.
 
 import type { Gif } from '@app/shared';
-import { integer, jsonb, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
+import { index, integer, jsonb, pgTable, primaryKey, text, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { id, time } from './columns';
 import { mediaFiles, profiles } from './core';
 
@@ -13,6 +13,8 @@ export const posts = pgTable('posts', {
   text: text('text').notNull(),
   // GIF из gifs.ru: идентификатор, адреса и размеры; сам файл у нас не хранится
   gif: jsonb('gif').$type<Gif>(),
+  // Счётчик комментариев и ответов (без удалённых «заглушек»). Меняется только в modules/posts/comments.ts
+  commentCount: integer('comment_count').notNull().default(0),
   createdAt: time('created_at').notNull(),
 });
 
@@ -45,18 +47,49 @@ export const postLikes = pgTable(
   (table) => [primaryKey({ columns: [table.postId, table.profileId] })],
 );
 
-export const postComments = pgTable('post_comments', {
-  id: id(),
-  postId: uuid('post_id')
-    .notNull()
-    .references(() => posts.id, { onDelete: 'cascade' }),
-  authorProfileId: uuid('author_profile_id')
-    .notNull()
-    .references(() => profiles.id, { onDelete: 'cascade' }),
-  text: text('text').notNull(),
-  gif: jsonb('gif').$type<Gif>(),
-  createdAt: time('created_at').notNull(),
-});
+// Комментарии деревом: parentId — на какой комментарий ответ, rootId — верхний комментарий ветки.
+// У комментария к самому посту оба поля пустые.
+export const postComments = pgTable(
+  'post_comments',
+  {
+    id: id(),
+    postId: uuid('post_id')
+      .notNull()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    // Пусто только у удалённого комментария, оставленного в ветке ради ответов («Комментарий удалён»)
+    authorProfileId: uuid('author_profile_id').references(() => profiles.id, { onDelete: 'cascade' }),
+    parentId: uuid('parent_id').references((): AnyPgColumn => postComments.id, { onDelete: 'cascade' }),
+    rootId: uuid('root_id').references((): AnyPgColumn => postComments.id, { onDelete: 'cascade' }),
+    text: text('text').notNull(),
+    gif: jsonb('gif').$type<Gif>(),
+    // Сколько прямых ответов у комментария (вместе с удалёнными «заглушками», пока те стоят в ветке)
+    replyCount: integer('reply_count').notNull().default(0),
+    // Удалён, но оставлен в ветке: текст, GIF и автор стёрты
+    deletedAt: time('deleted_at'),
+    createdAt: time('created_at').notNull(),
+  },
+  (table) => [
+    index('post_comments_post_created_idx').on(table.postId, table.createdAt),
+    index('post_comments_parent_idx').on(table.parentId),
+    index('post_comments_root_idx').on(table.rootId, table.createdAt),
+  ],
+);
+
+// Блокировки между пользователями: blocker заблокировал blocked. Пока проверяются только в комментариях;
+// кнопки «Заблокировать» в приложении ещё нет (отдельный этап)
+export const profileBlocks = pgTable(
+  'profile_blocks',
+  {
+    blockerProfileId: uuid('blocker_profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    blockedProfileId: uuid('blocked_profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    createdAt: time('created_at').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.blockerProfileId, table.blockedProfileId] }), index('profile_blocks_blocked_idx').on(table.blockedProfileId)],
+);
 
 // Жалобы на посты и комментарии. Разбирать их будет админ (админка — позже)
 export const postReports = pgTable('post_reports', {

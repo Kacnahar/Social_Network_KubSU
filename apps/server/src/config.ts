@@ -44,6 +44,8 @@ const envSchema = z.object({
   // Ключ каталога gifs.ru (поиск GIF). Только здесь, в переменных окружения сервера; в приложение не попадает
   GIFS_RU_API_KEY: z.string().trim().min(1).optional(),
   GIFS_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(90),
+  // Redis для рассылки событий между серверами (новые комментарии). Не задан — события живут в памяти одного сервера
+  REDIS_URL: z.string().trim().min(1).optional(),
 });
 
 // url — адрес для приложений; apiUrl — адрес, по которому к серверу звука ходит наш сервер
@@ -90,6 +92,8 @@ export type Config = {
   gifsRuApiKey: string | null;
   // Сколько запросов GIF в минуту можно одному человеку
   gifsRateLimitPerMinute: number;
+  // null — Redis не подключён
+  redisUrl: string | null;
 };
 
 export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
@@ -151,6 +155,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     adminEmailHashes,
     gifsRuApiKey: parsed.GIFS_RU_API_KEY ?? null,
     gifsRateLimitPerMinute: parsed.GIFS_RATE_LIMIT_PER_MINUTE,
+    redisUrl: parsed.REDIS_URL ?? null,
     mediaDir: parsed.MEDIA_DIR ?? (parsed.NODE_ENV === 'test' ? null : '.data/media'),
     voice,
     devLiveSlot: parsed.DEV_LIVE_SLOT ?? parsed.NODE_ENV === 'development',

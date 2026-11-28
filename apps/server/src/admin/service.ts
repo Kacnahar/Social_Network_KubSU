@@ -2,6 +2,7 @@
 // Жалобы соцсети работают с профилем, жалобы комнат — с персоной. Связь «аккаунт ↔ персона»
 // админка не читает: раскрытие личности по нику здесь не предусмотрено.
 
+import { removeComment } from '../modules/posts/commentRemoval';
 import {
   ADMIN_PAGE_SIZE,
   mediaPath,
@@ -144,7 +145,7 @@ export async function listPostReports(db: Db, status: ReportStatus, now: Date): 
     ...offenderIds,
     ...rows.flatMap((row) => (row.reporterProfileId ? [row.reporterProfileId] : [])),
     ...postRows.map((row) => row.authorProfileId),
-    ...commentRows.map((row) => row.authorProfileId),
+    ...commentRows.flatMap((row) => (row.authorProfileId ? [row.authorProfileId] : [])),
   ]);
   const postsById = new Map(postRows.map((row) => [row.id, row]));
   const commentsById = new Map(commentRows.map((row) => [row.id, row]));
@@ -158,7 +159,7 @@ export async function listPostReports(db: Db, status: ReportStatus, now: Date): 
   return {
     reports: rows.map((row) => {
       const record = row.targetType === 'post' ? postsById.get(row.targetId) : commentsById.get(row.targetId);
-      const author = record ? authors.get(record.authorProfileId) : undefined;
+      const author = record?.authorProfileId ? authors.get(record.authorProfileId) : undefined;
       return {
         reportId: row.id,
         targetType: row.targetType,
@@ -219,8 +220,8 @@ export async function removeReportedRecord(deps: AdminDeps, admin: Admin, report
     // Вместе с постом удаляются и сами файлы фото
     for (const photo of photos) await deleteMedia(deps, photo.mediaId);
   } else {
-    const deleted = await db.delete(postComments).where(eq(postComments.id, report.targetId)).returning({ id: postComments.id });
-    removed = deleted.length > 0;
+    // Комментарий с ответами остаётся в ветке как «Комментарий удалён»
+    removed = await db.transaction((tx) => removeComment(tx, report.targetId, now));
   }
 
   await db

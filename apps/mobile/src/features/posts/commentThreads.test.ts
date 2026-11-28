@@ -8,6 +8,13 @@ const comment = (commentId: string): Comment => ({
   text: commentId,
   createdAt: '2026-11-22T10:00:00.000Z',
   canDelete: false,
+  postId: 'post',
+  parentId: null,
+  rootId: null,
+  deleted: false,
+  replyCount: 0,
+  isPostAuthor: false,
+  replyTo: null,
 });
 
 const ids = (nodes: TreeNode[]) => nodes.map((node) => node.comment.commentId);
@@ -46,6 +53,16 @@ describe('buildTree', () => {
     expect(d?.depth).toBe(2);
     expect(d?.mentionOf?.commentId).toBe('c');
     expect(level1?.children[2]?.mentionOf?.commentId).toBe('d');
+  });
+
+  it('считает ответы, которые сервер ещё не прислал; на предельном уровне — у предка', () => {
+    // a (всего 5 ответов, загружен 1) → b (всего 2, загружен 1) → c (всего 3, не загружено ничего)
+    const loaded = [{ ...comment('a'), replyCount: 5 }, { ...comment('b'), replyCount: 2 }, { ...comment('c'), replyCount: 3 }];
+    const parent: Record<string, string> = { b: 'a', c: 'b' };
+    const [a] = buildTree(loaded, (id) => parent[id]);
+    const b = a?.children[0];
+    expect([a?.missing, b?.missing, b?.children[0]?.missing]).toEqual([4, 4, 0]);
+    expect(buildTree([comment('x')], () => undefined)[0]?.missing).toBe(0);
   });
 });
 

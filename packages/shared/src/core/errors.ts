@@ -23,6 +23,7 @@ export const ERROR_CODES = [
   'gifs_unavailable',
   'nickname_required',
   'account_banned',
+  'user_blocked',
   'not_found',
   'internal_error',
 ] as const;

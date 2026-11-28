@@ -142,7 +142,9 @@ export function CommentsCard({ postId, now, onCountChange }: CommentsCardProps) 
   );
 }
 
-function CommentRow({ comment, now, onRemoved }: { comment: Comment; now: Date; onRemoved: (commentId: string) => void }) {
+function CommentRow({ comment: full, now, onRemoved }: { comment: Comment; now: Date; onRemoved: (commentId: string) => void }) {
+  // Удалённый комментарий приходит без автора; эта (старая) карточка показывает его безымянным
+  const comment = { ...full, author: full.author ?? { profileId: '', displayName: 'Комментарий удалён', avatarUrl: null, role: 'guest' as const } };
   const router = useRouter();
   const colors = useColors();
   const fail = useFail();

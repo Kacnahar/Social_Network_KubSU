@@ -141,10 +141,19 @@ GIF берутся из каталога gifs.ru. Приложение ходи�
 | `DELETE /v1/posts/:postId` | Удалить свой пост вместе с фото, лайками и комментариями | автор |
 | `GET /v1/profiles/:profileId/posts?before=…` | Посты человека, новые сверху, по 20 | все вошедшие |
 | `PUT/DELETE /v1/posts/:postId/like` | Поставить или убрать лайк | студент, преподаватель |
-| `GET /v1/posts/:postId/comments?after=…` | Комментарии, от старых к новым, по 50 | все вошедшие |
-| `POST /v1/posts/:postId/comments` | Написать комментарий: текст (до 1000 знаков) и/или один GIF (`gif`) | студент, преподаватель |
-| `DELETE /v1/posts/comments/:commentId` | Удалить комментарий | автор комментария или автор поста |
+| `GET /v1/posts/:postId/comments?after=…` | Верхние комментарии поста, от старых к новым, по 20; у каждого — первые 3 ответа его ветки | все вошедшие |
+| `GET /v1/posts/comments/:commentId/replies?after=…` | «Показать ещё»: остальные ответы ветки (все уровни), от старых к новым, по 50. Годится номер верхнего комментария или любого ответа ветки | все вошедшие |
+| `POST /v1/posts/:postId/comments` | Написать комментарий: текст (до 1000 знаков) и/или один GIF (`gif`); `parentId` — ответ на комментарий этого же поста | студент, преподаватель |
+| `DELETE /v1/posts/comments/:commentId` | Удалить комментарий. Если у него есть ответы, он остаётся в ветке как «Комментарий удалён» | автор комментария или автор поста |
 | `POST /v1/posts/:postId/report`, `POST /v1/posts/comments/:commentId/report` | Пожаловаться | все вошедшие, включая гостя |
+
+Комментарий в ответах: `commentId`, `postId`, `parentId` (на какой комментарий ответ; `null` — комментарий к посту), `rootId` (верхний комментарий ветки; `null` — это он сам), `author` (профиль; `null` у удалённого), `text`, `gif`, `createdAt`, `canDelete`, `deleted` (удалён, но стоит в ветке: текст, GIF и автор стёрты), `replyCount` (прямых ответов), `isPostAuthor` (написал автор поста — значок «Автор»), `replyTo` (`{ profileId, displayName }` автора родителя; `null` — не ответ или родитель удалён). У верхнего комментария в списке ещё `replies` (первые ответы ветки) и `repliesCursor` (передать в `?after=` запроса ответов; `null` — ветка пришла целиком).
+
+Отказы при комментировании: родитель из другого поста — `validation_error`; родителя нет или он удалён — `not_found`; гость — `forbidden`; один из пары заблокировал другого (автор поста или автор родителя и пишущий) — `user_blocked`. Таблица блокировок на сервере есть, запросов «заблокировать / разблокировать» пока нет.
+
+Уведомления (браузерный push, если человек на них подписан): автору родительского комментария — «Вам ответили», автору поста — «Новый комментарий»; себе не приходят, одному человеку — одно. В тексте нет имён и слов комментария.
+
+Реальное время: `GET /v1/posts/:postId/comments/live` — WebSocket. После подключения приложение первым сообщением шлёт `{ "token": "…" }` (в адресе токена нет); на это даётся 10 секунд. Сервер отвечает `{ "type": "ready" }` и дальше присылает события этого поста: `{ "type": "comment_added", "comment": {…} }` (тот же вид комментария, `canDelete` посчитан для смотрящего) и `{ "type": "comment_removed", "commentId": "…" }`. Подключиться может любой вошедший, включая гостя. Неверный токен — соединение закрывается с кодом 4401, поста нет — 4404. Между серверами события ходят через Redis pub/sub (`REDIS_URL`); без него — внутри одного сервера. Удаление админом и удаление аккаунта событий пока не шлют.
 
 В ответе о посте: автор (профиль: идентификатор, имя, аватар, роль), текст, фото с размерами, GIF (`gif` или `null`), число лайков, поставил ли лайк я, число комментариев, время, могу ли я удалить. Чтобы публиковать, лайкать и комментировать, нужен заполненный профиль — иначе отказ `profile_required`.
 
@@ -253,4 +262,4 @@ GIF берутся из каталога gifs.ru. Приложение ходи�
 
 ## Коды ошибок
 
-`validation_error`, `invalid_invite`, `invalid_code`, `too_many_requests`, `unauthorized`, `nickname_invalid`, `nickname_taken`, `nickname_change_too_soon`, `nickname_required`, `room_not_open`, `account_banned`, `voice_unavailable`, `push_unavailable`, `not_found`, `internal_error`. `forbidden` (роль не позволяет), `profile_required` (сначала заполните профиль), `media_invalid`, `media_too_large`, `gifs_unavailable` (каталог GIF сейчас недоступен).
+`validation_error`, `invalid_invite`, `invalid_code`, `too_many_requests`, `unauthorized`, `nickname_invalid`, `nickname_taken`, `nickname_change_too_soon`, `nickname_required`, `room_not_open`, `account_banned`, `voice_unavailable`, `push_unavailable`, `not_found`, `internal_error`. `forbidden` (роль не позволяет), `profile_required` (сначала заполните профиль), `media_invalid`, `media_too_large`, `gifs_unavailable` (каталог GIF сейчас недоступен), `user_blocked` (один из двоих заблокировал другого).
