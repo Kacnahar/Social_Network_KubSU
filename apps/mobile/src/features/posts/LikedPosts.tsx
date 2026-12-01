@@ -4,14 +4,16 @@ import { Button, ErrorText } from '../../ui/components';
 import { type, useColors } from '../../ui/theme';
 import { useFeed } from '../feed/useFeed';
 import { PostCard } from './PostCard';
+import { applyLikedFilter } from '../settings/liked';
+import type { LikedFilter } from '../settings/settingsContent';
 
 // «Мне нравится»: посты с моим сердечком, новые сверху. Пока берём их из загруженной ленты (отдельного
 // запроса «мои лайки» на сервере нет); снял сердечко — пост пропадает из списка
-export function LikedPosts() {
+export function LikedPosts({ filter = 'new', now }: { filter?: LikedFilter; now?: Date } = {}) {
   const colors = useColors();
   const feed = useFeed();
   const { state } = feed;
-  const liked: Post[] = state.status === 'ready' ? state.posts.filter((post) => post.likedByMe) : [];
+  const liked: Post[] = state.status === 'ready' ? applyLikedFilter(state.posts.filter((post) => post.likedByMe), (post) => post.createdAt, filter, now ?? feed.now) : [];
 
   return (
     <View>

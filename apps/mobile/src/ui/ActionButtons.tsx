@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
 import { CommentIcon, HeartIcon, ShareIcon } from './icons';
-import { useSound } from './soundStore';
 import { type, useColors, useReduceMotion } from './theme';
 
 // Кнопки под постом и под комментарием: «нравится», «комментарии», «поделиться».
@@ -109,7 +108,6 @@ type LikeProps = {
 export function LikeButton({ liked, count, onPress, size = 22, label, idleColor }: LikeProps) {
   const colors = useColors();
   const reduceMotion = useReduceMotion();
-  const sound = useSound();
   const pop = useRef(new Animated.Value(1)).current;
   const burst = useRef(new Animated.Value(0)).current;
   const first = useRef(true);
@@ -123,12 +121,12 @@ export function LikeButton({ liked, count, onPress, size = 22, label, idleColor 
     if (liked === wasLiked.current) return;
     wasLiked.current = liked;
     if (!liked || reduceMotion) return;
-    if (Platform.OS === 'android' && sound.vibration) Vibration.vibrate(12);
+    if (Platform.OS === 'android') Vibration.vibrate(12);
     pop.setValue(0.7);
     Animated.spring(pop, { toValue: 1, speed: 14, bounciness: 14, useNativeDriver: native }).start();
     burst.setValue(0);
     Animated.timing(burst, { toValue: 1, duration: 420, easing: Easing.out(Easing.quad), useNativeDriver: native }).start();
-  }, [liked, reduceMotion, sound.vibration, pop, burst]);
+  }, [liked, reduceMotion, pop, burst]);
 
   const tone = liked ? colors.danger : (idleColor ?? colors.muted);
   const accessible = label ?? (onPress ? 'Нравится' : `Нравится: ${count ?? 0}`);

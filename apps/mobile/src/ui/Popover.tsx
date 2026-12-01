@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from '
 import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, Text, Vibration, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CheckIcon } from './icons';
-import { useSound } from './soundStore';
 import { type, useColors, useReduceMotion, useScheme } from './theme';
 
 // Всплывающее меню рядом с кнопкой (как контекстные меню iOS). Открывается от нажатой кнопки: под ней, а если снизу
@@ -40,7 +39,6 @@ export function Popover({ visible, anchor, onClose, size = 'menu', children }: P
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
-  const sound = useSound();
   const [mounted, setMounted] = useState(visible);
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   const progress = useRef(new Animated.Value(0)).current;
@@ -71,7 +69,7 @@ export function Popover({ visible, anchor, onClose, size = 'menu', children }: P
   useEffect(() => {
     if (!visible || !box || opened.current) return;
     opened.current = true;
-    if (Platform.OS === 'android' && sound.vibration) Vibration.vibrate(8);
+    if (Platform.OS === 'android') Vibration.vibrate(8);
     if (reduceMotion) {
       progress.setValue(1);
       return;

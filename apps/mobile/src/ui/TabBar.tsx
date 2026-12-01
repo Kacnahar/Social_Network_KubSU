@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
 import { Glass, TAB_BAR } from './components';
 import { CatalogIcon, FeedIcon, MapIcon, ProfileIcon, VoiceIcon } from './icons';
-import { useSound } from './soundStore';
 import { VoicePulse } from './VoicePulse';
 import { VoiceWaves } from './VoiceWaves';
 import { radius, type, useColors, useReduceMotion } from './theme';
@@ -86,7 +85,6 @@ export function TabBar({ state, navigateToTab, emitter, insets }: TabBarProps) {
   const colors = useColors();
   const voicePress = usePressScale(0.94);
   const reduceMotion = useReduceMotion();
-  const sound = useSound();
   const current = state.routes[state.index]?.name;
 
   // Подложка-«пилюля» под активной вкладкой: перетекает на новое место пружинкой. Под «Войс» не заходит — там свой круг
@@ -111,7 +109,7 @@ export function TabBar({ state, navigateToTab, emitter, insets }: TabBarProps) {
 
   // Лёгкая вибрация при нажатии: только на Android (на iPhone встроенная вибрация слишком резкая, нужен пакет haptics)
   const tick = () => {
-    if (Platform.OS === 'android' && sound.vibration) Vibration.vibrate(8);
+    if (Platform.OS === 'android') Vibration.vibrate(8);
   };
 
   const routeOf = (name: TabName) => state.routes.find((route) => route.name === name);

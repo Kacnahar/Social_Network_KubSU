@@ -6,7 +6,7 @@ import { useSession, useSignedIn } from '../../lib/session';
 import { BackButton } from '../../ui/BackButton';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { Button, Screen, Title } from '../../ui/components';
-import { BellIcon, BlockIcon, GlobeIcon, HeartIcon, LockIcon, MarkIcon, ProfileIcon, SpeakerIcon, ThemeIcon } from '../../ui/icons';
+import { BellIcon, BlockIcon, GlobeIcon, HeartIcon, LockIcon, MarkIcon, ProfileIcon, ThemeIcon, TranslateIcon } from '../../ui/icons';
 import { SettingsGroup, SettingsRow } from '../../ui/SettingsList';
 import { themeChoiceLabel } from '../../ui/themeChoice';
 import { useThemeChoice } from '../../ui/themeStore';
@@ -49,9 +49,9 @@ export default function SettingsScreen() {
       {full ? (
         <SettingsGroup>
           <SettingsRow title="Аккаунт" icon={<ProfileIcon color={icon} />} onPress={() => open('account')} />
+          <SettingsRow title="Live Translate" icon={<TranslateIcon color={icon} />} onPress={() => open('translate')} />
           <SettingsRow title="Мне нравится" icon={<HeartIcon color={icon} background={colors.background} size={20} />} onPress={() => open('liked')} />
           <SettingsRow title="Уведомления" icon={<BellIcon color={icon} />} onPress={() => open('notifications')} />
-          <SettingsRow title="Звук" icon={<SpeakerIcon color={icon} />} onPress={() => open('sound')} />
           <SettingsRow title="Конфиденциальность и безопасность" icon={<LockIcon color={icon} />} onPress={() => open('privacy')} />
           <SettingsRow title="Заблокированные" icon={<BlockIcon color={icon} />} onPress={() => open('blocked')} />
         </SettingsGroup>

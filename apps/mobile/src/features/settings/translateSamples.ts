@@ -1,0 +1,25 @@
+// TODO: тексты примера «Как это выглядит» в Live Translate — по одному на каждый язык (ключ — код языка из TRANSLATE_LANGUAGES).
+// Это перевод фразы из settingsContent.ts → TRANSLATE_SAMPLE_ORIGINAL. Поправьте любой текст здесь.
+export const TRANSLATE_SAMPLES: Record<string, string> = {
+  ru: 'Кто идёт сегодня в библиотеку готовиться к экзамену? Можно сесть вместе.',
+  hy: 'Ո՞վ է այսօր գնում գրադարան՝ քննությանը պատրաստվելու։ Կարող ենք միասին նստել։',
+  en: 'Who is going to the library today to study for the exam? We can sit together.',
+  es: '¿Quién va hoy a la biblioteca a prepararse para el examen? Podemos sentarnos juntos.',
+  it: "Chi va oggi in biblioteca a prepararsi per l'esame? Possiamo sederci insieme.",
+  de: 'Wer geht heute in die Bibliothek, um für die Prüfung zu lernen? Wir können uns zusammensetzen.',
+  fr: "Qui va à la bibliothèque aujourd'hui pour réviser l'examen ? On peut s'asseoir ensemble.",
+  ar: 'من سيذهب اليوم إلى المكتبة للتحضير للامتحان؟ يمكننا الجلوس معًا.',
+  ja: '今日、試験勉強のために図書館に行く人はいますか？一緒に座りましょう。',
+  zh: '今天谁去图书馆准备考试？我们可以坐在一起。',
+  tr: 'Bugün sınava hazırlanmak için kim kütüphaneye gidiyor? Birlikte oturabiliriz.',
+  pt: 'Quem vai hoje à biblioteca estudar para o exame? Podemos sentar juntos.',
+  ko: '오늘 시험 공부하러 도서관 가는 사람 있어요? 같이 앉아요.',
+  hi: 'आज परीक्षा की तैयारी के लिए कौन लाइब्रेरी जा रहा है? हम साथ बैठ सकते हैं।',
+  vi: 'Hôm nay ai đến thư viện ôn thi không? Chúng ta có thể ngồi cùng nhau.',
+  uz: "Bugun imtihonga tayyorlanish uchun kim kutubxonaga boradi? Birga o'tirsak bo'ladi.",
+  kk: 'Бүгін емтиханға дайындалу үшін кім кітапханаға барады? Бірге отыра аламыз.',
+  az: 'Bu gün imtahana hazırlaşmaq üçün kim kitabxanaya gedir? Birlikdə otura bilərik.',
+  ka: 'ვინ მიდის დღეს ბიბლიოთეკაში გამოცდისთვის მოსამზადებლად? შეგვიძლია ერთად დავსხდეთ.',
+  pl: 'Kto idzie dziś do biblioteki uczyć się do egzaminu? Możemy usiąść razem.',
+  uk: 'Хто йде сьогодні до бібліотеки готуватися до іспиту? Можна сісти разом.',
+};
