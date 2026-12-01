@@ -1,0 +1,1 @@
+ALTER TABLE "stories" ADD COLUMN "visibility" text DEFAULT 'friends' NOT NULL;

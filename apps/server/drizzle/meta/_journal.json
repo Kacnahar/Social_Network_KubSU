@@ -15,6 +15,41 @@
       "when": 1796111744861,
       "tag": "0001_events",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796113980150,
+      "tag": "0002_stories_text",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796115826635,
+      "tag": "0003_story_overlay_replies",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796118872442,
+      "tag": "0004_story_layer_media",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796122082803,
+      "tag": "0005_story_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796127273845,
+      "tag": "0006_passwords",
+      "breakpoints": true
     }
   ]
 }

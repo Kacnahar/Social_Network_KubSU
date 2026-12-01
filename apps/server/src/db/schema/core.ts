@@ -32,6 +32,9 @@ export const accounts = pgTable('accounts', {
     .notNull()
     .default('active'),
   bannedUntil: time('banned_until'),
+  // Хеш пароля (scrypt); самого пароля нигде нет. null — аккаунт заведён без пароля (старые аккаунты входят по коду из письма)
+  passwordHash: text('password_hash'),
+  isGraduate: boolean('is_graduate').notNull().default(false),
   createdAt: time('created_at').notNull(),
 });
 
@@ -41,6 +44,9 @@ export const emailLoginCodes = pgTable('email_login_codes', {
   inviteCodeId: uuid('invite_code_id').references(() => inviteCodes.id),
   // false — письмо не отправлялось (аккаунта нет), код заведомо не подойдёт
   deliverable: boolean('deliverable').notNull(),
+  // Пароль и отметка «выпускник», заданные при регистрации: применятся, когда почту подтвердят
+  passwordHash: text('password_hash'),
+  isGraduate: boolean('is_graduate').notNull().default(false),
   attempts: integer('attempts').notNull().default(0),
   expiresAt: time('expires_at').notNull(),
   createdAt: time('created_at').notNull(),
