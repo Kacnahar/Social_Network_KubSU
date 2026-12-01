@@ -71,13 +71,11 @@ export function ProfileForm({ title, initial, onSaved, footer, step, onBack }: P
 
   const submit = async () => {
     setError(null);
-    const courseText = course.trim();
     const result = updateProfileRequestSchema.safeParse({
       displayName,
-      faculty,
+      // Факультет и курс студента задаёт подтверждение статуса, сервер не даёт менять их самому (403): студенту их не показываем и не шлём
+      ...(isStudent ? {} : { faculty }),
       about,
-      // Курс есть только у студентов; у остальных поле не трогаем
-      ...(isStudent ? { course: courseText === '' ? null : Number(courseText) } : {}),
       ...(avatarMediaId === undefined ? {} : { avatarMediaId }),
     });
     if (!result.success) {
@@ -152,25 +150,17 @@ export function ProfileForm({ title, initial, onSaved, footer, step, onBack }: P
         hint={NICK_RULES}
         error={nickError}
       />
-      <Field
-        label="Факультет"
-        value={faculty}
-        onChangeText={setFaculty}
-        maxLength={PROFILE_FACULTY_MAX}
-        autoCapitalize="sentences"
-        error={errors.faculty}
-      />
-      {isStudent ? (
+      {/* Студенту факультет и курс не нужны: их задаёт подтверждение статуса. Преподавателю факультет можно указать */}
+      {isStudent ? null : (
         <Field
-          label="Курс"
-          value={course}
-          onChangeText={(text) => setCourse(text.replace(/\D/g, ''))}
-          maxLength={1}
-          keyboardType="number-pad"
-          hint={`Число от 1 до ${PROFILE_COURSE_MAX}`}
-          error={errors.course}
+          label="Факультет"
+          value={faculty}
+          onChangeText={setFaculty}
+          maxLength={PROFILE_FACULTY_MAX}
+          autoCapitalize="sentences"
+          error={errors.faculty}
         />
-      ) : null}
+      )}
       <Field
         label="О себе"
         value={about}

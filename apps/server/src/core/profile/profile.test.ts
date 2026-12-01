@@ -38,10 +38,10 @@ describe('профиль и фото', () => {
     it('после регистрации профиля нет; после заполнения он есть и виден по своему адресу', async () => {
       expect((await getMine()).json()).toEqual({ profile: null });
 
-      const saved = await save({ displayName: ' Аня ', faculty: 'ФКТиПМ', course: 2, about: 'Люблю математику' });
+      const saved = await save({ displayName: ' Аня ', about: 'Люблю математику' });
       expect(saved.statusCode).toBe(200);
       const profile = myProfileResponseSchema.parse(saved.json()).profile!;
-      expect(profile).toMatchObject({ displayName: 'Аня', faculty: 'ФКТиПМ', course: 2, about: 'Люблю математику', role: 'student', avatarUrl: null });
+      expect(profile).toMatchObject({ displayName: 'Аня', faculty: null, course: null, about: 'Люблю математику', role: 'student', avatarUrl: null });
 
       const other = await t.registerAs('guest', 'guest@example.com');
       const seen = await t.app.inject({ method: 'GET', url: `/v1/profiles/${profile.profileId}`, headers: t.authed(other) });
@@ -56,10 +56,36 @@ describe('профиль и фото', () => {
     });
 
     it('редактирование меняет только переданное', async () => {
-      await save({ displayName: 'Аня', faculty: 'ФКТиПМ', course: 2, about: 'текст' });
+      await save({ displayName: 'Аня', about: 'текст' });
+      // Факультет и курс студенту выдаёт подтверждение, а не он сам: ставим их напрямую в базе
+      await t.db.update(profiles).set({ faculty: 'ФКТиПМ', course: 2 });
       const profile = (await save({ displayName: 'Анна', about: '' })).json().profile;
       expect(profile).toMatchObject({ displayName: 'Анна', faculty: 'ФКТиПМ', course: 2, about: null });
       expect(await t.db.select().from(profiles)).toHaveLength(1);
+    });
+
+    it('студент не может сам указать или поменять факультет и курс: 403', async () => {
+      await save({ displayName: 'Аня' });
+      for (const payload of [{ faculty: 'ФКТиПМ' }, { course: 3 }, { faculty: 'ФКТиПМ', course: 3 }]) {
+        const denied = await save({ displayName: 'Аня', ...payload });
+        expect(denied.statusCode).toBe(403);
+        expect(denied.json().error.code).toBe('forbidden');
+        expect(denied.json().error.message).toContain('подтверждени');
+      }
+      expect((await getMine()).json().profile).toMatchObject({ faculty: null, course: null });
+
+      // Подтверждённому факультет и курс уже выданы: менять их он тоже не может, а присылать те же значения (форма шлёт профиль целиком) можно
+      await t.db.update(profiles).set({ faculty: 'ФКТиПМ', course: 2 });
+      expect((await save({ displayName: 'Аня', faculty: 'ФКТиПМ', course: 2 })).statusCode).toBe(200);
+      expect((await save({ displayName: 'Аня', faculty: 'ФМиКН' })).statusCode).toBe(403);
+      expect((await save({ displayName: 'Аня', course: null })).statusCode).toBe(403);
+      expect((await getMine()).json().profile).toMatchObject({ faculty: 'ФКТиПМ', course: 2 });
+    });
+
+    it('у преподавателя факультет задаётся, а курса нет, даже если его прислать', async () => {
+      const teacher = await t.registerAs('teacher', 'faculty-teacher@example.com');
+      const saved = (await save({ displayName: 'Мария Ивановна', faculty: 'ФМиКН', course: 2 }, teacher)).json().profile;
+      expect(saved).toMatchObject({ role: 'teacher', faculty: 'ФМиКН', course: null });
     });
 
     it('у преподавателя и гостя курса нет, даже если его прислать', async () => {

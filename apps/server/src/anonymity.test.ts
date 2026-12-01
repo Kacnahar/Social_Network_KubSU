@@ -31,7 +31,7 @@ describe('анонимность', () => {
     await t.app.inject({ method: 'GET', url: '/v1/rooms/me' });
     // Профиль соцсети — открытая личность того же человека
     await t.app.inject({ method: 'GET', url: '/v1/profile', headers });
-    const saved = await t.app.inject({ method: 'PUT', url: '/v1/profile', headers, payload: { displayName: DISPLAY_NAME, faculty: 'ФКТиПМ', course: 2 } });
+    const saved = await t.app.inject({ method: 'PUT', url: '/v1/profile', headers, payload: { displayName: DISPLAY_NAME } });
     await t.app.inject({ method: 'GET', url: '/v1/profile', headers });
     await t.app.inject({ method: 'GET', url: `/v1/profiles/${saved.json().profile.profileId}`, headers });
     await t.app.inject({ method: 'GET', url: '/v1/profiles/not-an-id', headers });

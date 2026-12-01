@@ -1,4 +1,5 @@
 import { ROLE_LABEL, PROFILE_NAME_MAX, updateProfileRequestSchema, type Profile } from '@app/shared';
+import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -18,7 +19,7 @@ import { ApiError, updateProfile } from '../../lib/api';
 import { useSession, useSignedIn } from '../../lib/session';
 import { Avatar } from '../../ui/Avatar';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
-import { noOutline } from '../../ui/components';
+import { Button, noOutline } from '../../ui/components';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { CakeIcon, CameraIcon, CheckIcon, ChevronRightIcon, CloseIcon, GalleryIcon, OnlineIcon, PeopleIcon } from '../../ui/icons';
 import { CollapseRow } from '../../ui/CollapseRow';
@@ -31,6 +32,7 @@ import { checkNickname, NICK_MAX, NICK_RULES, normalizeNickname } from '../../ui
 import { setNickname, useNickname } from '../../ui/nicknameStore';
 import { joinName, splitName } from '../../ui/plural';
 import { RoleBadge } from '../../ui/RoleBadge';
+import { badgeFaculty, verificationOf } from '../../ui/verification';
 import { SearchField } from '../../ui/SearchField';
 import { type, useColors, useReduceMotion } from '../../ui/theme';
 import { showToast } from '../../ui/toastStore';
@@ -52,6 +54,11 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
   const { token, account } = useSignedIn();
   const { forgetSession } = useSession();
   const isStudent = account.role === 'student';
+  const router = useRouter();
+  // Факультет и курс студента задаёт только подтверждение статуса: подтверждённому они видны без права менять, неподтверждённому их нет
+  const verification = verificationOf(initial.displayName);
+  const verifiedStudent = isStudent && badgeFaculty(verification) !== null;
+  const unverifiedStudent = isStudent && !verifiedStudent;
   const savedNick = useNickname(initial.profileId);
   const savedExtras = useExtras(initial.profileId);
   // Начальные значения запоминаем один раз: «изменено» — это отличие от них
@@ -199,7 +206,7 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
   };
   const toFaculty = () => goTo(groupY.study, () => { setFacultyQuery(''); facultyAnchor.measure(setFacultyAt); });
   const toBirth = () => goTo(groupY.personal, () => birthAnchor.measure(setBirthAt));
-  const meta = [faculty ? shortFaculty(faculty) : '', isStudent && course ? `${course} курс` : ''].filter(Boolean).join(' · ');
+  const meta = unverifiedStudent ? '' : [faculty ? shortFaculty(faculty) : '', isStudent && course ? `${course} курс` : ''].filter(Boolean).join(' · ');
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
@@ -327,39 +334,62 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
               <Hint>{NICK_RULES}</Hint>
 
               <View onLayout={(event) => (groupY.study = event.nativeEvent.layout.y)}>
-              <Group title="Учёба">
-                <Pressable ref={facultyAnchor.ref} accessibilityRole="button" accessibilityLabel={`Факультет: ${faculty || 'не выбран'}`} onPress={() => { setFacultyQuery(''); facultyAnchor.measure(setFacultyAt); }} style={[styles.row, styles.rowBorder, { borderBottomColor: colors.border }]}>
-                  <Text style={[type.body, styles.label, { color: colors.muted }]}>Факультет</Text>
-                  <Text numberOfLines={3} style={[type.body, styles.faculty, { color: faculty ? colors.text : colors.muted }]}>{faculty ? shortFaculty(faculty) : 'Выбрать'}</Text>
-                  <ChevronRightIcon color={colors.muted} />
-                </Pressable>
-                {isStudent ? (
-                  <View style={styles.courseRow}>
-                    <Text style={[type.body, { color: colors.muted }]}>Курс</Text>
-                    <View accessibilityRole="radiogroup" style={styles.segments}>
-                      {COURSES.map((value) => {
-                        const selected = course === value;
-                        return (
-                          <Pressable
-                            key={value}
-                            accessibilityRole="radio"
-                            accessibilityLabel={`${value} курс`}
-                            accessibilityState={{ selected, checked: selected }}
-                            onPress={() => setCourse(selected ? '' : value)}
-                            style={[styles.segment, { backgroundColor: selected ? colors.primary : colors.fill }]}
-                          >
-                            <Text style={[type.subhead, styles.segmentText, { color: selected ? colors.onPrimary : colors.text }]}>{value}</Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
+              {unverifiedStudent ? (
+                <Group title="Учёба">
+                  <View style={styles.lockedBox}>
+                    <Text style={[type.subhead, { color: colors.muted, lineHeight: 21 }]}>Факультет и курс доступны после подтверждения статуса студента</Text>
+                    <Button variant="secondary" size="compact" square title="Подтвердить" onPress={() => router.push('/profile/verify')} />
                   </View>
-                ) : (
-                  <Row label="Кафедра" last>
-                    <TextInput accessibilityLabel="Кафедра" value={extras.chair} onChangeText={(text) => setExtra('chair', text.slice(0, 100))} placeholder="Например, кафедра алгебры" placeholderTextColor={colors.muted} style={[type.body, styles.input, noOutline, { color: colors.text }]} />
-                  </Row>
-                )}
-              </Group>
+                </Group>
+              ) : verifiedStudent ? (
+                <>
+                  <Group title="Учёба">
+                    <View style={[styles.row, styles.rowBorder, { borderBottomColor: colors.border }]}>
+                      <Text style={[type.body, styles.label, { color: colors.muted }]}>Факультет</Text>
+                      <Text numberOfLines={3} style={[type.body, styles.faculty, { color: colors.muted }]}>{initial.faculty ? shortFaculty(initial.faculty) : verification.faculty}</Text>
+                    </View>
+                    <View style={styles.row}>
+                      <Text style={[type.body, styles.label, { color: colors.muted }]}>Курс</Text>
+                      <Text style={[type.body, styles.faculty, { color: colors.muted }]}>{initial.course ? `${initial.course} курс` : '—'}</Text>
+                    </View>
+                  </Group>
+                  <Hint>Из подтверждения</Hint>
+                </>
+              ) : (
+              <Group title="Учёба">
+                  <Pressable ref={facultyAnchor.ref} accessibilityRole="button" accessibilityLabel={`Факультет: ${faculty || 'не выбран'}`} onPress={() => { setFacultyQuery(''); facultyAnchor.measure(setFacultyAt); }} style={[styles.row, styles.rowBorder, { borderBottomColor: colors.border }]}>
+                    <Text style={[type.body, styles.label, { color: colors.muted }]}>Факультет</Text>
+                    <Text numberOfLines={3} style={[type.body, styles.faculty, { color: faculty ? colors.text : colors.muted }]}>{faculty ? shortFaculty(faculty) : 'Выбрать'}</Text>
+                    <ChevronRightIcon color={colors.muted} />
+                  </Pressable>
+                  {isStudent ? (
+                    <View style={styles.courseRow}>
+                      <Text style={[type.body, { color: colors.muted }]}>Курс</Text>
+                      <View accessibilityRole="radiogroup" style={styles.segments}>
+                        {COURSES.map((value) => {
+                          const selected = course === value;
+                          return (
+                            <Pressable
+                              key={value}
+                              accessibilityRole="radio"
+                              accessibilityLabel={`${value} курс`}
+                              accessibilityState={{ selected, checked: selected }}
+                              onPress={() => setCourse(selected ? '' : value)}
+                              style={[styles.segment, { backgroundColor: selected ? colors.primary : colors.fill }]}
+                            >
+                              <Text style={[type.subhead, styles.segmentText, { color: selected ? colors.onPrimary : colors.text }]}>{value}</Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  ) : (
+                    <Row label="Кафедра" last>
+                      <TextInput accessibilityLabel="Кафедра" value={extras.chair} onChangeText={(text) => setExtra('chair', text.slice(0, 100))} placeholder="Например, кафедра алгебры" placeholderTextColor={colors.muted} style={[type.body, styles.input, noOutline, { color: colors.text }]} />
+                    </Row>
+                  )}
+                </Group>
+              )}
               </View>
 
               <Group title="О себе">
@@ -422,7 +452,7 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
               </Group>
 
               <Group title="Что видно в профиле">
-                <ToggleRow icon={<RoleIcon role="student" color={colors.text} />} iconScale={0.72} title="Показывать факультет и курс" note={facultyNote} onNotePress={missingFaculty || missingCourse ? toFaculty : undefined} value={extras.showFaculty} onChange={(v) => setExtra('showFaculty', v)} />
+                {unverifiedStudent ? null : <ToggleRow icon={<RoleIcon role="student" color={colors.text} />} iconScale={0.72} title="Показывать факультет и курс" note={facultyNote} onNotePress={missingFaculty || missingCourse ? toFaculty : undefined} value={extras.showFaculty} onChange={(v) => setExtra('showFaculty', v)} />}
                 <ToggleRow icon={<CakeIcon color={colors.text} />} title="Показывать дату рождения" note={birthNote} onNotePress={extras.birth ? undefined : toBirth} value={extras.showBirth} onChange={(v) => setExtra('showBirth', v)} />
                 <ToggleRow icon={<PeopleIcon color={colors.text} />} title="Показывать список друзей" note="Кто у вас в друзьях" value={extras.showFriends} onChange={(v) => setExtra('showFriends', v)} />
                 <ToggleRow icon={<OnlineIcon color={colors.text} />} title="Показывать, когда я в сети" note="Отметка «в сети» рядом с именем" value={extras.showOnline} onChange={(v) => setExtra('showOnline', v)} last />
@@ -651,5 +681,6 @@ const styles = StyleSheet.create({
   facultySearch: { padding: 8 },
   facultyItem: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingVertical: 8, paddingHorizontal: 14, borderTopWidth: StyleSheet.hairlineWidth },
   facultyName: { flex: 1, gap: 1 },
+  lockedBox: { gap: 12, padding: 14, alignItems: 'flex-start' },
   noResults: { textAlign: 'center', paddingVertical: 28 },
 });

@@ -44,6 +44,16 @@ export async function saveOwnProfile(deps: MediaDeps, accountId: string, input: 
   if (!account) throw unauthorized();
   const [existing] = await db.select().from(profiles).where(eq(profiles.accountId, accountId));
 
+  // Факультет и курс студента задаёт только подтверждение статуса (или админ): сам студент менять их не может.
+  // Те же значения, что уже сохранены, присылать можно (форма редактирования отправляет профиль целиком)
+  if (account.role === 'student') {
+    const facultyChanged = input.faculty !== undefined && (input.faculty ?? '') !== (existing?.faculty ?? '');
+    const courseChanged = input.course !== undefined && (input.course ?? null) !== (existing?.course ?? null);
+    if (facultyChanged || courseChanged) {
+      throw new ApiError(403, 'forbidden', 'Факультет и курс задаются при подтверждении статуса студента. Изменить их самостоятельно нельзя');
+    }
+  }
+
   let avatarMediaId = existing?.avatarMediaId ?? null;
   if (input.avatarMediaId !== undefined) {
     if (input.avatarMediaId !== null && !(await findOwnMedia(db, accountId, input.avatarMediaId, 'avatar'))) {
