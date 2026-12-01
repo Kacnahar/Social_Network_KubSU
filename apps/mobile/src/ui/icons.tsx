@@ -138,6 +138,15 @@ export function PlusIcon({ color, size = 18 }: { color: string; size?: number })
   );
 }
 
+// Жирный плюс для маленьких кнопок-значков на аватарках (виден и в кружке 24 px)
+export function PlusBoldIcon({ color, size = 12 }: { color: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M12 3.5V20.5M3.5 12H20.5" stroke={color} strokeWidth={3.6} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
 // Шеврон «назад»: тонкий уголок, линия той же толщины, что у «+»
 export function BackIcon({ color, size = 22 }: { color: string; size?: number }) {
   return (

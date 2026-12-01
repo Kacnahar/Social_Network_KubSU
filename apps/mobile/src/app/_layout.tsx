@@ -1,5 +1,6 @@
 import { can } from '@app/shared';
 import { Stack } from 'expo-router';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
 import { SessionProvider, useSession } from '../lib/session';
 import { Body, Button, LoadingScreen, Screen, Title } from '../ui/components';
@@ -28,7 +29,6 @@ function Navigation() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="welcome" />
-        <Stack.Screen name="register" />
         <Stack.Screen name="signup" />
         <Stack.Screen name="login" />
         <Stack.Screen name="verify" />
@@ -41,7 +41,10 @@ function Navigation() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="profile/edit" />
         <Stack.Screen name="profile/verify" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="messages" options={{ animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
+        <Stack.Screen name="messages/index" options={{ animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
+        <Stack.Screen name="messages/media" options={{ animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
+        <Stack.Screen name="messages/group" options={{ animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
+        <Stack.Screen name="messages/[chatId]" options={{ animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
         <Stack.Screen name="friends" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="settings/index" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="settings/[item]" options={{ animation: 'slide_from_right' }} />
@@ -70,6 +73,7 @@ function Navigation() {
       </Stack.Protected>
       <Stack.Protected guard={hasProfile && canUseRooms}>
         <Stack.Screen name="rooms/nickname" />
+        <Stack.Screen name="rooms/joining" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="rooms/call" />
         <Stack.Screen name="rooms/settings" />
         <Stack.Screen name="rooms/friends" />
@@ -85,10 +89,13 @@ function ThemedStatusBar() {
 
 export default function RootLayout() {
   return (
-    <SessionProvider>
-      <Navigation />
-      <ThemedStatusBar />
-      <ToastHost />
-    </SessionProvider>
+    // Жесты (двигать, щипок, поворот) в редакторе историй работают только внутри этого корня
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SessionProvider>
+        <Navigation />
+        <ThemedStatusBar />
+        <ToastHost />
+      </SessionProvider>
+    </GestureHandlerRootView>
   );
 }

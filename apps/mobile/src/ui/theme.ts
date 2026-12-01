@@ -29,6 +29,8 @@ const base = {
     textPrimary: '#111111',
     textSecondary: '#64748B',
     border: '#D1D5DB',
+    // Подтверждённый студент: тонкая рамка и текст «Студент»
+    verified: '#2F6FED',
   },
   dark: {
     background: '#0F1117',
@@ -38,6 +40,7 @@ const base = {
     textPrimary: '#F8FAFC',
     textSecondary: '#9CA3AF',
     border: '#374151',
+    verified: '#6C9BFF',
   },
 } as const;
 

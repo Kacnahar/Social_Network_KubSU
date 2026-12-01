@@ -241,12 +241,17 @@ export function Field({ label, hint, error, style, onFocus, onBlur, value, place
   );
 }
 
+// Экраны входа и регистрации: кнопки не «пилюлей», а прямоугольником со скруглением 11 px, высотой 50 и текстом 16 px полужирным
+const RectButtonsContext = createContext(false);
+export const RectButtons = ({ children }: { children: ReactNode }) => <RectButtonsContext.Provider value>{children}</RectButtonsContext.Provider>;
+
 type ButtonProps = {
   title: string;
   onPress: () => void;
   // primary — главное действие; secondary — второстепенное; plain — третьестепенное, только текст
   // danger — подтверждение опасного действия; plainDanger — вход в опасное действие
-  variant?: 'primary' | 'secondary' | 'danger' | 'plain' | 'plainDanger';
+  // outline — тонкая обводка без заливки (второе действие на стартовом экране)
+  variant?: 'primary' | 'secondary' | 'danger' | 'plain' | 'plainDanger' | 'outline';
   loading?: boolean;
   disabled?: boolean;
   // compact — ниже и с текстом помельче; thin — совсем тонкая: две кнопки в ряд под шапкой профиля
@@ -259,6 +264,7 @@ type ButtonProps = {
 
 export function Button({ title, onPress, variant = 'primary', loading = false, disabled = false, size = 'regular', accessibilityLabel, square = false }: ButtonProps) {
   const colors = useColors();
+  const rect = useContext(RectButtonsContext) && size === 'regular';
   const reduceMotion = useReduceMotion();
   const scale = useRef(new Animated.Value(1)).current;
   const inactive = disabled || loading;
@@ -281,6 +287,7 @@ export function Button({ title, onPress, variant = 'primary', loading = false, d
     danger: colors.dangerTint,
     plain: 'transparent',
     plainDanger: 'transparent',
+    outline: 'transparent',
   }[variant];
   const foreground = {
     primary: colors.onPrimary,
@@ -288,6 +295,7 @@ export function Button({ title, onPress, variant = 'primary', loading = false, d
     danger: colors.danger,
     plain: colors.accent,
     plainDanger: colors.danger,
+    outline: colors.text,
   }[variant];
 
   return (
@@ -308,13 +316,15 @@ export function Button({ title, onPress, variant = 'primary', loading = false, d
           size === 'compact' && styles.buttonCompact,
           size === 'thin' && styles.buttonThin,
           square && { borderRadius: radius.control },
+          rect && !isPlain && { borderRadius: 11, minHeight: 50, width: '100%' },
+          variant === 'outline' && { borderWidth: 1, borderColor: colors.border },
           { backgroundColor: background, opacity: inactive ? 0.45 : pressed ? 0.8 : 1 },
         ]}
       >
         {loading ? (
           <ActivityIndicator color={foreground} />
         ) : (
-          <Text numberOfLines={1} style={[size === 'compact' ? styles.buttonCompactText : size === 'thin' ? styles.buttonThinText : type.headline, { color: foreground }]}>
+          <Text numberOfLines={1} style={[size === 'compact' ? styles.buttonCompactText : size === 'thin' ? styles.buttonThinText : type.headline, rect && styles.rectText, { color: foreground }]}>
             {title}
           </Text>
         )}
@@ -379,6 +389,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   buttonPlain: { minHeight: 44 },
+  rectText: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
   buttonCompact: { minHeight: 42, paddingHorizontal: 12 },
   buttonCompactText: { ...type.subhead, fontWeight: '600' },
   buttonThin: { minHeight: 38, paddingHorizontal: 2, borderRadius: radius.control },
