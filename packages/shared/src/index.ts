@@ -22,3 +22,6 @@ export * from './admin/admin';
 
 // Модуль «Истории»
 export * from './stories/stories';
+
+// Модуль «Афиша»
+export * from './events/events';

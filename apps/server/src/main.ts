@@ -9,6 +9,7 @@ import { startBackgroundJobs } from './modules/rooms/jobs';
 import { ConsoleMailer } from './core/mailer';
 import { DiskMediaStorage, MemoryMediaStorage } from './core/media/storage';
 import { createWebPushGateway, generateVapidKeys } from './core/push/service';
+import { seedDevEvents } from './modules/events/service';
 import { ensureDevLiveSlot } from './modules/rooms/schedule/service';
 import { createLiveKitGateway } from './modules/rooms/voice/gateway';
 
@@ -49,6 +50,8 @@ const app = await buildApp({ config, db, mailer, push, voice, media });
 
 await startBackgroundJobs({ db, schedule: config.schedule, push, voice, onError: (error) => app.log.error(error) });
 if (config.devLiveSlot) await ensureDevLiveSlot(db, new Date());
+// Для разработки: тестовые события афиши, если афиша пуста
+if (config.devLiveSlot) await seedDevEvents(db, new Date());
 startMaintenance({ db, media }, (error) => app.log.error(error));
 
 try {

@@ -5,7 +5,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { decryptEmail } from './core/crypto';
-import { accounts, sessions, slots } from './db/schema';
+import { accounts, events, sessions, slots } from './db/schema';
 import { createTestContext, type TestContext } from './testing';
 
 const EMAIL = 'secret.student@example.com';
@@ -51,6 +51,18 @@ describe('анонимность', () => {
     await t.app.inject({ method: 'POST', url: '/v1/posts', headers, payload: {} });
     await t.app.inject({ method: 'GET', url: '/v1/feed', headers });
     await t.app.inject({ method: 'GET', url: '/v1/feed?before=x', headers });
+    // Афиша
+    const [anyAccount] = await t.db.select().from(accounts);
+    const [event] = await t.db
+      .insert(events)
+      .values({ title: 'Событие', category: 'study', startsAt: new Date(Date.now() + 3_600_000), place: 'Корпус', description: '', organizer: '', createdBy: anyAccount!.id, createdAt: new Date() })
+      .returning();
+    await t.app.inject({ method: 'GET', url: '/v1/events', headers });
+    await t.app.inject({ method: 'GET', url: `/v1/events/${event!.id}`, headers });
+    await t.app.inject({ method: 'POST', url: `/v1/events/${event!.id}/attend`, headers });
+    await t.app.inject({ method: 'DELETE', url: `/v1/events/${event!.id}/attend`, headers });
+    await t.app.inject({ method: 'POST', url: '/v1/events', headers, payload: { title: 'x' } });
+    await t.app.inject({ method: 'GET', url: '/v1/events/not-an-id', headers });
     // Истории
     await t.app.inject({ method: 'GET', url: '/v1/stories', headers });
     await t.app.inject({ method: 'POST', url: '/v1/stories', headers, payload: {} });
