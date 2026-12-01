@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Body, Button, ListScreen } from '../ui/components';
+import { WelcomeCorner } from '../features/auth/WelcomeCorner';
+import { Body, Button, ListScreen, RectButtons } from '../ui/components';
 import { Emblem } from '../ui/Emblem';
 import { type, useColors } from '../ui/theme';
 
@@ -13,6 +14,7 @@ export default function WelcomeScreen() {
 
   return (
     <ListScreen>
+      <RectButtons>
       <View style={styles.page}>
         <View style={styles.hero}>
           <Emblem />
@@ -32,15 +34,13 @@ export default function WelcomeScreen() {
               </Body>
             </View>
           ) : null}
-          <Button title="Регистрация" onPress={() => router.push('/register')} />
-          <Button variant="secondary" title="Продолжить как гость" onPress={() => setGuestNote(true)} />
-          <Button
-            variant="plain"
-            title="У меня уже есть аккаунт"
-            onPress={() => router.push('/login')}
-          />
+          <Button title="Регистрация" onPress={() => router.push('/signup')} />
+          <Button variant="outline" title="У меня уже есть аккаунт" onPress={() => router.push('/login')} />
+          <Button variant="plain" title="Продолжить как гость" onPress={() => setGuestNote(true)} />
         </View>
       </View>
+      </RectButtons>
+      <WelcomeCorner />
     </ListScreen>
   );
 }
