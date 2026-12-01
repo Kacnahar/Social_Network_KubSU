@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   barSpace: { width: 40 },
   titleBox: { flex: 1, alignItems: 'center', paddingHorizontal: 8 },
   title: { fontWeight: '700' },
-  subtitle: { fontSize: 12, lineHeight: 16, maxWidth: '100%' },
+  subtitle: { ...type.footnote, maxWidth: '100%' },
   scroll: { flexGrow: 1, paddingBottom: 16 },
   guest: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 16 },
   guestText: { textAlign: 'center', fontWeight: '600' },

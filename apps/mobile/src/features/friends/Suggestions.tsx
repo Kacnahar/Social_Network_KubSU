@@ -27,7 +27,7 @@ export function Suggestions({ people, faculty, onHideAll, onHideOne }: Props) {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip} keyboardShouldPersistTaps="handled">
         {people.map((person) => (
           <View key={person.id} style={[styles.card, { borderColor: colors.border }]}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Скрыть: ${person.name}`} hitSlop={8} onPress={() => onHideOne(person.id)} style={styles.cardClose}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Скрыть: ${person.name}`} hitSlop={12} onPress={() => onHideOne(person.id)} style={styles.cardClose}>
               <CloseIcon color={colors.textSecondary} size={9} />
             </Pressable>
             <Avatar avatarUrl={null} name={person.name} size={56} />

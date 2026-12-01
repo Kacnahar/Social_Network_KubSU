@@ -47,7 +47,7 @@ export function FilterSheet({ visible, filters, ads, query, onApply, onClose }: 
       height={0.94}
       onClose={onClose}
       headerRight={
-        <Pressable accessibilityRole="button" accessibilityLabel="Сбросить" disabled={!active} hitSlop={10} onPress={() => setDraft(emptyFilters())} style={({ pressed }) => ({ opacity: !active ? 0.35 : pressed ? 0.5 : 1 })}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Сбросить" disabled={!active} hitSlop={10} onPress={() => setDraft(emptyFilters())} style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: !active ? 0.35 : pressed ? 0.5 : 1 })}>
           <Text style={[type.subhead, { color: colors.textPrimary, fontWeight: '600' }]}>Сбросить</Text>
         </Pressable>
       }
@@ -67,6 +67,7 @@ export function FilterSheet({ visible, filters, ads, query, onApply, onClose }: 
                       accessibilityRole="button"
                       accessibilityLabel={item.label}
                       accessibilityState={{ selected }}
+                      hitSlop={{ top: 6, bottom: 6 }}
                       onPress={() => setDraft((current) => selectCategory(current, item.value))}
                       style={({ pressed }) => [styles.tile, { backgroundColor: selected ? colors.primary : colors.fill, opacity: pressed ? 0.8 : 1 }]}
                     >

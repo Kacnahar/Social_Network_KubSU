@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   price: { fontWeight: '800' },
   // Длинная зарплата («30 000–45 000 ₽ / мес.») чуть мельче, чтобы не переноситься
-  priceLong: { fontSize: 28, lineHeight: 34 },
+  priceLong: { fontSize: type.title.fontSize, lineHeight: type.title.lineHeight },
   tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.control - 1, borderCurve: 'continuous' },
   title: { fontWeight: '600' },
   company: { flexDirection: 'row', alignItems: 'center', gap: 10 },

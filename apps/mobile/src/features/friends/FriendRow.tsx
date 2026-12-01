@@ -12,7 +12,7 @@ export function RowButton({ title, primary = false, onPress, label }: { title: s
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label ?? title}
-      hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
+      hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
       onPress={onPress}
       style={({ pressed }) => [styles.button, { backgroundColor: primary ? colors.primary : colors.surfaceSecondary, opacity: pressed ? 0.7 : 1 }]}
     >
@@ -41,7 +41,7 @@ export function FriendRow({ person, onOpen, mode, onMenu, onAccept, onDecline }:
       <Pressable accessibilityRole="button" accessibilityLabel={`Открыть профиль: ${person.name}`} onPress={onOpen} style={({ pressed }) => [styles.main, { opacity: pressed ? 0.7 : 1 }]}>
         <Avatar avatarUrl={null} name={person.name} size={46} />
         <View style={styles.text}>
-          <Text numberOfLines={1} style={[styles.nick, { color: colors.textPrimary }]}>
+          <Text numberOfLines={1} style={[type.subhead, styles.nick, { color: colors.textPrimary }]}>
             @{person.nickname}
           </Text>
           <Text numberOfLines={1} style={[type.footnote, { color: colors.textSecondary }]}>
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 66, paddingVertical: 10, paddingHorizontal: 16 },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   text: { flex: 1, gap: 1 },
-  nick: { fontSize: 14, lineHeight: 19, fontWeight: '700' },
+  nick: { fontWeight: '700' },
   button: { height: 32, paddingHorizontal: 12, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontWeight: '600' },
   more: { width: 28, height: 32, alignItems: 'center', justifyContent: 'center' },

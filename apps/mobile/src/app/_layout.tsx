@@ -40,16 +40,20 @@ function Navigation() {
       <Stack.Protected guard={hasProfile} redirectTo={signedIn ? '/profile/setup' : '/welcome'}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="profile/edit" />
+        <Stack.Screen name="profile/verify" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="messages" options={{ animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
         <Stack.Screen name="friends" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="settings/index" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="settings/[item]" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="settings/more/[page]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="profiles/[profileId]" />
         {/* Экран поста выезжает справа, закрывается стрелкой или свайпом от левого края */}
         <Stack.Screen name="posts/[postId]" options={{ animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
         <Stack.Screen name="catalog/[section]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="catalog/forum" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="catalog/forum-new" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="catalog/forum-section" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="catalog/forum-topic" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="catalog/events" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="catalog/schedule" />
         <Stack.Screen name="ad/[adId]" options={{ animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
