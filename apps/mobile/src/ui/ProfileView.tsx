@@ -11,7 +11,9 @@ import { Avatar } from './Avatar';
 import { CakeIcon, PlusIcon } from './icons';
 import { copyText } from './copyText';
 import { useAnchor, type Rect } from './Popover';
+import { FacultyBadge } from './FacultyBadge';
 import { RoleBadge } from './RoleBadge';
+import { VERIFIED_LINE, facultyBadgeFor, verificationOf } from './verification';
 import { type, useColors } from './theme';
 
 type ProfileViewProps = {
@@ -35,7 +37,9 @@ export function ProfileView({ profile, onPlus, photoBusy = false }: ProfileViewP
     const timer = setTimeout(() => setCopied(false), 1600);
     return () => clearTimeout(timer);
   }, [copied]);
-  const meta = [profile.faculty ? shortFaculty(profile.faculty) : null, profile.course !== null ? `${profile.course} курс` : null].filter(Boolean).join(' · ');
+  // У неподтверждённого студента факультет и курс нигде не показываются
+  const hideStudy = profile.role === 'student' && !verificationOf(profile.displayName).isVerified;
+  const meta = hideStudy ? '' : [profile.faculty ? shortFaculty(profile.faculty) : null, profile.course !== null ? `${profile.course} курс` : null].filter(Boolean).join(' · ');
 
   // Новое фото появляется плавно: при смене адреса фото аватарка коротко проявляется заново
   const fade = useRef(new Animated.Value(1)).current;
@@ -58,9 +62,12 @@ export function ProfileView({ profile, onPlus, photoBusy = false }: ProfileViewP
     <View style={styles.wrap}>
       <View style={styles.top}>
         <View style={styles.text}>
-          <Text accessibilityRole="header" style={[type.largeTitle, styles.name, { color: colors.text }]}>
-            {profile.displayName}
-          </Text>
+          <View style={styles.nameRow}>
+            <Text accessibilityRole="header" style={[type.largeTitle, styles.name, { color: colors.text }]}>
+              {profile.displayName}
+            </Text>
+            <FacultyBadge displayName={profile.displayName} />
+          </View>
           {nickname ? (
             <Pressable
               accessibilityRole="button"
@@ -78,6 +85,8 @@ export function ProfileView({ profile, onPlus, photoBusy = false }: ProfileViewP
               ) : null}
             </Pressable>
           ) : null}
+          {/* Подтверждённому — строка серым под никнеймом */}
+          {facultyBadgeFor(profile.displayName) ? <Text style={[type.footnote, { color: colors.textSecondary }]}>{VERIFIED_LINE}</Text> : null}
           {/* Бейдж роли и «Факультет · курс» на одной строке, через точку */}
           <View style={styles.roleRow}>
             <RoleBadge role={profile.role} />
@@ -149,6 +158,7 @@ export function ProfileView({ profile, onPlus, photoBusy = false }: ProfileViewP
 
 const styles = StyleSheet.create({
   wrap: { gap: 14 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 8 },
   birth: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: -6, marginLeft: -4 },
   links: { flexDirection: 'row', gap: 8 },
   linkChip: { width: 34, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },

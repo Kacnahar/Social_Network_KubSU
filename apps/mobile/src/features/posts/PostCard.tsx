@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { Platform, Pressable, Share, StyleSheet, Text, Vibration, View } from 'react-native';
 import { useSignedIn } from '../../lib/session';
 import { Avatar } from '../../ui/Avatar';
+import { FacultyBadge } from '../../ui/FacultyBadge';
 import { Button, ErrorText } from '../../ui/components';
 import { CollapseRow } from '../../ui/CollapseRow';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
@@ -12,7 +13,6 @@ import { copyText } from '../../ui/copyText';
 import { CommentButton, DoubleTapLike, LikeButton, ShareButton } from '../../ui/ActionButtons';
 import { DotsIcon, FlagIcon, LinkIcon, TrashIcon } from '../../ui/icons';
 import { Popover, PopoverItem, PopoverSeparator, useAnchor, type Rect } from '../../ui/Popover';
-import { useSound } from '../../ui/soundStore';
 import { showToast } from '../../ui/toastStore';
 import { type, useColors } from '../../ui/theme';
 import { deletePost, likePost, reportPost, unlikePost } from './api';
@@ -43,7 +43,6 @@ export function PostCard({ post, now, expanded = false, onChanged, onDeleted }: 
   const [showFull, setShowFull] = useState(false);
   // Меню «⋯» открывается от самой кнопки; жалоба и удаление — отдельные окна
   const menuAnchor = useAnchor();
-  const sound = useSound();
   const [menuAt, setMenuAt] = useState<Rect | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [reporting, setReporting] = useState(false);
@@ -110,7 +109,7 @@ export function PostCard({ post, now, expanded = false, onChanged, onDeleted }: 
   };
 
   const openMenu = () => {
-    if (Platform.OS === 'android' && sound.vibration) Vibration.vibrate(8);
+    if (Platform.OS === 'android') Vibration.vibrate(8);
     menuAnchor.measure(setMenuAt);
   };
 
@@ -163,6 +162,7 @@ export function PostCard({ post, now, expanded = false, onChanged, onDeleted }: 
             <Text numberOfLines={1} style={[type.headline, styles.name, { color: colors.text }]}>
               {post.author.displayName}
             </Text>
+            <FacultyBadge displayName={post.author.displayName} />
             <Text numberOfLines={1} style={[type.subhead, styles.time, { color: colors.muted }]}>
               {formatPostTime(new Date(post.createdAt), now)}
             </Text>

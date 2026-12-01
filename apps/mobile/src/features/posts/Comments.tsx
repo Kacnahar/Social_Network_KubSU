@@ -8,6 +8,7 @@ import { formatPostTime } from '../../lib/relativeTime';
 import { useSignedIn } from '../../lib/session';
 import { useFail } from '../../lib/useFail';
 import { Avatar } from '../../ui/Avatar';
+import { FacultyBadge } from '../../ui/FacultyBadge';
 import { Button, ErrorText, noOutline } from '../../ui/components';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { CommentButton, LikeButton } from '../../ui/ActionButtons';
@@ -363,6 +364,7 @@ function CommentRow({ node, lineBelow, now, canReact, onReply, onRemoved, postAu
           <Text numberOfLines={1} style={[type.subhead, styles.name, { color: colors.text }]}>
             {handle}
           </Text>
+          <FacultyBadge displayName={comment.author.displayName} />
           <Text numberOfLines={1} style={[type.footnote, styles.time, { color: colors.muted }]}>
             {formatPostTime(new Date(comment.createdAt), now)}
           </Text>
