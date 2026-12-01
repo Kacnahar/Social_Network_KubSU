@@ -2,9 +2,14 @@ import {
   STORY_TTL_HOURS,
   mediaPath,
   type Author,
+  type Role,
+  type StoryVisibility,
   type StoriesResponse,
   type Story,
+  type CreateStoryReplyRequest,
   type StoryGroup,
+  type StoryOverlay,
+  type StoryTextBg,
   type StoryViewersResponse,
 } from '@app/shared';
 import { and, asc, desc, eq, gt, inArray, lte, sql } from 'drizzle-orm';
@@ -12,12 +17,28 @@ import { ApiError } from '../../core/errors';
 import { deleteMedia, type MediaDeps } from '../../core/media/service';
 import type { ProfileRef } from '../../core/profile/service';
 import type { Db } from '../../db/client';
-import { accounts, mediaFiles, profiles, stories, storyViews } from '../../db/schema';
+import { accounts, mediaFiles, profiles, stories, storyLayerMedia, storyReplies, storyViews } from '../../db/schema';
 
 const TTL_MS = STORY_TTL_HOURS * 60 * 60 * 1000;
 const storyNotFound = () => new ApiError(404, 'not_found', 'Такой истории нет');
 
 type StoryRow = typeof stories.$inferSelect;
+
+// Фото с подписью или текст на фоне
+export type CreateStoryInput =
+  | { mediaId: string; caption: string; overlay?: StoryOverlay | undefined; visibility: StoryVisibility }
+  | { type: 'text'; text: string; textBg: StoryTextBg; visibility: StoryVisibility };
+
+// Кто смотрит: профиль (у гостя без профиля — null) и роль аккаунта
+export type StoryViewer = { profileId: string | null; role: Role };
+
+// Автор видит свои истории всегда; «все» — любой вошедший; «студенты» — только студенты; «друзья» — друзей на сервере пока нет, значит только автор
+function canSee(row: Pick<StoryRow, 'authorProfileId' | 'visibility'>, viewer: StoryViewer): boolean {
+  if (viewer.profileId !== null && row.authorProfileId === viewer.profileId) return true;
+  if (row.visibility === 'all') return true;
+  if (row.visibility === 'students') return viewer.role === 'student';
+  return false;
+}
 
 async function loadAuthors(db: Db, profileIds: string[]): Promise<Map<string, Author>> {
   if (profileIds.length === 0) return new Map();
@@ -43,8 +64,9 @@ async function loadActive(db: Db, storyId: string, now: Date): Promise<StoryRow>
   return row;
 }
 
-export async function listStories(db: Db, viewerProfileId: string | null, now: Date): Promise<StoriesResponse> {
-  const rows = await db.select().from(stories).where(isActive(now)).orderBy(asc(stories.createdAt), asc(stories.id));
+export async function listStories(db: Db, viewer: StoryViewer, now: Date): Promise<StoriesResponse> {
+  const viewerProfileId = viewer.profileId;
+  const rows = (await db.select().from(stories).where(isActive(now)).orderBy(asc(stories.createdAt), asc(stories.id))).filter((row) => canSee(row, viewer));
   if (rows.length === 0) return { groups: [] };
   const ids = rows.map((row) => row.id);
 
@@ -53,7 +75,7 @@ export async function listStories(db: Db, viewerProfileId: string | null, now: D
     db
       .select({ id: mediaFiles.id, width: mediaFiles.width, height: mediaFiles.height })
       .from(mediaFiles)
-      .where(inArray(mediaFiles.id, rows.map((row) => row.mediaId))),
+      .where(inArray(mediaFiles.id, rows.flatMap((row) => (row.mediaId ? [row.mediaId] : [])))),
     viewerProfileId
       ? db
           .select({ storyId: storyViews.storyId })
@@ -73,11 +95,15 @@ export async function listStories(db: Db, viewerProfileId: string | null, now: D
   const groups = new Map<string, StoryGroup & { latest: number }>();
   for (const row of rows) {
     const mine = row.authorProfileId === viewerProfileId;
-    const photo = photoById.get(row.mediaId)!;
+    const photo = row.mediaId ? photoById.get(row.mediaId) : undefined;
     const story: Story = {
       storyId: row.id,
-      photo: { url: mediaPath(row.mediaId), width: photo.width, height: photo.height },
+      visibility: row.visibility,
+      mediaType: row.mediaType,
+      photo: row.mediaId && photo ? { url: mediaPath(row.mediaId), width: photo.width, height: photo.height } : null,
+      textBg: row.textBg,
       caption: row.caption,
+      overlay: row.overlay ?? null,
       createdAt: row.createdAt.toISOString(),
       expiresAt: row.expiresAt.toISOString(),
       // Свою историю считаем просмотренной
@@ -107,9 +133,23 @@ export async function createStory(
   db: Db,
   me: ProfileRef,
   accountId: string,
-  input: { mediaId: string; caption: string },
+  input: CreateStoryInput,
   now: Date,
 ): Promise<void> {
+  if ('type' in input) {
+    // Текстовая история: файла нет, только слова и фон
+    await db.insert(stories).values({
+      authorProfileId: me.profileId,
+      mediaId: null,
+      mediaType: 'text',
+      visibility: input.visibility,
+      textBg: input.textBg,
+      caption: input.text,
+      createdAt: now,
+      expiresAt: new Date(now.getTime() + TTL_MS),
+    });
+    return;
+  }
   // Прикрепить можно только своё фото, загруженное для истории и ещё не использованное
   const [owned] = await db
     .select({ id: mediaFiles.id })
@@ -119,17 +159,44 @@ export async function createStory(
   if (!owned || used) {
     throw new ApiError(400, 'validation_error', 'Не получилось найти загруженное фото. Выберите его ещё раз');
   }
-  await db.insert(stories).values({
-    authorProfileId: me.profileId,
-    mediaId: input.mediaId,
-    caption: input.caption,
-    createdAt: now,
-    expiresAt: new Date(now.getTime() + TTL_MS),
-  });
+  // Фото-слои: каждый файл должен быть своим, загруженным для истории и нигде не использованным
+  const layerIds = [...new Set((input.overlay?.items ?? []).flatMap((item) => (item.type === 'image' ? [item.mediaId] : [])))];
+  if (layerIds.length > 0) {
+    const ownLayers = await db
+      .select({ id: mediaFiles.id })
+      .from(mediaFiles)
+      .where(and(inArray(mediaFiles.id, layerIds), eq(mediaFiles.ownerAccountId, accountId), eq(mediaFiles.purpose, 'story')));
+    const usedLayers = await db.select({ id: storyLayerMedia.mediaId }).from(storyLayerMedia).where(inArray(storyLayerMedia.mediaId, layerIds));
+    const usedAsMain = await db.select({ id: stories.id }).from(stories).where(inArray(stories.mediaId, layerIds));
+    if (ownLayers.length !== layerIds.length || usedLayers.length > 0 || usedAsMain.length > 0 || layerIds.includes(input.mediaId)) {
+      throw new ApiError(400, 'validation_error', 'Не получилось найти загруженное фото. Выберите его ещё раз');
+    }
+  }
+  const [created] = await db
+    .insert(stories)
+    .values({
+      authorProfileId: me.profileId,
+      mediaId: input.mediaId,
+      mediaType: 'photo',
+      visibility: input.visibility,
+      caption: input.caption,
+      overlay: input.overlay ?? null,
+      createdAt: now,
+      expiresAt: new Date(now.getTime() + TTL_MS),
+    })
+    .returning({ id: stories.id });
+  if (created && layerIds.length > 0) await db.insert(storyLayerMedia).values(layerIds.map((mediaId) => ({ storyId: created.id, mediaId })));
+}
+
+// Удалить фото-слои истории вместе с файлами (до удаления самой истории)
+async function deleteLayerFiles(deps: MediaDeps, storyId: string): Promise<void> {
+  const layers = await deps.db.select({ mediaId: storyLayerMedia.mediaId }).from(storyLayerMedia).where(eq(storyLayerMedia.storyId, storyId));
+  for (const layer of layers) await deleteMedia(deps, layer.mediaId);
 }
 
 export async function markViewed(db: Db, me: ProfileRef, storyId: string, now: Date): Promise<void> {
   const story = await loadActive(db, storyId, now);
+  if (!canSee(story, me)) throw storyNotFound();
   // Собственные просмотры в список не попадают
   if (story.authorProfileId === me.profileId) return;
   await db.insert(storyViews).values({ storyId, viewerProfileId: me.profileId, viewedAt: now }).onConflictDoNothing();
@@ -144,19 +211,44 @@ export async function listViewers(db: Db, me: ProfileRef, storyId: string, now: 
     .where(eq(storyViews.storyId, storyId))
     .orderBy(desc(storyViews.viewedAt));
   const viewers = await loadAuthors(db, rows.map((row) => row.viewerProfileId));
-  return { viewers: rows.map((row) => ({ viewer: viewers.get(row.viewerProfileId)!, viewedAt: row.viewedAt.toISOString() })) };
+  // Ответы здесь не показываем: они сохраняются в story_replies и позже перейдут в личные сообщения
+  return {
+    viewers: rows.map((row) => ({ viewer: viewers.get(row.viewerProfileId)!, viewedAt: row.viewedAt.toISOString() })),
+  };
+}
+
+// Ответ на чужую историю: текст и/или GIF. Свою историю ответом не комментируют; зритель при этом считается посмотревшим
+export async function replyToStory(db: Db, me: ProfileRef, storyId: string, input: CreateStoryReplyRequest, now: Date): Promise<void> {
+  const story = await loadActive(db, storyId, now);
+  if (!canSee(story, me)) throw storyNotFound();
+  if (story.authorProfileId === me.profileId) throw new ApiError(400, 'validation_error', 'На свою историю отвечать не нужно');
+  await db.insert(storyViews).values({ storyId, viewerProfileId: me.profileId, viewedAt: now }).onConflictDoNothing();
+  await db.insert(storyReplies).values({
+    storyId,
+    authorProfileId: me.profileId,
+    text: input.text && input.text !== '' ? input.text : null,
+    gifUrl: input.gif?.url ?? null,
+    gifTitle: input.gif?.title ?? null,
+    createdAt: now,
+  });
 }
 
 export async function deleteStory(deps: MediaDeps, me: ProfileRef, storyId: string, now: Date): Promise<void> {
   const story = await loadActive(deps.db, storyId, now);
   if (story.authorProfileId !== me.profileId) throw new ApiError(403, 'forbidden', 'Удалить можно только свою историю');
-  // Запись об истории исчезает вместе с записью о фото
-  await deleteMedia(deps, story.mediaId);
+  // У истории с фото запись исчезает вместе с записью о фото, у текстовой удаляем саму запись
+  await deleteLayerFiles(deps, story.id);
+  if (story.mediaId) await deleteMedia(deps, story.mediaId);
+  else await deps.db.delete(stories).where(eq(stories.id, story.id));
 }
 
 // Фоновая очистка: просроченные истории удаляются вместе с файлами
 export async function purgeExpiredStories(deps: MediaDeps, now: Date): Promise<number> {
-  const expired = await deps.db.select({ mediaId: stories.mediaId }).from(stories).where(lte(stories.expiresAt, now));
-  for (const story of expired) await deleteMedia(deps, story.mediaId);
+  const expired = await deps.db.select({ id: stories.id, mediaId: stories.mediaId }).from(stories).where(lte(stories.expiresAt, now));
+  for (const story of expired) {
+    await deleteLayerFiles(deps, story.id);
+    if (story.mediaId) await deleteMedia(deps, story.mediaId);
+    else await deps.db.delete(stories).where(eq(stories.id, story.id));
+  }
   return expired.length;
 }

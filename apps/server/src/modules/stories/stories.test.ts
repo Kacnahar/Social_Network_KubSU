@@ -1,7 +1,8 @@
 import { storiesResponseSchema, storyViewersResponseSchema, type Role } from '@app/shared';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mediaFiles, stories, storyViews } from '../../db/schema';
+import { eq } from 'drizzle-orm';
+import { mediaFiles, stories, storyReplies, storyViews } from '../../db/schema';
 import { purgeUnusedMedia, runMaintenance } from '../../maintenance';
 import { createTestContext, type TestContext } from '../../testing';
 
@@ -21,8 +22,12 @@ describe('истории', () => {
     const saved = await t.app.inject({ method: 'PUT', url: '/v1/profile', headers: t.authed(token), payload: { displayName } });
     return { token, profileId: saved.json().profile.profileId as string };
   };
-  const call = (method: string, url: string, token: string, payload?: unknown) =>
-    t.app.inject({ method: method as 'GET', url, headers: t.authed(token), ...(payload === undefined ? {} : { payload: payload as object }) });
+  // По умолчанию история видна только друзьям (то есть пока никому), поэтому в тестах «видна всем» явно просим visibility: 'all'
+  const call = (method: string, url: string, token: string, payload?: unknown) => {
+    const body = payload as Record<string, unknown> | undefined;
+    const open = method === 'POST' && url === '/v1/stories' && body && ('mediaId' in body || body.type === 'text') && !('visibility' in body);
+    return t.app.inject({ method: method as 'GET', url, headers: t.authed(token), ...(payload === undefined ? {} : { payload: (open ? { ...body, visibility: 'all' } : payload) as object }) });
+  };
   const upload = async (token: string, purpose = 'story') =>
     (
       await t.app.inject({
@@ -33,6 +38,8 @@ describe('истории', () => {
       })
     ).json().mediaId as string;
   const publish = async (token: string, caption = '') => call('POST', '/v1/stories', token, { mediaId: await upload(token), caption });
+  const publishDefault = async (token: string) =>
+    t.app.inject({ method: 'POST', url: '/v1/stories', headers: t.authed(token), payload: { mediaId: await upload(token), caption: '' } });
   const list = async (token: string) => storiesResponseSchema.parse((await call('GET', '/v1/stories', token)).json()).groups;
 
   beforeEach(async () => {
@@ -55,6 +62,8 @@ describe('истории', () => {
     expect(group).toMatchObject({ author: { profileId: anya.profileId, displayName: 'Аня' }, isMine: false, hasUnseen: true });
     expect(group!.stories).toHaveLength(1);
     expect(group!.stories[0]).toMatchObject({
+      mediaType: 'photo',
+      textBg: null,
       caption: 'Утро в парке',
       viewedByMe: false,
       viewCount: null,
@@ -62,7 +71,7 @@ describe('истории', () => {
       photo: { width: 720, height: 1280 },
       expiresAt: new Date(NOW.getTime() + 24 * HOUR).toISOString(),
     });
-    expect((await t.app.inject({ method: 'GET', url: group!.stories[0]!.photo.url })).statusCode).toBe(200);
+    expect((await t.app.inject({ method: 'GET', url: group!.stories[0]!.photo!.url })).statusCode).toBe(200);
   });
 
   it('пропадает ровно через 24 часа — из списка, просмотра и списка посмотревших', async () => {
@@ -136,6 +145,157 @@ describe('истории', () => {
       ['Борис', true],
       ['Вера', false],
     ]);
+  });
+
+  it('текстовая история: слова на цветном фоне, без файла; видна всем, живёт 24 часа, автор может удалить', async () => {
+    const made = await call('POST', '/v1/stories', anya.token, { type: 'text', text: '  Всем хорошего дня!  ', textBg: 'sage' });
+    expect(made.statusCode).toBe(200);
+    const [group] = await list(boris.token);
+    expect(group!.stories[0]).toMatchObject({
+      mediaType: 'text',
+      photo: null,
+      textBg: 'sage',
+      caption: 'Всем хорошего дня!',
+      canDelete: false,
+      expiresAt: new Date(NOW.getTime() + 24 * HOUR).toISOString(),
+    });
+    // Рядом с фото-историей в одном кружке (она позже, поэтому порядок один и тот же)
+    vi.setSystemTime(NOW.getTime() + 60_000);
+    await publish(anya.token, 'фото');
+    expect((await list(boris.token))[0]!.stories.map((story) => story.mediaType)).toEqual(['text', 'photo']);
+
+    const textId = (await list(anya.token))[0]!.stories[0]!.storyId;
+    expect((await call('POST', `/v1/stories/${textId}/view`, boris.token)).statusCode).toBe(200);
+    expect((await call('DELETE', `/v1/stories/${textId}`, boris.token)).statusCode).toBe(403);
+    expect((await call('DELETE', `/v1/stories/${textId}`, anya.token)).statusCode).toBe(200);
+    expect((await list(anya.token))[0]!.stories.map((story) => story.mediaType)).toEqual(['photo']);
+  });
+
+  it('текстовая история проверяется: пустой текст, длинный текст, чужой фон — 400; гостю нельзя — 403; просроченная убирается уборкой', async () => {
+    for (const bad of [{ text: '   ', textBg: 'ink' }, { text: 'а'.repeat(301), textBg: 'ink' }, { text: 'привет', textBg: 'красный' }, { text: 'привет' }]) {
+      expect((await call('POST', '/v1/stories', anya.token, { type: 'text', ...bad })).statusCode, JSON.stringify(bad)).toBe(400);
+    }
+    const denied = await call('POST', '/v1/stories', guest.token, { type: 'text', text: 'привет', textBg: 'ink' });
+    expect(denied.statusCode).toBe(403);
+    expect(denied.json().error.code).toBe('forbidden');
+
+    await call('POST', '/v1/stories', anya.token, { type: 'text', text: 'скоро исчезну', textBg: 'sky' });
+    vi.setSystemTime(NOW.getTime() + 24 * HOUR + 1000);
+    expect(await list(boris.token)).toHaveLength(0);
+    await runMaintenance({ db: t.db, media: t.media }, new Date());
+    expect(await t.db.select().from(stories)).toHaveLength(0);
+  });
+
+  it('объекты редактора (текст, рисунок, GIF, отметка, трек, сдвиг фото) хранятся вместе с историей и приходят всем', async () => {
+    const overlay = {
+      version: 1,
+      photo: { x: 0.5, y: 0.45, scale: 1.2, rotation: 0.1 },
+      items: [
+        { type: 'text', id: 't1', text: 'Привет', color: '#FFFFFF', font: 'bold', align: 'center', bg: 'soft', size: 32, x: 0.5, y: 0.3, scale: 1, rotation: 0 },
+        { type: 'gif', id: 'g1', gifUrl: null, title: 'Ура', width: 200, height: 200, x: 0.3, y: 0.6, scale: 1, rotation: -0.2 },
+        { type: 'tag', id: 'a1', name: 'Борис', nickname: 'boris', profileId: null, x: 0.6, y: 0.7, scale: 1, rotation: 0 },
+        { type: 'music', id: 'm1', title: 'Тест', artist: 'Исполнитель', x: 0.5, y: 0.8, scale: 1, rotation: 0 },
+        { type: 'stroke', id: 's1', tool: 'neon', color: '#FF2D55', width: 8, points: [[0.1, 0.1], [0.2, 0.15]] },
+      ],
+    };
+    expect((await call('POST', '/v1/stories', anya.token, { mediaId: await upload(anya.token), caption: '', overlay })).statusCode).toBe(200);
+    const story = (await list(boris.token))[0]!.stories[0]!;
+    expect(story.overlay).toEqual(overlay);
+
+    // Без правок overlay пустой (вторая история позже первой, чтобы порядок был однозначным)
+    vi.setSystemTime(NOW.getTime() + 1000);
+    await publish(anya.token);
+    expect((await list(boris.token))[0]!.stories[1]!.overlay).toBeNull();
+
+    // Слишком много или кривые объекты не принимаются
+    const bad = [
+      { ...overlay, items: new Array(61).fill(overlay.items[0]) },
+      { ...overlay, items: [{ type: 'text', id: 'x', text: '', color: '#fff', font: 'bold', align: 'center', bg: 'none', size: 20, x: 0, y: 0, scale: 1, rotation: 0 }] },
+      { ...overlay, items: [{ type: 'sticker', id: 'x' }] },
+      { ...overlay, items: [{ type: 'stroke', id: 'x', tool: 'pen', color: '#fff', width: 4, points: [] }] },
+      { ...overlay, version: 2 },
+    ];
+    for (const value of bad) {
+      expect((await call('POST', '/v1/stories', anya.token, { mediaId: await upload(anya.token), caption: '', overlay: value })).statusCode).toBe(400);
+    }
+  });
+
+  it('кто видит: все / только студенты / друзья (пока только автор); неподходящему — 404', async () => {
+    const teacher = boris;
+    const student = await member('student', 'student-vis@example.com', 'Студент');
+    const visible = async (token: string) => (await list(token)).flatMap((group) => group.stories.map((story) => story.caption));
+    for (const [visibility, caption] of [['all', 'всем'], ['students', 'студентам'], ['friends', 'друзьям']] as const) {
+      vi.setSystemTime(NOW.getTime() + 1000 * ['all', 'students', 'friends'].indexOf(visibility));
+      expect((await call('POST', '/v1/stories', anya.token, { mediaId: await upload(anya.token), caption, visibility })).statusCode).toBe(200);
+    }
+    expect((await visible(anya.token)).sort()).toEqual(['всем', 'друзьям', 'студентам']);
+    expect((await visible(student.token)).sort()).toEqual(['всем', 'студентам']);
+    expect(await visible(teacher.token)).toEqual(['всем']);
+    expect(await visible(guest.token)).toEqual(['всем']);
+    // Прямые запросы по закрытой истории — 404, как будто её нет
+    const own = (await list(anya.token))[0]!.stories;
+    const onlyStudents = own.find((story) => story.caption === 'студентам')!;
+    expect(onlyStudents.visibility).toBe('students');
+    expect((await call('POST', `/v1/stories/${onlyStudents.storyId}/view`, teacher.token)).statusCode).toBe(404);
+    expect((await call('POST', `/v1/stories/${onlyStudents.storyId}/replies`, teacher.token, { text: 'можно?' })).statusCode).toBe(404);
+    expect((await call('POST', `/v1/stories/${onlyStudents.storyId}/view`, student.token)).statusCode).toBe(200);
+    // Значение по умолчанию — друзья
+    await publishDefault(anya.token);
+    expect((await list(anya.token))[0]!.stories.at(-1)!.visibility).toBe('friends');
+    // Неизвестное значение отвергается
+    expect((await call('POST', '/v1/stories', anya.token, { mediaId: await upload(anya.token), visibility: 'public' })).statusCode).toBe(400);
+  });
+
+  it('фото-слои: только свои неиспользованные файлы; удаляются вместе с историей', async () => {
+    const layer = await upload(anya.token);
+    const item = { type: 'image', id: 'p1', mediaId: layer, width: 720, height: 1280, x: 0.5, y: 0.5, scale: 1, rotation: 0 };
+    const body = async (items: unknown[]) => ({ mediaId: await upload(anya.token), caption: '', overlay: { version: 1, items } });
+    // Чужой файл и несуществующий — отказ
+    const foreign = await upload(boris.token);
+    expect((await call('POST', '/v1/stories', anya.token, await body([{ ...item, mediaId: foreign }]))).statusCode).toBe(400);
+    expect((await call('POST', '/v1/stories', anya.token, await body([{ ...item, mediaId: SOME_ID }]))).statusCode).toBe(400);
+    expect((await call('POST', '/v1/stories', anya.token, await body([item]))).statusCode).toBe(200);
+    // Тот же файл второй раз использовать нельзя
+    expect((await call('POST', '/v1/stories', anya.token, await body([item]))).statusCode).toBe(400);
+    // Неиспользованная уборка слой не трогает
+    // Через 25 часов без истории файл был бы удалён как неиспользованный, но слой привязан к истории
+    await purgeUnusedMedia({ db: t.db, media: t.media }, new Date(NOW.getTime() + 25 * HOUR));
+    expect(await t.db.select().from(mediaFiles).where(eq(mediaFiles.id, layer))).toHaveLength(1);
+    // Удаление истории убирает и слой
+    const storyId = (await list(anya.token))[0]!.stories[0]!.storyId;
+    expect((await call('DELETE', `/v1/stories/${storyId}`, anya.token)).statusCode).toBe(200);
+    expect(await t.db.select().from(mediaFiles).where(eq(mediaFiles.id, layer))).toHaveLength(0);
+  });
+
+  it('ответ на историю: текст или GIF; автору виден в списке просмотров; гостю и автору самому нельзя', async () => {
+    await publish(anya.token);
+    const storyId = (await list(anya.token))[0]!.stories[0]!.storyId;
+
+    expect((await call('POST', `/v1/stories/${storyId}/replies`, boris.token, { text: '  Красиво!  ' })).statusCode).toBe(200);
+    expect((await call('POST', `/v1/stories/${storyId}/replies`, boris.token, { gif: { url: 'https://example.com/a.gif', title: 'Ура' } })).statusCode).toBe(200);
+    for (const bad of [{}, { text: '   ' }, { text: 'а'.repeat(301) }, { gif: {} }]) {
+      expect((await call('POST', `/v1/stories/${storyId}/replies`, boris.token, bad)).statusCode, JSON.stringify(bad)).toBe(400);
+    }
+    const denied = await call('POST', `/v1/stories/${storyId}/replies`, guest.token, { text: 'привет' });
+    expect(denied.statusCode).toBe(403);
+    expect((await call('POST', `/v1/stories/${storyId}/replies`, anya.token, { text: 'сама себе' })).statusCode).toBe(400);
+    expect((await call('POST', `/v1/stories/${SOME_ID}/replies`, boris.token, { text: 'нет такой' })).statusCode).toBe(404);
+
+    // Автор видит, кто и когда смотрел, но не ответы; адрес /views и старый /viewers одинаковы
+    for (const path of ['views', 'viewers']) {
+      const viewers = storyViewersResponseSchema.parse((await call('GET', `/v1/stories/${storyId}/${path}`, anya.token)).json()).viewers;
+      expect(viewers).toHaveLength(1);
+      expect(viewers[0]).toMatchObject({ viewer: { displayName: 'Борис' } });
+      expect(viewers[0]).not.toHaveProperty('reply');
+    }
+    // Сами ответы сохранены
+    expect(await t.db.select().from(storyReplies).where(eq(storyReplies.storyId, storyId))).toHaveLength(2);
+    // Посторонним список не показывают
+    expect((await call('GET', `/v1/stories/${storyId}/views`, boris.token)).statusCode).toBe(403);
+
+    // Просроченной истории ответить нельзя
+    vi.setSystemTime(NOW.getTime() + 24 * HOUR + 1000);
+    expect((await call('POST', `/v1/stories/${storyId}/replies`, boris.token, { text: 'поздно' })).statusCode).toBe(404);
   });
 
   it('гость смотрит и отмечает просмотр, но публиковать и удалять не может', async () => {

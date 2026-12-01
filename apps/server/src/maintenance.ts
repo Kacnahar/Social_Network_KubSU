@@ -3,7 +3,7 @@
 
 import { and, eq, isNull, lte } from 'drizzle-orm';
 import { deleteMedia, type MediaDeps } from './core/media/service';
-import { mediaFiles, postPhotos, profiles, stories } from './db/schema';
+import { mediaFiles, postPhotos, profiles, stories, storyLayerMedia } from './db/schema';
 import { purgeExpiredStories } from './modules/stories/service';
 
 const UNUSED_MEDIA_AGE_MS = 24 * 60 * 60 * 1000;
@@ -17,12 +17,14 @@ export async function purgeUnusedMedia(deps: MediaDeps, now: Date): Promise<numb
     .leftJoin(profiles, eq(profiles.avatarMediaId, mediaFiles.id))
     .leftJoin(postPhotos, eq(postPhotos.mediaId, mediaFiles.id))
     .leftJoin(stories, eq(stories.mediaId, mediaFiles.id))
+    .leftJoin(storyLayerMedia, eq(storyLayerMedia.mediaId, mediaFiles.id))
     .where(
       and(
         lte(mediaFiles.createdAt, new Date(now.getTime() - UNUSED_MEDIA_AGE_MS)),
         isNull(profiles.id),
         isNull(postPhotos.postId),
         isNull(stories.id),
+        isNull(storyLayerMedia.storyId),
       ),
     );
   for (const file of unused) await deleteMedia(deps, file.id);

@@ -65,12 +65,16 @@ describe('анонимность', () => {
     await t.app.inject({ method: 'GET', url: '/v1/events/not-an-id', headers });
     // Истории
     await t.app.inject({ method: 'GET', url: '/v1/stories', headers });
+    await t.app.inject({ method: 'POST', url: '/v1/stories', headers, payload: { type: 'text', text: 'Привет', textBg: 'sand' } });
     await t.app.inject({ method: 'POST', url: '/v1/stories', headers, payload: {} });
     await t.app.inject({ method: 'POST', url: `/v1/stories/${postId}/view`, headers });
     await t.app.inject({ method: 'GET', url: `/v1/stories/${postId}/viewers`, headers });
+    await t.app.inject({ method: 'GET', url: `/v1/stories/${postId}/views`, headers });
+    await t.app.inject({ method: 'POST', url: `/v1/stories/${postId}/replies`, headers, payload: { text: 'Круто' } });
     await t.app.inject({ method: 'DELETE', url: `/v1/stories/${postId}`, headers });
     await t.app.inject({ method: 'POST', url: '/v1/auth/start', payload: { email: EMAIL } });
     await t.app.inject({ method: 'POST', url: '/v1/auth/start', payload: { email: EMAIL, inviteCode: 'NOPE' } });
+    await t.app.inject({ method: 'POST', url: '/v1/auth/login', payload: { email: EMAIL, password: 'wrong-pass1' } });
     await t.app.inject({ method: 'POST', url: '/v1/auth/verify', payload: { email: EMAIL, code: '000000' } });
     await t.app.inject({ method: 'POST', url: '/v1/auth/verify', payload: { email: 'плохо', code: '1' } });
     await t.app.inject({ method: 'GET', url: `/v1/nope?email=${EMAIL}` });
