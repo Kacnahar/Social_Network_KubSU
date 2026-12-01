@@ -1,4 +1,5 @@
 import type { Profile } from '@app/shared';
+import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { detectService, normalizeLink, SERVICE_LABEL } from '../features/profile/links';
@@ -8,11 +9,12 @@ import { ServiceLogo } from '../features/profile/ServiceLogo';
 import { shortFaculty } from '../features/profile/faculties';
 import { useNickname } from './nicknameStore';
 import { Avatar } from './Avatar';
-import { CakeIcon, PlusIcon } from './icons';
+import { CakeIcon, PlusBoldIcon } from './icons';
 import { copyText } from './copyText';
+import { friendCountOf, friendsLabel } from './friendsCount';
+import { showToast } from './toastStore';
 import { useAnchor, type Rect } from './Popover';
-import { FacultyBadge } from './FacultyBadge';
-import { RoleBadge } from './RoleBadge';
+import { RoleLabel } from './RoleLabel';
 import { VERIFIED_LINE, facultyBadgeFor, verificationOf } from './verification';
 import { type, useColors } from './theme';
 
@@ -21,12 +23,16 @@ type ProfileViewProps = {
   // На своём профиле: маленький «+» у аватарки открывает меню (фото профиля, история)
   onPlus?: (rect: Rect) => void;
   photoBusy?: boolean;
+  // Свой профиль или чужой: от этого зависит, какой список друзей открывается
+  isMine: boolean;
 };
 
 // Шапка профиля — одна и та же для своего и чужого: слева имя, роль и факультет, справа аватар;
 // ниже «о себе» и цифры
-export function ProfileView({ profile, onPlus, photoBusy = false }: ProfileViewProps) {
+export function ProfileView({ profile, isMine, onPlus, photoBusy = false }: ProfileViewProps) {
   const colors = useColors();
+  const router = useRouter();
+  const friends = friendCountOf(profile.profileId, isMine);
   const nickname = useNickname(profile.profileId);
   const plusAnchor = useAnchor();
   const extras = useExtras(profile.profileId);
@@ -62,12 +68,9 @@ export function ProfileView({ profile, onPlus, photoBusy = false }: ProfileViewP
     <View style={styles.wrap}>
       <View style={styles.top}>
         <View style={styles.text}>
-          <View style={styles.nameRow}>
-            <Text accessibilityRole="header" style={[type.largeTitle, styles.name, { color: colors.text }]}>
-              {profile.displayName}
-            </Text>
-            <FacultyBadge displayName={profile.displayName} />
-          </View>
+          <Text accessibilityRole="header" style={[type.largeTitle, styles.name, { color: colors.text }]}>
+            {profile.displayName}
+          </Text>
           {nickname ? (
             <Pressable
               accessibilityRole="button"
@@ -85,11 +88,23 @@ export function ProfileView({ profile, onPlus, photoBusy = false }: ProfileViewP
               ) : null}
             </Pressable>
           ) : null}
+          {/* «N друзей» (подписчиков в приложении нет); при нуле строки нет. Нажатие открывает список друзей */}
+          {friends > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${friendsLabel(friends)}. Открыть список друзей`}
+              hitSlop={8}
+              onPress={() => (isMine ? router.push('/friends') : showToast('Список друзей этого человека откроется позже'))}
+              style={({ pressed }) => [styles.friendsLink, { opacity: pressed ? 0.6 : 1 }]}
+            >
+              <Text style={[type.footnote, { color: colors.muted }]}>{friendsLabel(friends)}</Text>
+            </Pressable>
+          ) : null}
           {/* Подтверждённому — строка серым под никнеймом */}
           {facultyBadgeFor(profile.displayName) ? <Text style={[type.footnote, { color: colors.textSecondary }]}>{VERIFIED_LINE}</Text> : null}
           {/* Бейдж роли и «Факультет · курс» на одной строке, через точку */}
           <View style={styles.roleRow}>
-            <RoleBadge role={profile.role} />
+            <RoleLabel role={profile.role} displayName={profile.displayName} />
             {meta ? (
               <>
                 <Text style={[type.footnote, { color: colors.muted }]}>·</Text>
@@ -112,7 +127,7 @@ export function ProfileView({ profile, onPlus, photoBusy = false }: ProfileViewP
               onPress={() => plusAnchor.measure(onPlus)}
               style={({ pressed }) => [styles.plus, { backgroundColor: colors.highlight, borderColor: colors.background, opacity: pressed ? 0.7 : 1 }]}
             >
-              <PlusIcon color={colors.onHighlight} size={11} />
+              <PlusBoldIcon color={colors.onHighlight} size={12} />
             </Pressable>
           </View>
         ) : (
@@ -149,16 +164,13 @@ export function ProfileView({ profile, onPlus, photoBusy = false }: ProfileViewP
           ))}
         </View>
       ) : null}
-
-      {/* Друзей и подписчиков на сервере пока нет — показываем нули */}
-      <Text style={[type.footnote, { color: colors.muted }]}>0 подписчиков · 0 друзей</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { gap: 14 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 8 },
+  friendsLink: { alignSelf: 'flex-start', minHeight: 20, justifyContent: 'center' },
   birth: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: -6, marginLeft: -4 },
   links: { flexDirection: 'row', gap: 8 },
   linkChip: { width: 34, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
@@ -169,5 +181,5 @@ const styles = StyleSheet.create({
   meta: { flexShrink: 1 },
   nickRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -4, alignSelf: 'flex-start' },
   copied: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
-  plus: { position: 'absolute', right: -2, bottom: -2, width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  plus: { position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
 });

@@ -31,7 +31,7 @@ import { birthLine, formatDate } from './birth';
 import { checkNickname, NICK_MAX, NICK_RULES, normalizeNickname } from '../../ui/nickname';
 import { setNickname, useNickname } from '../../ui/nicknameStore';
 import { joinName, splitName } from '../../ui/plural';
-import { RoleBadge } from '../../ui/RoleBadge';
+import { RoleLabel } from '../../ui/RoleLabel';
 import { badgeFaculty, verificationOf } from '../../ui/verification';
 import { SearchField } from '../../ui/SearchField';
 import { type, useColors, useReduceMotion } from '../../ui/theme';
@@ -266,7 +266,7 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
                   </View>
                 </View>
                 <View style={styles.previewMeta}>
-                  <RoleBadge role={account.role} />
+                  <RoleLabel role={account.role} displayName={initial.displayName} />
                   {meta ? (
                     <FadeText
                       numberOfLines={1}

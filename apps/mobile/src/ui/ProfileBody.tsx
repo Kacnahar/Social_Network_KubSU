@@ -2,6 +2,7 @@ import type { Profile } from '@app/shared';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { ProfilePosts } from '../features/posts/ProfilePosts';
+import { isMockProfileId } from '../mocks/messages';
 import type { Rect } from './Popover';
 import { ProfileView } from './ProfileView';
 import { type, useColors } from './theme';
@@ -31,13 +32,14 @@ export function ProfileBody({ profile, isMine, onPlus, photoBusy, actions }: Pro
 
   return (
     <View style={styles.wrap}>
-      <ProfileView profile={profile} onPlus={onPlus} photoBusy={photoBusy} />
+      <ProfileView profile={profile} isMine={isMine} onPlus={onPlus} photoBusy={photoBusy} />
       {actions}
 
       <View>
         <UnderlineTabs options={TABS} value={tab} onChange={setTab} />
-        {tab === 'replies' ? (
-          <Text style={[type.body, styles.empty, { color: colors.muted }]}>Ответов пока нет</Text>
+        {tab === 'replies' || isMockProfileId(profile.profileId) ? (
+          // У людей из макета сообщений постов на сервере нет
+          <Text style={[type.body, styles.empty, { color: colors.muted }]}>{tab === 'replies' ? 'Ответов пока нет' : 'Здесь пока пусто'}</Text>
         ) : (
           <ProfilePosts profileId={profile.profileId} view={tab} />
         )}

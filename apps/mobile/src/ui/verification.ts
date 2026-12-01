@@ -8,6 +8,8 @@ const TEST_VERIFIED: Record<string, string> = {
   // Тот же аккаунт 1@mail.ru, если в локальной базе его переименовали
   'Дро Зограбян': 'ФКТиПМ',
   'Анна Иванова': 'ФМиКН',
+  // Макет личных сообщений (mocks/messages.ts)
+  'Анна Смирнова': 'ФКТиПМ',
   'Дарья Ким': 'ФКТиПМ',
   'Игорь Лебедев': 'ФТФ',
   'Софья Власова': 'РГФ',
@@ -23,6 +25,9 @@ export function badgeFaculty(info: Verification): string | null {
   const faculty = info.faculty?.trim();
   return info.isVerified && faculty ? faculty : null;
 }
+
+// Подтверждён ли студент (для рамки у надписи «Студент»)
+export const isVerifiedStudent = (displayName: string | null | undefined): boolean => verificationOf(displayName).isVerified;
 
 export const facultyBadgeFor = (displayName: string | null | undefined): string | null => badgeFaculty(verificationOf(displayName));
 

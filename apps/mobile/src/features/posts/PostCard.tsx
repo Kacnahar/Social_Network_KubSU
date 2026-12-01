@@ -5,7 +5,6 @@ import { useRef, useState } from 'react';
 import { Platform, Pressable, Share, StyleSheet, Text, Vibration, View } from 'react-native';
 import { useSignedIn } from '../../lib/session';
 import { Avatar } from '../../ui/Avatar';
-import { FacultyBadge } from '../../ui/FacultyBadge';
 import { Button, ErrorText } from '../../ui/components';
 import { CollapseRow } from '../../ui/CollapseRow';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
@@ -162,7 +161,6 @@ export function PostCard({ post, now, expanded = false, onChanged, onDeleted }: 
             <Text numberOfLines={1} style={[type.headline, styles.name, { color: colors.text }]}>
               {post.author.displayName}
             </Text>
-            <FacultyBadge displayName={post.author.displayName} />
             <Text numberOfLines={1} style={[type.subhead, styles.time, { color: colors.muted }]}>
               {formatPostTime(new Date(post.createdAt), now)}
             </Text>

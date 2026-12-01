@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Avatar } from '../../ui/Avatar';
-import { FacultyBadge } from '../../ui/FacultyBadge';
+import { breakWords } from '../../ui/breakWords';
 import { BackIcon, FlagIcon, LinkIcon } from '../../ui/icons';
 import { copyText } from '../../ui/copyText';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
@@ -113,7 +113,6 @@ export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, 
                 <Text numberOfLines={1} style={[type.footnote, styles.name, { color: colors.textSecondary }]}>
                   {reply.author}
                 </Text>
-                <FacultyBadge displayName={reply.author} />
                 {reply.authorRole === 'teacher' ? <TeacherBadge /> : null}
                 {isTopicAuthor ? (
                   <View style={[styles.badge, { backgroundColor: colors.surfaceSecondary }]}>
@@ -156,7 +155,7 @@ export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, 
                 ) : null}
                 {/* Невидимый хвост текста оставляет место под время в правом нижнем углу */}
                 {text ? (
-                  <Text style={[type.body, { color: textColor }]}>
+                  <Text style={[type.body, breakWords, { color: textColor }]}>
                     {text}
                     <Text style={styles.timeGap}>{'\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0'}</Text>
                   </Text>

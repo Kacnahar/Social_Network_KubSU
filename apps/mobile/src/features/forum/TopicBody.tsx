@@ -2,7 +2,6 @@ import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from '
 import { formatPostTime } from '../../lib/relativeTime';
 import { LikeButton } from '../../ui/ActionButtons';
 import { Avatar } from '../../ui/Avatar';
-import { FacultyBadge } from '../../ui/FacultyBadge';
 import { CommentIcon } from '../../ui/icons';
 import { radius, type, useColors } from '../../ui/theme';
 import { TickIcon } from './ForumIcons';
@@ -36,7 +35,6 @@ export function TopicBody({ topic, now, liked, likes, onLike }: { topic: Topic; 
             <Text numberOfLines={1} style={[type.headline, styles.name, { color: colors.text }]}>
               {topic.author}
             </Text>
-            <FacultyBadge displayName={topic.author} />
             {topic.authorRole === 'teacher' ? <TeacherBadge /> : null}
           </View>
           <Text numberOfLines={1} style={[type.footnote, { color: colors.muted }]}>
