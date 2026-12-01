@@ -14,7 +14,7 @@ export async function findAccountIdByEmailHash(db: DbOrTx, emailHash: string): P
 
 export async function createAccount(
   tx: Tx,
-  input: { emailHash: string; emailEncrypted: string; inviteCodeId: string; role: Role; now: Date },
+  input: { emailHash: string; emailEncrypted: string; inviteCodeId: string; role: Role; now: Date; passwordHash?: string | null; isGraduate?: boolean },
 ): Promise<string> {
   const [account] = await tx
     .insert(accounts)
@@ -23,6 +23,8 @@ export async function createAccount(
       emailEncrypted: input.emailEncrypted,
       inviteCodeId: input.inviteCodeId,
       role: input.role,
+      passwordHash: input.passwordHash ?? null,
+      isGraduate: input.isGraduate ?? false,
       createdAt: input.now,
     })
     .returning({ id: accounts.id });

@@ -4,6 +4,7 @@ import {
   API_PREFIX,
   MEDIA_MAX_BYTES,
   MEDIA_TYPES,
+  authPasswordLoginRequestSchema,
   authStartRequestSchema,
   authVerifyRequestSchema,
   mediaPurposeSchema,
@@ -25,7 +26,7 @@ import type { Config } from '../config';
 import type { Db } from '../db/client';
 import { z } from 'zod';
 import { deleteAccount, getAccountStanding, isBanned } from './account';
-import { authenticate, endSession, startLogin, verifyLogin, type AuthDeps } from './auth/service';
+import { authenticate, endSession, loginWithPassword, startLogin, verifyLogin, type AuthDeps } from './auth/service';
 import { ApiError, unauthorized } from './errors';
 import type { Mailer } from './mailer';
 import { readMedia, uploadMedia } from './media/service';
@@ -67,6 +68,10 @@ export function registerCoreRoutes(app: FastifyInstance, { config, db, mailer, p
 
   app.post(`${API_PREFIX}/auth/verify`, authLimit, async (request): Promise<AuthVerifyResponse> =>
     verifyLogin(authDeps, authVerifyRequestSchema.parse(request.body)),
+  );
+
+  app.post(`${API_PREFIX}/auth/login`, authLimit, async (request): Promise<AuthVerifyResponse> =>
+    loginWithPassword(authDeps, authPasswordLoginRequestSchema.parse(request.body)),
   );
 
   app.post(`${API_PREFIX}/auth/logout`, async (request): Promise<OkResponse> => {

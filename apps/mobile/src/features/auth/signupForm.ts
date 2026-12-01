@@ -1,4 +1,4 @@
-import { PROFILE_NAME_MAX, authStartRequestSchema } from '@app/shared';
+import { PROFILE_NAME_MAX, authStartRequestSchema, passwordError } from '@app/shared';
 import type { SignupRole } from './registration';
 
 export const MIN_AGE = 14;
@@ -11,24 +11,30 @@ export type SignupValues = {
   lastName: string;
   firstName: string;
   email: string;
+  password: string;
+  passwordRepeat: string;
   // Только студент
   gender: Gender | null;
   birthDate: DateParts | null;
+  isGraduate: boolean;
   // Только преподаватель
   patronymic: string;
   noPatronymic: boolean;
   teacherId: string;
 };
 
-export type SignupField = 'lastName' | 'firstName' | 'patronymic' | 'email' | 'gender' | 'birthDate' | 'teacherId';
+export type SignupField = 'lastName' | 'firstName' | 'patronymic' | 'email' | 'password' | 'passwordRepeat' | 'gender' | 'birthDate' | 'teacherId';
 export type SignupErrors = Partial<Record<SignupField, string>>;
 
 export const emptySignupValues: SignupValues = {
   lastName: '',
   firstName: '',
   email: '',
+  password: '',
+  passwordRepeat: '',
   gender: null,
   birthDate: null,
+  isGraduate: false,
   patronymic: '',
   noPatronymic: false,
   teacherId: '',
@@ -70,7 +76,12 @@ export function validateSignup(role: SignupRole, values: SignupValues, today: Da
   }
 
   if (values.email.trim() === '') errors.email = 'Введите почту';
-  else if (!authStartRequestSchema.shape.email.safeParse(values.email).success) errors.email = 'Например, name@mail.ru';
+  else if (!authStartRequestSchema.shape.email.safeParse(values.email).success) errors.email = 'Неверный формат почты';
+
+  // Пароль проверяется теми же правилами, что и на сервере
+  const password = passwordError(values.password);
+  if (password) errors.password = password;
+  if (values.passwordRepeat !== values.password || values.passwordRepeat === '') errors.passwordRepeat = values.passwordRepeat === '' ? 'Повторите пароль' : 'Пароли не совпадают';
 
   if (role === 'student') {
     if (!values.gender) errors.gender = 'Выберите пол';

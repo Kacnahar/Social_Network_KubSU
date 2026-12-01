@@ -22,7 +22,7 @@ export default function MyProfileScreen() {
   const tabBarSpace = useTabBarSpace();
   const [shareNote, setShareNote] = useState(false);
   const [plusAt, setPlusAt] = useState<Rect | null>(null);
-  const [leaving, setLeaving] = useState<'/register' | '/login' | null>(null);
+  const [leaving, setLeaving] = useState<'/signup' | '/login' | null>(null);
 
   // Фото профиля прямо здесь: выбор → экран обрезки → сразу сохраняется в профиль (без захода в «Редактировать профиль»).
   // Код выбора и обрезки общий с экраном редактирования
@@ -61,7 +61,7 @@ export default function MyProfileScreen() {
   // Гость: вместо профиля — спокойное приглашение зарегистрироваться. Ни аватара, ни имени, ни списков.
   // Гостевой вход при этом завершается, и открываются те же экраны, что со стартового
   if (!can(account.role, 'publish')) {
-    const leave = async (to: '/register' | '/login') => {
+    const leave = async (to: '/signup' | '/login') => {
       setLeaving(to);
       await signOut();
       router.replace(to);
@@ -80,7 +80,7 @@ export default function MyProfileScreen() {
             </Text>
           </View>
           <View style={styles.guestActions}>
-            <Button title="Регистрация" loading={leaving === '/register'} disabled={leaving !== null} onPress={() => void leave('/register')} />
+            <Button title="Регистрация" loading={leaving === '/signup'} disabled={leaving !== null} onPress={() => void leave('/signup')} />
             <Button variant="plain" title="У меня уже есть аккаунт" loading={leaving === '/login'} disabled={leaving !== null} onPress={() => void leave('/login')} />
           </View>
         </View>

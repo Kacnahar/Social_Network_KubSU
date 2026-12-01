@@ -1,7 +1,7 @@
 import { LOGIN_CODE_LENGTH } from '@app/shared';
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { SIGNUP_STEPS, getSignupDraft, setSignupDraft } from '../features/auth/registration';
+import { getSignupDraft, setSignupDraft } from '../features/auth/registration';
 import { authStart, authVerify, updateProfile } from '../lib/api';
 import { useSession } from '../lib/session';
 import { CodeField } from '../ui/CodeField';
@@ -62,7 +62,7 @@ export default function VerifyScreen() {
     setNotice(null);
     setLoading('resend');
     try {
-      const response = await authStart({ email: pendingLogin.email, inviteCode: pendingLogin.inviteCode });
+      const response = await authStart({ email: pendingLogin.email, inviteCode: pendingLogin.inviteCode, password: pendingLogin.password, isGraduate: pendingLogin.isGraduate });
       setPendingLogin({ ...pendingLogin, devCode: response.devCode });
       setCode('');
       setNotice('Отправили новый код');
@@ -78,14 +78,13 @@ export default function VerifyScreen() {
   const changeEmail = () => {
     setPendingLogin(null);
     if (router.canGoBack()) router.back();
-    else router.replace(isSignup ? '/register' : '/login');
+    else router.replace(isSignup ? '/signup' : '/login');
   };
 
   return (
     <StepScreen
       title="Подтвердите почту"
       subtitle={`Мы отправили код на ${pendingLogin.email}. Он действует 10 минут`}
-      step={isSignup ? { current: 3, total: SIGNUP_STEPS } : undefined}
       onBack={changeEmail}
       primary={{
         title: isSignup ? 'Готово' : 'Войти',

@@ -4,6 +4,7 @@ import { buildApp } from './app';
 import { loadConfig, type Config, type VapidConfig } from './config';
 import { startMaintenance } from './maintenance';
 import { createDb } from './db/client';
+import { seedDevPasswords } from './core/auth/service';
 import { createInviteCode } from './core/invites';
 import { startBackgroundJobs } from './modules/rooms/jobs';
 import { ConsoleMailer } from './core/mailer';
@@ -40,6 +41,10 @@ if (config.devSeedInviteCode) {
   await createInviteCode(db, { code: 'TEACHER-2026', label: 'Разработка: преподаватель', maxUses: 1000, role: 'teacher' });
   await createInviteCode(db, { code: 'GUEST-2026', label: 'Разработка: гость', maxUses: 1000, role: 'guest' });
 }
+
+// Для разработки: тестовым аккаунтам 1@, 2@, 3@mail.ru — пароль 00000000
+if (config.devSeedInviteCode) await seedDevPasswords(db, config);
+
 
 const vapid = loadDevVapid(config);
 const push = vapid ? createWebPushGateway(vapid) : null;

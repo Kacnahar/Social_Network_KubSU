@@ -93,6 +93,10 @@ export const authVerify = (email: string, code: string): Promise<string> =>
     (response) => response.token,
   );
 
+// Вход по почте и паролю
+export const authLogin = (email: string, password: string): Promise<string> =>
+  request('/auth/login', authVerifyResponseSchema, { method: 'POST', body: { email, password } }).then((response) => response.token);
+
 export const logout = (token: string) => request('/auth/logout', okResponseSchema, { method: 'POST', token });
 
 export const getAccount = (token: string): Promise<AccountResponse> =>

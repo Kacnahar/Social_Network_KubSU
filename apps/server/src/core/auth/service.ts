@@ -1,4 +1,4 @@
-import { normalizeInviteCode, type AuthStartRequest, type AuthVerifyRequest } from '@app/shared';
+import { normalizeInviteCode, type AuthPasswordLoginRequest, type AuthStartRequest, type AuthVerifyRequest } from '@app/shared';
 import { and, eq, gt, isNull, lt, or, sql } from 'drizzle-orm';
 import type { Config } from '../../config';
 import {
@@ -11,7 +11,8 @@ import {
   safeEqual,
 } from '../crypto';
 import type { Db, DbOrTx } from '../../db/client';
-import { emailLoginCodes, inviteCodes, sessions } from '../../db/schema';
+import { accounts, emailLoginCodes, inviteCodes, sessions } from '../../db/schema';
+import { hashPassword, verifyPassword } from '../password';
 import { ApiError, invalidCode, invalidInvite, unauthorized } from '../errors';
 import { createAccount, findAccountIdByEmailHash } from '../identity';
 import type { Mailer } from '../mailer';
@@ -67,8 +68,12 @@ export async function startLogin(deps: AuthDeps, input: AuthStartRequest): Promi
   }
 
   const code = generateLoginCode();
+  // Пароль превращаем в хеш сразу: в базе ожидания подтверждения тоже нет самого пароля
+  const passwordHash = inviteCodeId && input.password ? await hashPassword(input.password) : null;
   const row = {
     emailHash,
+    passwordHash,
+    isGraduate: inviteCodeId ? (input.isGraduate ?? false) : false,
     codeHash: hashLoginCode(code, emailHash, config.emailHashKey),
     inviteCodeId,
     deliverable,
@@ -121,6 +126,8 @@ export async function verifyLogin(deps: AuthDeps, input: AuthVerifyRequest): Pro
         inviteCodeId: consumed.id,
         role: consumed.role,
         now,
+        passwordHash: row.passwordHash,
+        isGraduate: row.isGraduate,
       });
     }
 
@@ -132,7 +139,52 @@ export async function verifyLogin(deps: AuthDeps, input: AuthVerifyRequest): Pro
     });
   });
 
+  // Разработка: тестовые аккаунты получают пароль 00000000 сразу после создания (подробнее — seedDevPasswords)
+  if (config.devExposeLoginCodes && (DEV_TEST_EMAILS as readonly string[]).includes(input.email)) await seedDevPasswords(db, config);
+
   return { token };
+}
+
+// Вход по почте и паролю. Любая ошибка (нет аккаунта, нет пароля у аккаунта, неверный пароль) отвечает одинаково,
+// а проверка пароля всегда занимает одно и то же время. Попыток на одну почту — не больше 10 за 10 минут
+const PASSWORD_WINDOW_MS = 10 * 60 * 1000;
+const PASSWORD_MAX_ATTEMPTS = 10;
+const attemptsByEmail = new Map<string, { count: number; since: number }>();
+
+export async function loginWithPassword(deps: AuthDeps, input: AuthPasswordLoginRequest): Promise<{ token: string }> {
+  const { db, config } = deps;
+  const now = new Date();
+  const emailHash = hashEmail(input.email, config.emailHashKey);
+
+  const entry = attemptsByEmail.get(emailHash);
+  if (entry && now.getTime() - entry.since < PASSWORD_WINDOW_MS && entry.count >= PASSWORD_MAX_ATTEMPTS) {
+    throw new ApiError(429, 'too_many_requests', 'Слишком много попыток. Попробуйте через несколько минут');
+  }
+
+  const [account] = await db.select({ id: accounts.id, passwordHash: accounts.passwordHash }).from(accounts).where(eq(accounts.emailHash, emailHash));
+  const ok = await verifyPassword(input.password, account?.passwordHash ?? null);
+  if (!account || !ok) {
+    const fresh = !entry || now.getTime() - entry.since >= PASSWORD_WINDOW_MS;
+    attemptsByEmail.set(emailHash, { count: fresh ? 1 : entry.count + 1, since: fresh ? now.getTime() : entry.since });
+    throw new ApiError(401, 'unauthorized', 'Неверная почта или пароль');
+  }
+  attemptsByEmail.delete(emailHash);
+
+  const token = generateSessionToken();
+  await db.insert(sessions).values({ tokenHash: hashSessionToken(token), accountId: account.id, expiresAt: new Date(now.getTime() + SESSION_TTL_MS), createdAt: now });
+  return { token };
+}
+
+// Только для разработки: тестовым аккаунтам 1@, 2@, 3@mail.ru ставим пароль 00000000, если у них его ещё нет
+export const DEV_TEST_EMAILS = ['1@mail.ru', '2@mail.ru', '3@mail.ru'] as const;
+export async function seedDevPasswords(db: Db, config: Config): Promise<void> {
+  const hash = await hashPassword('00000000');
+  for (const email of DEV_TEST_EMAILS) {
+    await db
+      .update(accounts)
+      .set({ passwordHash: hash })
+      .where(and(eq(accounts.emailHash, hashEmail(email, config.emailHashKey)), isNull(accounts.passwordHash)));
+  }
 }
 
 export type Session = { sessionId: string; accountId: string };

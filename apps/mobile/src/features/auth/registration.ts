@@ -1,8 +1,8 @@
-// Роли, которые человек выбирает сам на первом шаге регистрации
-export type SignupRole = 'student' | 'teacher';
-
-// Шаги регистрации: кто вы → анкета → код из письма
+// Роли анкеты: по умолчанию студент, внизу формы ссылка на анкету преподавателя
+// Шаги экрана заполнения профиля после регистрации (индикатор вверху): анкета → код из письма → профиль
 export const SIGNUP_STEPS = 3;
+
+export type SignupRole = 'student' | 'teacher';
 
 export function parseSignupRole(value: unknown): SignupRole | null {
   return value === 'student' || value === 'teacher' ? value : null;

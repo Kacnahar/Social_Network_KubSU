@@ -20,7 +20,7 @@ export function useGuestInvite() {
       onConfirm={async () => {
         setOpen(false);
         await signOut();
-        router.replace('/register');
+        router.replace('/signup');
       }}
     />
   );

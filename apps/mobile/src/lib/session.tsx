@@ -11,7 +11,8 @@ type SessionState =
   | { status: 'signedIn'; token: string; account: AccountResponse; profile: Profile | null };
 
 // Почта, на которую отправлен код: живёт только в памяти, между экранами входа
-export type PendingLogin = { email: string; inviteCode?: string; devCode?: string };
+// password и isGraduate живут только в памяти, пока идёт подтверждение почты: они нужны, чтобы при повторной отправке кода не потерять их
+export type PendingLogin = { email: string; inviteCode?: string; password?: string; isGraduate?: boolean; devCode?: string };
 
 type SessionContextValue = {
   state: SessionState;
