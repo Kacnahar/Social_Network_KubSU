@@ -1,17 +1,27 @@
-import { Pressable, StyleSheet } from 'react-native';
-import { MessageIcon } from './icons';
-import { useColors } from './theme';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { PlaneIcon } from '../features/messages/MessageIcons';
+import { unreadTotal } from '../mocks/messages';
+import { type, useColors } from './theme';
 
-// Кнопка личных сообщений в шапке: только тонкий знак, без фона и рамки. Область нажатия 44 px, при нажатии бледнеет
+// Кнопка личных сообщений в шапке ленты: бумажный самолётик без фона и рамки; на нём маленький счётчик непрочитанных.
+// Область нажатия 44 px, при нажатии значок бледнеет
 export function MessagesButton({ onPress }: { onPress: () => void }) {
   const colors = useColors();
+  const unread = unreadTotal();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Сообщения" onPress={onPress} style={({ pressed }) => [styles.button, { opacity: pressed ? 0.4 : 1 }]}>
-      <MessageIcon color={colors.textPrimary} size={26} />
+    <Pressable accessibilityRole="button" accessibilityLabel={unread > 0 ? `Сообщения, непрочитанных: ${unread}` : 'Сообщения'} onPress={onPress} style={({ pressed }) => [styles.button, { opacity: pressed ? 0.4 : 1 }]}>
+      <PlaneIcon color={colors.textPrimary} size={26} />
+      {unread > 0 ? (
+        <View style={[styles.badge, { backgroundColor: colors.primary, borderColor: colors.background }]}>
+          <Text style={[type.caption, styles.badgeText, { color: colors.onPrimary }]}>{unread > 9 ? '9+' : unread}</Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   button: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: 5, right: 3, minWidth: 18, height: 18, borderRadius: 9, borderWidth: 2, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { fontSize: 10, lineHeight: 12, fontWeight: '700' },
 });

@@ -3,6 +3,7 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Share, StyleSheet, Text, View } from 'react-native';
 import { ApiError, getProfileById } from '../../lib/api';
+import { isMockProfileId, mockProfile } from '../../mocks/messages';
 import { useSession, useSignedIn } from '../../lib/session';
 import { Body, Button, LoadingScreen, Screen, Title } from '../../ui/components';
 import { BackButton } from '../../ui/BackButton';
@@ -34,7 +35,10 @@ export default function ProfileByIdScreen() {
   const load = useCallback(async () => {
     setState({ status: 'loading' });
     try {
-      setState({ status: 'ready', profile: await getProfileById(token, profileId) });
+      // Люди из макета личных сообщений (mocks/messages.ts) — без запроса к серверу
+      const fake = isMockProfileId(profileId) ? mockProfile(profileId) : null;
+      if (isMockProfileId(profileId) && !fake) return setState({ status: 'missing' });
+      setState({ status: 'ready', profile: fake ?? (await getProfileById(token, profileId)) });
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === 'unauthorized') await forgetSession();
       else if (caught instanceof ApiError && caught.code === 'not_found') setState({ status: 'missing' });

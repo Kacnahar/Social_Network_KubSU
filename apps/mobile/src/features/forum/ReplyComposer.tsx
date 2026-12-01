@@ -2,6 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { breakWords } from '../../ui/breakWords';
 import { noOutline } from '../../ui/components';
 import { CameraIcon, CloseIcon, GalleryIcon, SendIcon } from '../../ui/icons';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
@@ -144,9 +145,9 @@ export function ReplyComposer({
               autoCorrect
               multiline
               scrollEnabled={textH > INPUT_MAX}
-              style={[type.body, styles.input, noOutline, { color: colors.text }]}
+              style={[type.body, styles.input, noOutline, breakWords, { color: colors.text }]}
             />
-            <Text pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no" onLayout={(event) => setTextH(Math.ceil(event.nativeEvent.layout.height))} style={[type.body, styles.mirror]}>
+            <Text pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no" onLayout={(event) => setTextH(Math.ceil(event.nativeEvent.layout.height))} style={[type.body, breakWords, styles.mirror]}>
               {`${draft}​`}
             </Text>
           </Animated.View>
@@ -200,7 +201,7 @@ const styles = StyleSheet.create({
   composer: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8, paddingBottom: 8, gap: 6 },
   box: { borderRadius: 12, borderCurve: 'continuous', paddingHorizontal: 8, paddingVertical: 4, gap: 4 },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
-  inputWrap: { flex: 1, overflow: 'hidden' },
+  inputWrap: { flex: 1, minWidth: 0, overflow: 'hidden' },
   input: { flex: 1, paddingHorizontal: 6, paddingTop: INPUT_PAD, paddingBottom: INPUT_PAD, textAlignVertical: 'top' },
   mirror: { position: 'absolute', left: 0, right: 0, top: 0, opacity: 0, paddingHorizontal: 6, paddingTop: INPUT_PAD, paddingBottom: INPUT_PAD },
   clip: { width: 36, height: 32, alignItems: 'center', justifyContent: 'center' },

@@ -20,10 +20,10 @@ export default function FeedScreen() {
         header={
           <View style={styles.header}>
             <Title>Лента</Title>
-            {/* Справа: «+» (новый пост, выезжает снизу; гостю его нет) и сообщения (крайняя справа; гостю — предложение зарегистрироваться) */}
+            {/* Справа: сообщения (самолётик со счётчиком; гостю — предложение зарегистрироваться) и «+» (новый пост, выезжает снизу; гостю его нет) */}
             <View style={styles.actions}>
-              {can(account.role, 'publish') ? <PlusButton label="Новый пост" onPress={() => router.push('/compose')} /> : null}
               <MessagesButton onPress={() => (account.role === 'guest' ? showToast('Зарегистрируйтесь, чтобы писать сообщения') : router.push('/messages'))} />
+              {can(account.role, 'publish') ? <PlusButton label="Новый пост" onPress={() => router.push('/compose')} /> : null}
             </View>
           </View>
         }
