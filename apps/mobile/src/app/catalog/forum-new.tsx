@@ -1,49 +1,56 @@
 import { can } from '@app/shared';
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { FORUM_CATEGORIES, TOPIC_TEXT_MAX, TOPIC_TITLE_MAX, addTopic, type ForumCategory } from '../../features/forum/forum';
+import { View } from 'react-native';
+import { CheckLine, ChoiceRow, DescriptionField, FieldHint, FormScreen, PhotoSection } from '../../features/ads/FormParts';
+import { FloatingField } from '../../features/ads/FloatingField';
+import { FORUM_CATEGORIES, TOPIC_PHOTOS_MAX, TOPIC_TEXT_MAX, TOPIC_TITLE_MAX, addTopic, type ForumCategory } from '../../features/forum/forum';
 import { useSignedIn } from '../../lib/session';
-import { Chips } from '../../ui/Chips';
-import { Field } from '../../ui/components';
-import { StepScreen } from '../../ui/StepScreen';
-import { type, useColors } from '../../ui/theme';
+import { Checkbox } from '../../ui/Checkbox';
 
-// Новая тема форума: категория, заголовок, текст. Тема живёт в памяти приложения, пока у форума нет сервера
+// Новая тема форума: раздел, заголовок, текст, до 4 фото, «Это вопрос». «Опубликовать» неактивна, пока нет заголовка.
+// Тема живёт в памяти приложения, пока у форума нет сервера
 export default function NewTopicScreen() {
   const router = useRouter();
-  const colors = useColors();
+  const params = useLocalSearchParams<{ category?: string }>();
   const { account, profile } = useSignedIn();
-  const [category, setCategory] = useState<ForumCategory>('study');
+  const [category, setCategory] = useState<ForumCategory>(() => (FORUM_CATEGORIES.some((item) => item.value === params.category) ? (params.category as ForumCategory) : 'study'));
   const [title, setTitle] = useState('');
   const [text, setText] = useState('');
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [question, setQuestion] = useState(false);
 
   // Гость темы не создаёт
   if (!can(account.role, 'publish')) return <Redirect href="/catalog/forum" />;
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/catalog/forum'));
-  const valid = title.trim() !== '' && text.trim() !== '';
+  const ready = title.trim() !== '';
   const publish = () => {
-    if (!valid) return;
-    addTopic({ category, title: title.trim(), text: text.trim(), author: profile?.displayName ?? 'Студент' });
-    back();
+    if (!ready) return;
+    addTopic({
+      category,
+      title: title.trim(),
+      text: text.trim(),
+      photos,
+      isQuestion: question,
+      author: profile?.displayName ?? 'Студент',
+      authorId: profile?.profileId ?? 'me',
+      authorRole: account.role === 'teacher' ? 'teacher' : 'student',
+    });
+    router.dismissTo({ pathname: '/catalog/forum-section', params: { category } });
   };
 
   return (
-    <StepScreen title="Новая тема" onBack={back} primary={{ title: 'Опубликовать', onPress: publish, disabled: !valid }}>
-      <View style={styles.fields}>
-        <View style={styles.group}>
-          <Text style={[type.subhead, { color: colors.muted }]}>Категория</Text>
-          <Chips options={FORUM_CATEGORIES} value={category} allowNone={false} onChange={(value) => value && setCategory(value)} />
-        </View>
-        <Field label="Заголовок" value={title} onChangeText={(value) => setTitle(value.slice(0, TOPIC_TITLE_MAX))} />
-        <Field label="О чём хотите поговорить" value={text} onChangeText={(value) => setText(value.slice(0, TOPIC_TEXT_MAX))} multiline />
+    <FormScreen title="Новая тема" ready={ready} touched={title !== '' || text !== '' || photos.length > 0 || question} onPublish={publish}>
+      <PhotoSection photos={photos} onChange={setPhotos} max={TOPIC_PHOTOS_MAX} caption="Можно без фото" />
+      <View>
+        <ChoiceRow label="Раздел" value={category} options={FORUM_CATEGORIES} onChange={setCategory} />
+        <FloatingField label="Заголовок" value={title} onChangeText={(value) => setTitle(value.slice(0, TOPIC_TITLE_MAX))} maxLength={TOPIC_TITLE_MAX} autoCapitalize="sentences" />
+        <CheckLine>
+          <Checkbox compact label="Это вопрос" checked={question} onChange={setQuestion} />
+        </CheckLine>
+        <FieldHint>{question ? 'Можно будет отметить лучший ответ' : 'Отметьте, если ждёте ответа'}</FieldHint>
       </View>
-    </StepScreen>
+      <DescriptionField value={text} onChange={setText} placeholder="О чём хотите поговорить?" max={TOPIC_TEXT_MAX} />
+    </FormScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  fields: { gap: 18 },
-  group: { gap: 8 },
-});

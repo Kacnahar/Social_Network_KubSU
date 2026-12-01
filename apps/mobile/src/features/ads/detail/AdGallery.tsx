@@ -62,7 +62,7 @@ export function AdGallery({ ad, size, onIndexChange }: { ad: Ad; size: number; o
 }
 
 // Полноэкранный просмотр: тёмный фон, листание, двойное нажатие и «щипок» увеличивают, свайп вниз закрывает
-function PhotoViewer({ photos, start, onClose }: { photos: string[]; start: number | null; onClose: () => void }) {
+export function PhotoViewer({ photos, start, onClose }: { photos: string[]; start: number | null; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const fade = useRef(new Animated.Value(1)).current;

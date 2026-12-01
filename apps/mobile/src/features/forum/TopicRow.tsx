@@ -1,39 +1,56 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatPostTime } from '../../lib/relativeTime';
+import { CommentIcon } from '../../ui/icons';
 import { type, useColors } from '../../ui/theme';
-import { FORUM_CATEGORIES, repliesLabel, type Topic } from './forum';
+import { PinIcon, TickIcon } from './ForumIcons';
+import { categoryLabel, isSolved, type Topic } from './forum';
 
-// Строка темы форума: заголовок, под ним автор, число ответов и время
-export function TopicRow({ topic, now, onPress }: { topic: Topic; now: Date; onPress: () => void }) {
+// Строка темы форума: заголовок в 1–2 строки, под ним «автор · время», справа число ответов.
+// Закреплённая — с булавкой, вопрос с лучшим ответом — с отметкой «Решено»
+export function TopicRow({ topic, now, onPress, showCategory = false }: { topic: Topic; now: Date; onPress: () => void; showCategory?: boolean }) {
   const colors = useColors();
-  const category = FORUM_CATEGORIES.find((item) => item.value === topic.category)?.label;
-  const meta = `${topic.author} · ${repliesLabel(topic.replies)} · ${formatPostTime(new Date(topic.createdAt), now)}`;
+  const solved = isSolved(topic);
+  const meta = `${topic.author} · ${formatPostTime(new Date(topic.createdAt), now)}`;
+  const label = `${topic.title}. ${meta}. Ответов: ${topic.replies}${solved ? '. Решено' : ''}${topic.pinned ? '. Закреплена' : ''}`;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${topic.title}. ${meta}`}
+      accessibilityLabel={label}
       onPress={onPress}
       style={({ pressed }) => [styles.row, { borderBottomColor: colors.border, opacity: pressed ? 0.7 : 1 }]}
     >
       <View style={styles.text}>
-        <Text numberOfLines={2} style={[type.headline, { color: colors.text }]}>
-          {topic.title}
-        </Text>
-        <Text numberOfLines={1} style={[type.footnote, { color: colors.muted }]}>
+        <View style={styles.titleLine}>
+          {topic.pinned ? <PinIcon color={colors.textSecondary} /> : null}
+          <Text numberOfLines={2} style={[type.headline, styles.title, { color: colors.text }]}>
+            {topic.title}
+          </Text>
+        </View>
+        <Text numberOfLines={showCategory ? 2 : 1} style={[type.footnote, { color: colors.muted }]}>
+          {showCategory ? `${categoryLabel(topic.category)} · ` : ''}
           {meta}
         </Text>
+        {solved ? (
+          <View style={[styles.solved, { backgroundColor: colors.surfaceSecondary }]}>
+            <TickIcon color={colors.textPrimary} />
+            <Text style={[type.caption, styles.solvedText, { color: colors.textPrimary }]}>Решено</Text>
+          </View>
+        ) : null}
       </View>
-      {category ? (
-        <View style={[styles.tag, { backgroundColor: colors.fill }]}>
-          <Text style={[type.footnote, { color: colors.muted }]}>{category}</Text>
-        </View>
-      ) : null}
+      <View style={styles.count}>
+        <CommentIcon color={colors.textSecondary} size={18} />
+        <Text style={[type.footnote, { color: colors.textSecondary }]}>{topic.replies}</Text>
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 20, marginHorizontal: -20, borderBottomWidth: StyleSheet.hairlineWidth },
-  text: { flex: 1, gap: 3 },
-  tag: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 14, paddingHorizontal: 20, marginHorizontal: -20, borderBottomWidth: StyleSheet.hairlineWidth },
+  text: { flex: 1, gap: 4, minWidth: 0 },
+  titleLine: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  title: { flex: 1 },
+  count: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 24, paddingTop: 1 },
+  solved: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, marginTop: 2 },
+  solvedText: { fontWeight: '600' },
 });
