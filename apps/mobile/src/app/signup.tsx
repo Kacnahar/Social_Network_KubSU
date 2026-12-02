@@ -146,5 +146,5 @@ const styles = StyleSheet.create({
   half: { flex: 1, minWidth: 0 },
   group: { gap: 8 },
   submit: { marginTop: 10 },
-  link: { fontSize: 14, lineHeight: 20, textAlign: 'center', paddingVertical: 8 },
+  link: { fontSize: 14, lineHeight: 20, textAlign: 'center', paddingVertical: 12, marginVertical: -4 },
 });

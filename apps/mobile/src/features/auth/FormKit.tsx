@@ -24,7 +24,7 @@ export function AuthFormScreen({ title, onBack, children }: { title: string; onB
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
       <SafeAreaView style={styles.fill}>
         <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView style={styles.fill} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false}>
+          <ScrollView style={styles.fill} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
             {/* Тап по пустому месту закрывает клавиатуру. Нажимаемый слой лежит ПОД полями и не оборачивает их: иначе на телефоне
                 Pressable-обёртка получает касание по полю и сразу прячет клавиатуру, и печатать не получается */}
             <View style={styles.column}>

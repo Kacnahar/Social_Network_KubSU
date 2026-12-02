@@ -12,6 +12,8 @@ import { MicIcon } from './MessageIcons';
 
 const MIN_H = 36;
 const MAX_H = 128; // примерно пять строк
+// Кнопки 36 px: зону нажатия добираем до 44 только по высоте, чтобы соседние не перекрывались
+const SLOP = { top: 4, bottom: 4, left: 0, right: 0 };
 
 type Props = { replyTo: Message | null; onCancelReply: () => void; onSend: (text: string) => void };
 
@@ -48,7 +50,7 @@ export function ChatComposer({ replyTo, onCancelReply, onSend }: Props) {
         </View>
       ) : null}
       <View style={[styles.box, { backgroundColor: colors.fill }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Прикрепить" onPress={() => showToast('Вложения скоро появятся')} style={({ pressed }) => [styles.side, { opacity: pressed ? 0.5 : 1 }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Прикрепить" hitSlop={SLOP} onPress={() => showToast('Вложения скоро появятся')} style={({ pressed }) => [styles.side, { opacity: pressed ? 0.5 : 1 }]}>
           <PaperclipIcon color={colors.textSecondary} />
         </Pressable>
         {/* Высоту поля считает невидимая копия текста: растёт до ~5 строк, дальше текст прокручивается внутри */}
@@ -68,15 +70,15 @@ export function ChatComposer({ replyTo, onCancelReply, onSend }: Props) {
             {`${draft}​`}
           </Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="GIF" onPress={() => showToast('GIF скоро появятся')} style={({ pressed }) => [styles.side, { opacity: pressed ? 0.5 : 1 }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="GIF" hitSlop={SLOP} onPress={() => showToast('GIF скоро появятся')} style={({ pressed }) => [styles.side, { opacity: pressed ? 0.5 : 1 }]}>
           <Text style={[type.footnote, { color: colors.textSecondary, fontWeight: '900', letterSpacing: 0.3 }]}>GIF</Text>
         </Pressable>
         {hasText ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Отправить" onPress={send} style={({ pressed }) => [styles.send, { backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Отправить" hitSlop={SLOP} onPress={send} style={({ pressed }) => [styles.send, { backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}>
             <SendIcon color={colors.onPrimary} />
           </Pressable>
         ) : (
-          <Pressable accessibilityRole="button" accessibilityLabel="Голосовое сообщение" onPress={() => showToast('Голосовые сообщения скоро появятся')} style={({ pressed }) => [styles.send, { opacity: pressed ? 0.5 : 1 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Голосовое сообщение" hitSlop={SLOP} onPress={() => showToast('Голосовые сообщения скоро появятся')} style={({ pressed }) => [styles.send, { opacity: pressed ? 0.5 : 1 }]}>
             <MicIcon color={colors.textSecondary} />
           </Pressable>
         )}

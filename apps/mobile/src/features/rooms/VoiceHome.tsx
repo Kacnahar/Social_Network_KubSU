@@ -1,7 +1,7 @@
 import { can } from '@app/shared';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSignedIn } from '../../lib/session';
@@ -82,7 +82,7 @@ export function VoiceHome() {
 
         <View style={styles.center}>
           {student ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={hasNick ? `Ник: ${nick}. Изменить` : 'Выберите ник'} onPress={() => router.push({ pathname: '/rooms/settings', params: { focus: 'nick' } })} hitSlop={8}>
+            <Pressable accessibilityRole="button" accessibilityLabel={hasNick ? `Ник: ${nick}. Изменить` : 'Выберите ник'} onPress={() => router.push({ pathname: '/rooms/settings', params: { focus: 'nick' } })} style={styles.nickButton}>
               <Text numberOfLines={1} style={[styles.nick, { color: colors.text, opacity: hasNick ? 1 : 0.35 }]}>{hasNick ? nick : 'Выберите ник'}</Text>
             </Pressable>
           ) : null}
@@ -110,7 +110,7 @@ export function VoiceHome() {
 
       {/* Окно выбора ника при первом входе */}
       <Modal visible={asking} transparent animationType="fade" onRequestClose={() => setAsking(false)}>
-        <View style={styles.overlay}>
+        <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <Pressable accessibilityRole="button" accessibilityLabel="Закрыть" style={StyleSheet.absoluteFill} onPress={() => setAsking(false)} />
           <View style={[styles.sheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[type.title, { color: colors.text }]}>Выберите ник</Text>
@@ -130,7 +130,7 @@ export function VoiceHome() {
               <Text style={[styles.saveText, { color: colors.onPrimary }]}>Сохранить и войти</Text>
             </Pressable>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -143,6 +143,7 @@ const styles = StyleSheet.create({
   right: { alignItems: 'flex-end' },
   small: { fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] },
   center: { flex: 1, alignItems: 'center' },
+  nickButton: { minHeight: 44, justifyContent: 'center' },
   nick: { fontSize: 16, lineHeight: 22, fontWeight: '700', maxWidth: 160 },
   gear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 },
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },

@@ -14,14 +14,19 @@ import { QUICK_PLACES, buildSpots, searchSpots, type Spot, type Where } from './
 // Сцена, камеры и логика переходов — в Map3DScreen и не меняются; здесь только кнопки.
 const BAR_H = 44;
 const RADIUS = 10;
+// Кнопки мест 32 px: зону нажатия добираем до 44 по высоте
+const CHIP_SLOP = { top: 6, bottom: 6, left: 0, right: 0 };
 
 // Полупрозрачная «стеклянная» подложка: размытие + цвет карточки 85%, чтобы читалось поверх сцены
 function Glass({ radius = RADIUS, style, children }: { radius?: number; style?: object; children?: ReactNode }) {
   const colors = useColors();
   return (
-    <View style={[{ borderRadius: radius, borderCurve: 'continuous', overflow: 'hidden', shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }, style]}>
-      <BlurView intensity={40} tint="default" style={StyleSheet.absoluteFill} />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.card, opacity: 0.85 }]} />
+    // Тень на внешнем блоке: overflow hidden на нём же обрезал бы её на iPhone. Размытие обрезается внутренним слоем
+    <View style={[{ borderRadius: radius, borderCurve: 'continuous', shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }, style]}>
+      <View style={[StyleSheet.absoluteFill, { borderRadius: radius, borderCurve: 'continuous', overflow: 'hidden' }]}>
+        <BlurView intensity={40} tint="default" style={StyleSheet.absoluteFill} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.card, opacity: 0.85 }]} />
+      </View>
       {children}
     </View>
   );
@@ -187,9 +192,9 @@ export function MapChrome({ mode, onMode, onGo, here, loading, note, top }: Prop
           {QUICK_PLACES.map((place) => {
             const active = lit === place.title;
             return (
-              <Pressable key={place.title} accessibilityRole="button" accessibilityLabel={`Перейти: ${place.title}`} onPress={() => goQuick(place.title, place.where)}>
+              <Pressable key={place.title} accessibilityRole="button" accessibilityLabel={`Перейти: ${place.title}`} hitSlop={CHIP_SLOP} onPress={() => goQuick(place.title, place.where)}>
                 <Glass radius={8} style={styles.chip}>
-                  {active ? <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.primary }]} /> : null}
+                  {active ? <View style={[StyleSheet.absoluteFill, { borderRadius: 8, borderCurve: 'continuous', backgroundColor: colors.primary }]} /> : null}
                   <Text style={[styles.chipText, { color: active ? colors.onPrimary : colors.text }]}>{place.title}</Text>
                 </Glass>
               </Pressable>
@@ -259,11 +264,12 @@ const styles = StyleSheet.create({
   sectionLabel: { fontSize: 12, lineHeight: 16, paddingHorizontal: 14, paddingTop: 10 },
   none: { paddingHorizontal: 14, paddingVertical: 12 },
   result: { minHeight: BAR_H, paddingHorizontal: 14, paddingVertical: 6, justifyContent: 'center' },
-  placesWrap: { height: 32 },
+  // Строка выше кнопок на 6 px сверху и снизу (иначе зона нажатия обрезается), отрицательный отступ сохраняет раскладку
+  placesWrap: { height: 44, marginVertical: -6 },
   places: { gap: 6, paddingHorizontal: 12, alignItems: 'center' },
   chip: { height: 32, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
   chipText: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
-  fade: { position: 'absolute', top: 0, bottom: 0 },
+  fade: { position: 'absolute', top: 6, bottom: 6 },
   hereRow: { paddingHorizontal: 12, alignItems: 'flex-start' },
   hereText: { fontSize: 12, lineHeight: 16, paddingHorizontal: 10, paddingVertical: 5 },
   centerRow: { alignItems: 'center', paddingHorizontal: 16 },

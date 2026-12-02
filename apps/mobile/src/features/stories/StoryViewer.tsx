@@ -2,7 +2,7 @@ import type { Story, StoryGroup } from '@app/shared';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { mediaUrl } from '../../lib/api';
 import { formatPostTime } from '../../lib/relativeTime';
@@ -218,7 +218,8 @@ export function StoryViewer({ group, onClose }: { group: StoryGroup; onClose: ()
   const frameH = frameW / aspect;
 
   return (
-    <View style={styles.root}>
+    // На iPhone клавиатура поднимает нижнюю панель, а сцена с картинкой сжимается над ней
+    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <StatusBar style="light" />
 
       {/* Сцена: всё над нижней панелью. Картинка заканчивается там, где начинается панель, и не залезает под неё */}
@@ -300,7 +301,7 @@ export function StoryViewer({ group, onClose }: { group: StoryGroup; onClose: ()
       </View>
 
       {/* Нижняя панель */}
-      <View style={[styles.panel, { paddingBottom: insets.bottom + 8 }]}>
+      <View style={[styles.panel, { paddingBottom: Platform.OS === 'ios' && typing ? 8 : insets.bottom + 8 }]}>
         {deleteError ? <Text accessibilityRole="alert" style={[type.subhead, { color: VIEWER_DANGER }]}>{deleteError}</Text> : null}
         {group.isMine ? (
           <View style={styles.panelRow}>
@@ -353,7 +354,7 @@ export function StoryViewer({ group, onClose }: { group: StoryGroup; onClose: ()
 
       <ConfirmDialog visible={confirming} title="Удалить историю?" message="Она исчезнет у всех" confirmTitle="Удалить" danger onConfirm={() => void remove()} onCancel={() => setConfirming(false)} />
       <GifSheet visible={gifOpen} title="Ответить GIF" onClose={() => setGifOpen(false)} onPick={pickGif} />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

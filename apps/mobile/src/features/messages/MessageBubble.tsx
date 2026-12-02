@@ -88,7 +88,7 @@ export function MessageBubble({ message, first, last, group, quoted, onReply, on
               style={[styles.bubble, corners, { backgroundColor: bubble }]}
             >
               {first && !mine && group ? (
-                <Text numberOfLines={1} onPress={() => openProfile(router, message.from)} suppressHighlighting accessibilityLabel={`Профиль: ${person?.name}`} style={[type.footnote, styles.sender, { color: colors.verified }]}>
+                <Text numberOfLines={1} onPress={() => openProfile(router, message.from)} suppressHighlighting accessibilityLabel={`Профиль: ${person?.name}`} style={[type.footnote, styles.sender, { color: colors.text }]}>
                   {person?.name}
                 </Text>
               ) : null}
@@ -113,9 +113,9 @@ export function MessageBubble({ message, first, last, group, quoted, onReply, on
               {message.storyReply ? <StoryReplyBlock caption={message.storyReply.caption} tint={message.storyReply.tint} mine={mine} color={text} soft={soft} /> : null}
               {message.photos ? <PhotoBlock count={message.photos} seed={seed} /> : null}
               {message.gif ? <GifBlock title={message.gif} /> : null}
-              {message.voice ? <VoiceBlock seconds={message.voice.seconds} color={text} soft={soft} /> : null}
-              {message.file ? <FileBlock name={message.file.name} size={message.file.size} color={text} soft={soft} /> : null}
-              {message.event ? <EventBlock title={message.event.title} when={message.event.when} place={message.event.place} color={text} soft={soft} border={border} /> : null}
+              {message.voice ? <VoiceBlock seconds={message.voice.seconds} color={text} soft={soft} bubble={bubble} /> : null}
+              {message.file ? <FileBlock name={message.file.name} size={message.file.size} color={text} soft={soft} bubble={bubble} /> : null}
+              {message.event ? <EventBlock title={message.event.title} when={message.event.when} place={message.event.place} color={text} soft={soft} border={border} bubble={bubble} /> : null}
               {message.text ? (
                 <View>
                   <Text numberOfLines={long && !expanded ? 15 : undefined} style={[type.body, breakWords, { color: text }]}>

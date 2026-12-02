@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { FlatList, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackButton } from '../../ui/BackButton';
 import { CloseIcon, LinkIcon } from '../../ui/icons';
 import { type, useColors } from '../../ui/theme';
@@ -120,11 +120,17 @@ export function MediaScreen() {
 // Просмотр на весь экран: листается свайпом (плитки-заглушки вместо настоящих фото)
 function PhotoPager({ photos, start, onClose }: { photos: MediaPhoto[]; start: number | null; onClose: () => void }) {
   const { width, height } = useWindowDimensions();
-  const [page, setPage] = useState(0);
+  const insets = useSafeAreaInsets();
+  // null — ещё не листали, показываем номер открытого фото
+  const [page, setPage] = useState<number | null>(null);
   const list = useRef<FlatList>(null);
   if (start === null) return null;
+  const close = () => {
+    setPage(null);
+    onClose();
+  };
   return (
-    <Modal visible animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible animationType="fade" onRequestClose={close} statusBarTranslucent>
       <View style={styles.viewer}>
         <FlatList
           ref={list}
@@ -148,8 +154,8 @@ function PhotoPager({ photos, start, onClose }: { photos: MediaPhoto[]; start: n
             </View>
           )}
         />
-        <Text style={[type.subhead, styles.counter]}>{`${(page || start) + 1} из ${photos.length}`}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Закрыть" hitSlop={10} onPress={() => { setPage(0); onClose(); }} style={styles.close}>
+        <Text style={[type.subhead, styles.counter, { top: insets.top + 18 }]}>{`${(page ?? start) + 1} из ${photos.length}`}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Закрыть" hitSlop={10} onPress={close} style={[styles.close, { top: insets.top + 8 }]}>
           <CloseIcon color="#FFFFFF" size={18} />
         </Pressable>
       </View>
@@ -162,9 +168,9 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingRight: 8 },
   titleCol: { flex: 1, alignItems: 'center' },
   space: { width: 44 },
-  tabsWrap: { borderBottomWidth: StyleSheet.hairlineWidth },
+  tabsWrap: { marginTop: -4, borderBottomWidth: StyleSheet.hairlineWidth },
   tabs: { paddingHorizontal: 12, gap: 6 },
-  tab: { paddingHorizontal: 10, paddingTop: 8, minHeight: 40 },
+  tab: { paddingHorizontal: 10, paddingTop: 12, minHeight: 44 },
   underline: { height: 2, borderRadius: 1, marginTop: 8 },
   content: { paddingBottom: 40 },
   month: { fontWeight: '700', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
@@ -177,6 +183,6 @@ const styles = StyleSheet.create({
   empty: { textAlign: 'center', marginTop: 64 },
   viewer: { flex: 1, backgroundColor: '#000000' },
   big: { borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  counter: { position: 'absolute', top: 54, alignSelf: 'center', color: '#FFFFFF' },
-  close: { position: 'absolute', top: 48, right: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
+  counter: { position: 'absolute', alignSelf: 'center', color: '#FFFFFF' },
+  close: { position: 'absolute', right: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
 });

@@ -43,12 +43,12 @@ export function GifBlock({ title }: { title: string }) {
 const fmt = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 // Голосовое: кнопка «играть», волна и длительность (звука нет — только вид)
-export function VoiceBlock({ seconds, color, soft }: { seconds: number; color: string; soft: string }) {
+export function VoiceBlock({ seconds, color, soft, bubble }: { seconds: number; color: string; soft: string; bubble: string }) {
   const bars = useMemo(() => Array.from({ length: 28 }, (_, i) => 5 + Math.round(Math.abs(Math.sin(i * 1.7 + seconds)) * 17)), [seconds]);
   return (
     <View style={styles.voice}>
       <View style={[styles.play, { backgroundColor: color }]}>
-        <PlayIcon color={soft} />
+        <PlayIcon color={bubble} />
       </View>
       <View style={styles.wave}>
         {bars.map((height, i) => (
@@ -61,12 +61,12 @@ export function VoiceBlock({ seconds, color, soft }: { seconds: number; color: s
 }
 
 // Файл: значок документа, имя и размер
-export function FileBlock({ name, size, color, soft }: { name: string; size: string; color: string; soft: string }) {
+export function FileBlock({ name, size, color, soft, bubble }: { name: string; size: string; color: string; soft: string; bubble: string }) {
   const extension = name.split('.').pop()?.toUpperCase().slice(0, 4) ?? 'FILE';
   return (
     <View style={styles.file}>
       <View style={[styles.fileIcon, { backgroundColor: color }]}>
-        <FileIcon color={soft} size={20} />
+        <FileIcon color={bubble} size={20} />
       </View>
       <View style={{ flexShrink: 1 }}>
         <Text numberOfLines={1} style={[type.subhead, { color, fontWeight: '600' }]}>
@@ -100,11 +100,11 @@ export function StoryReplyBlock({ caption, tint, mine, color, soft }: { caption:
 }
 
 // Карточка события из Афиши внутри пузыря
-export function EventBlock({ title, when, place, color, soft, border }: { title: string; when: string; place: string; color: string; soft: string; border: string }) {
+export function EventBlock({ title, when, place, color, soft, border, bubble }: { title: string; when: string; place: string; color: string; soft: string; border: string; bubble: string }) {
   return (
     <View style={[styles.event, { borderColor: border }]}>
-      <View style={[styles.eventIcon, { backgroundColor: border }]}>
-        <CalendarIcon color={color} />
+      <View style={[styles.eventIcon, { backgroundColor: color }]}>
+        <CalendarIcon color={bubble} />
       </View>
       <View style={{ flexShrink: 1 }}>
         <Text numberOfLines={2} style={[type.subhead, { color, fontWeight: '700' }]}>

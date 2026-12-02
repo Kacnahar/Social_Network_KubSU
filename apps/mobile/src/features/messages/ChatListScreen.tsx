@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Animated, FlatList, PanResponder, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RingAvatar } from './people';
 import { BackButton } from '../../ui/BackButton';
 import { noOutline } from '../../ui/components';
@@ -21,6 +21,7 @@ const ACTIONS = 150; // ширина «Без звука» и «Удалить»
 export function ChatListScreen() {
   const router = useRouter();
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [now] = useState(() => new Date());
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -52,6 +53,7 @@ export function ChatListScreen() {
 
         <FlatList
           data={chats}
+          contentContainerStyle={{ paddingBottom: insets.bottom + 8 }}
           keyExtractor={(chat) => chat.id}
           renderItem={({ item }) => <ChatRow chat={item} now={now} onOpen={() => router.push({ pathname: '/messages/[chatId]', params: { chatId: item.id } })} />}
           ItemSeparatorComponent={() => <View style={[styles.separator, { backgroundColor: colors.border }]} />}
@@ -106,7 +108,7 @@ function ChatRow({ chat, now, onOpen }: { chat: Chat; now: Date; onOpen: () => v
             <View style={styles.ring}>
               <RingAvatar personId={chat.personId} name={chat.title} size={person?.story ? 44 : 48} />
             </View>
-            {chat.online ? <View style={[styles.online, { borderColor: colors.background }]} /> : null}
+            {chat.online ? <View style={[styles.online, { backgroundColor: colors.success, borderColor: colors.background }]} /> : null}
           </View>
           <View style={styles.body}>
             <View style={styles.line}>
@@ -146,7 +148,7 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, minHeight: 40, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
   ring: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  online: { position: 'absolute', right: 1, bottom: 1, width: 13, height: 13, borderRadius: 7, backgroundColor: '#22C55E', borderWidth: 2 },
+  online: { position: 'absolute', right: 1, bottom: 1, width: 13, height: 13, borderRadius: 7, borderWidth: 2 },
   body: { flex: 1, minWidth: 0, gap: 3 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   name: { flexShrink: 1 },

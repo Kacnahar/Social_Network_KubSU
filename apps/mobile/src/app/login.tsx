@@ -72,5 +72,5 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   submit: { marginTop: 10 },
-  link: { fontSize: 14, lineHeight: 20, textAlign: 'center', paddingVertical: 8 },
+  link: { fontSize: 14, lineHeight: 20, textAlign: 'center', paddingVertical: 12, marginVertical: -4 },
 });

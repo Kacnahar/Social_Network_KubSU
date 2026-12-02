@@ -73,13 +73,13 @@ export function ChatScreen() {
               {chat.typing ? (
                 // «печатает…» только здесь, под именем, вместо «в сети»; три точки бегут
                 <View style={styles.typingLine}>
-                  <Text numberOfLines={1} style={[type.footnote, { color: colors.verified }]}>
+                  <Text numberOfLines={1} style={[type.footnote, { color: colors.text }]}>
                     {chat.typingBy ? `${chat.typingBy} печатает` : 'печатает'}
                   </Text>
-                  <TypingDots color={colors.verified} />
+                  <TypingDots color={colors.text} />
                 </View>
               ) : (
-                <Text numberOfLines={1} style={[type.footnote, { color: chat.online ? colors.verified : colors.textSecondary }]}>
+                <Text numberOfLines={1} style={[type.footnote, { color: chat.online ? colors.text : colors.muted }]}>
                   {status}
                 </Text>
               )}

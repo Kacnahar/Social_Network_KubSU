@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { usePref } from '../settings/prefs';
 import { GlobeIcon } from '../../ui/icons';
@@ -39,7 +38,6 @@ function MoonGlyph({ color }: { color: string }) {
 export function WelcomeCorner() {
   const colors = useColors();
   const scheme = useScheme();
-  const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const dark = scheme === 'dark';
   const progress = useSharedValue(dark ? 1 : 0);
@@ -57,7 +55,7 @@ export function WelcomeCorner() {
   const current = LANGUAGES.find((item) => item.id === lang) ?? LANGUAGES[0];
 
   return (
-    <View pointerEvents="box-none" style={[styles.corner, { top: insets.top + 6 }]}>
+    <View pointerEvents="box-none" style={styles.corner}>
       <View ref={anchor.ref} collapsable={false}>
         <Pressable accessibilityRole="button" accessibilityLabel={`Язык: ${current.label}`} onPress={() => anchor.measure(setMenuAt)} style={({ pressed }) => [styles.lang, { opacity: pressed ? 0.5 : 1 }]}>
           <GlobeIcon color={colors.textPrimary} />
@@ -92,7 +90,7 @@ export function WelcomeCorner() {
 }
 
 const styles = StyleSheet.create({
-  corner: { position: 'absolute', right: 8, flexDirection: 'row', alignItems: 'center', zIndex: 20 },
+  corner: { position: 'absolute', top: 6, right: 8, flexDirection: 'row', alignItems: 'center', zIndex: 20 },
   lang: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8 },
   theme: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   layer: { position: 'absolute', width: 24, height: 24 },
