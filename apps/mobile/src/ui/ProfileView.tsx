@@ -6,7 +6,6 @@ import { detectService, normalizeLink, SERVICE_LABEL } from '../features/profile
 import { birthLine } from '../features/profile/birth';
 import { useExtras } from '../features/profile/profileExtrasStore';
 import { ServiceLogo } from '../features/profile/ServiceLogo';
-import { shortFaculty } from '../features/profile/faculties';
 import { useNickname } from './nicknameStore';
 import { Avatar } from './Avatar';
 import { CakeIcon, PlusBoldIcon } from './icons';
@@ -14,8 +13,9 @@ import { copyText } from './copyText';
 import { friendCountOf, friendsLabel } from './friendsCount';
 import { showToast } from './toastStore';
 import { useAnchor, type Rect } from './Popover';
+import { PublicIdChip } from './PublicIdChip';
 import { RoleLabel } from './RoleLabel';
-import { VERIFIED_LINE, facultyBadgeFor, verificationOf } from './verification';
+import { VERIFIED_LINE, facultyBadgeFor } from './verification';
 import { type, useColors } from './theme';
 
 type ProfileViewProps = {
@@ -27,7 +27,7 @@ type ProfileViewProps = {
   isMine: boolean;
 };
 
-// Шапка профиля — одна и та же для своего и чужого: слева имя, роль и факультет, справа аватар;
+// Шапка профиля — одна и та же для своего и чужого: слева имя, роль и публичный ID, справа аватар;
 // ниже «о себе» и цифры
 export function ProfileView({ profile, isMine, onPlus, photoBusy = false }: ProfileViewProps) {
   const colors = useColors();
@@ -43,9 +43,6 @@ export function ProfileView({ profile, isMine, onPlus, photoBusy = false }: Prof
     const timer = setTimeout(() => setCopied(false), 1600);
     return () => clearTimeout(timer);
   }, [copied]);
-  // У неподтверждённого студента факультет и курс нигде не показываются
-  const hideStudy = profile.role === 'student' && !verificationOf(profile.displayName).isVerified;
-  const meta = hideStudy ? '' : [profile.faculty ? shortFaculty(profile.faculty) : null, profile.course !== null ? `${profile.course} курс` : null].filter(Boolean).join(' · ');
 
   // Новое фото появляется плавно: при смене адреса фото аватарка коротко проявляется заново
   const fade = useRef(new Animated.Value(1)).current;
@@ -102,17 +99,10 @@ export function ProfileView({ profile, isMine, onPlus, photoBusy = false }: Prof
           ) : null}
           {/* Подтверждённому — строка серым под никнеймом */}
           {facultyBadgeFor(profile.displayName) ? <Text style={[type.footnote, { color: colors.textSecondary }]}>{VERIFIED_LINE}</Text> : null}
-          {/* Бейдж роли и «Факультет · курс» на одной строке, через точку */}
+          {/* Роль и рядом публичный ID (гостю ID не показываем) */}
           <View style={styles.roleRow}>
             <RoleLabel role={profile.role} displayName={profile.displayName} />
-            {meta ? (
-              <>
-                <Text style={[type.footnote, { color: colors.muted }]}>·</Text>
-                <Text numberOfLines={1} style={[type.footnote, styles.meta, { color: colors.muted }]}>
-                  {meta}
-                </Text>
-              </>
-            ) : null}
+            {profile.role !== 'guest' ? <PublicIdChip publicId={profile.publicId} /> : null}
           </View>
         </View>
 
@@ -177,8 +167,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
   text: { flex: 1, gap: 8 },
   name: { fontSize: 28, lineHeight: 34 },
-  roleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  meta: { flexShrink: 1 },
+  roleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   nickRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -4, alignSelf: 'flex-start' },
   copied: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
   plus: { position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },

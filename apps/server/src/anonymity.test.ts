@@ -132,7 +132,7 @@ describe('анонимность', () => {
     expect(persona.nickname).toBe(NICKNAME);
     expect(profile.displayName).toBe(DISPLAY_NAME);
 
-    const profileMarks = [profile.profileId, DISPLAY_NAME, 'profileId', 'displayName', 'avatarUrl'];
+    const profileMarks = [profile.profileId, profile.publicId, DISPLAY_NAME, 'profileId', 'publicId', 'displayName', 'avatarUrl'];
     const personaMarks = [persona.personaId, NICKNAME, 'personaId', 'nickname'];
     let withProfile = 0;
     let withPersona = 0;

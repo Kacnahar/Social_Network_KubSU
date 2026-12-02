@@ -1,6 +1,7 @@
 // Таблицы ЯДРА соцсети: аккаунт, вход, приглашения, уведомления.
 // Открытый профиль соцсети появится здесь же (см. docs/DATA_MODEL.md).
 
+import { sql } from 'drizzle-orm';
 import { boolean, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import { ADMIN_ACTIONS, MEDIA_PURPOSES, ROLES } from '@app/shared';
 import { id, time } from './columns';
@@ -101,6 +102,11 @@ export const profiles = pgTable('profiles', {
     .unique()
     .references(() => accounts.id, { onDelete: 'cascade' }),
   displayName: text('display_name').notNull(),
+  // Публичный ID: 8 цифр, не с нуля, случайный (не порядковый). Значение по умолчанию заполняет и уже существующие строки при миграции
+  publicId: text('public_id')
+    .notNull()
+    .unique()
+    .default(sql`(floor(random() * 90000000) + 10000000)::bigint::text`),
   avatarMediaId: uuid('avatar_media_id').references(() => mediaFiles.id, { onDelete: 'set null' }),
   faculty: text('faculty'),
   course: integer('course'),

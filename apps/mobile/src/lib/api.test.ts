@@ -16,6 +16,7 @@ import {
 
 const profile = {
   profileId: 'p1',
+  publicId: '48271953',
   displayName: 'Аня',
   avatarUrl: null,
   faculty: null,

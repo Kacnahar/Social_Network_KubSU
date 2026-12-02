@@ -35,6 +35,26 @@ describe('профиль и фото', () => {
     });
 
   describe('профиль', () => {
+    it('публичный ID: 8 цифр не с нуля, у каждого свой и не меняется при редактировании', async () => {
+      const mine = myProfileResponseSchema.parse((await save({ displayName: 'Аня' })).json()).profile!;
+      expect(mine.publicId).toMatch(/^[1-9]\d{7}$/);
+      const again = myProfileResponseSchema.parse((await save({ displayName: 'Анна', about: 'Новое' })).json()).profile!;
+      expect(again.publicId).toBe(mine.publicId);
+
+      const other = await t.registerAs('teacher', 'teacher@example.com');
+      const theirs = myProfileResponseSchema.parse((await save({ displayName: 'Борис' }, other)).json()).profile!;
+      expect(theirs.publicId).toMatch(/^[1-9]\d{7}$/);
+      expect(theirs.publicId).not.toBe(mine.publicId);
+
+      // Чужой профиль тоже отдаёт ID
+      const seen = await t.app.inject({ method: 'GET', url: `/v1/profiles/${mine.profileId}`, headers: t.authed(other) });
+      expect(profileSchema.parse(seen.json()).publicId).toBe(mine.publicId);
+
+      // Значение по умолчанию в базе (им заполнились старые строки при миграции) тоже 8 цифр
+      const [row] = await t.db.select({ publicId: profiles.publicId }).from(profiles).limit(1);
+      expect(row!.publicId).toMatch(/^[1-9]\d{7}$/);
+    });
+
     it('после регистрации профиля нет; после заполнения он есть и виден по своему адресу', async () => {
       expect((await getMine()).json()).toEqual({ profile: null });
 
@@ -108,7 +128,7 @@ describe('профиль и фото', () => {
 
     it('в профиле нет ничего, кроме открытых полей', async () => {
       const profile = (await save({ displayName: 'Аня' })).json().profile;
-      expect(Object.keys(profile).sort()).toEqual(['about', 'avatarUrl', 'course', 'displayName', 'faculty', 'profileId', 'role']);
+      expect(Object.keys(profile).sort()).toEqual(['about', 'avatarUrl', 'course', 'displayName', 'faculty', 'profileId', 'publicId', 'role']);
     });
   });
 

@@ -196,17 +196,12 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
   const canDone = dirty && !saving && !uploading;
 
   // Подписи в «Что видно в профиле» — настоящие данные с экрана, обновляются сразу, без сохранения
-  const missingFaculty = faculty === '';
-  const missingCourse = isStudent && course === '';
-  const facultyNote = [missingFaculty ? 'Факультет не выбран' : shortFaculty(faculty), isStudent ? (missingCourse ? 'Курс не выбран' : `${course} курс`) : null].filter(Boolean).join(' · ');
   const birthNote = extras.birth ? birthLine(extras.birth, new Date()) : 'Дата рождения не указана';
   const goTo = (y: number, then: () => void) => {
     scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
     setTimeout(then, 380);
   };
-  const toFaculty = () => goTo(groupY.study, () => { setFacultyQuery(''); facultyAnchor.measure(setFacultyAt); });
   const toBirth = () => goTo(groupY.personal, () => birthAnchor.measure(setBirthAt));
-  const meta = unverifiedStudent ? '' : [faculty ? shortFaculty(faculty) : '', isStudent && course ? `${course} курс` : ''].filter(Boolean).join(' · ');
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
@@ -267,13 +262,6 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
                 </View>
                 <View style={styles.previewMeta}>
                   <RoleLabel role={account.role} displayName={initial.displayName} />
-                  {meta ? (
-                    <FadeText
-                      numberOfLines={1}
-                      style={[type.footnote, styles.previewFaculty, { color: colors.muted, opacity: extras.showFaculty ? 1 : 0.4 }]}
-                      text={`· ${meta}`}
-                    />
-                  ) : null}
                 </View>
                 {extras.birth ? (
                   <View style={[styles.previewBirth, { opacity: extras.showBirth ? 1 : 0.4 }]}>
@@ -452,7 +440,6 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
               </Group>
 
               <Group title="Что видно в профиле">
-                {unverifiedStudent ? null : <ToggleRow icon={<RoleIcon role="student" color={colors.text} />} iconScale={0.72} title="Показывать факультет и курс" note={facultyNote} onNotePress={missingFaculty || missingCourse ? toFaculty : undefined} value={extras.showFaculty} onChange={(v) => setExtra('showFaculty', v)} />}
                 <ToggleRow icon={<CakeIcon color={colors.text} />} title="Показывать дату рождения" note={birthNote} onNotePress={extras.birth ? undefined : toBirth} value={extras.showBirth} onChange={(v) => setExtra('showBirth', v)} />
                 <ToggleRow icon={<PeopleIcon color={colors.text} />} title="Показывать список друзей" note="Кто у вас в друзьях" value={extras.showFriends} onChange={(v) => setExtra('showFriends', v)} />
                 <ToggleRow icon={<OnlineIcon color={colors.text} />} title="Показывать, когда я в сети" note="Отметка «в сети» рядом с именем" value={extras.showOnline} onChange={(v) => setExtra('showOnline', v)} last />
@@ -646,7 +633,6 @@ const styles = StyleSheet.create({
   previewTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   previewText: { flex: 1, gap: 1 },
   previewMeta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  previewFaculty: { flexShrink: 1 },
   previewLinks: { flexDirection: 'row', gap: 8 },
   group: { marginTop: 14 },
   groupTitle: { textTransform: 'uppercase', letterSpacing: 0.6, paddingLeft: 4, paddingBottom: 6 },

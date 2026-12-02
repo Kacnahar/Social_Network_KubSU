@@ -9,6 +9,8 @@ export const PROFILE_COURSE_MAX = 6;
 // Открытый профиль соцсети. Здесь никогда не бывает ника комнат и personaId.
 export const profileSchema = z.object({
   profileId: z.string(),
+  // Публичный ID пользователя: 8 цифр, не начинается с нуля
+  publicId: z.string(),
   displayName: z.string(),
   // Путь к фото на сервере (начинается с /v1/media/) или null
   avatarUrl: z.string().nullable(),

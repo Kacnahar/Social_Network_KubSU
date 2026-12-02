@@ -50,6 +50,13 @@
       "when": 1796127273845,
       "tag": "0006_passwords",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796210640937,
+      "tag": "0007_profile_public_id",
+      "breakpoints": true
     }
   ]
 }

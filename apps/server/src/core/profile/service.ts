@@ -1,4 +1,5 @@
 import { mediaPath, type Capability, type Profile, type Role, type UpdateProfileRequest } from '@app/shared';
+import { randomInt } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import type { Db } from '../../db/client';
 import { accounts, profiles } from '../../db/schema';
@@ -11,6 +12,7 @@ type ProfileRow = typeof profiles.$inferSelect;
 function toProfile(row: ProfileRow, role: Role): Profile {
   return {
     profileId: row.id,
+    publicId: row.publicId,
     displayName: row.displayName,
     avatarUrl: row.avatarMediaId ? mediaPath(row.avatarMediaId) : null,
     faculty: row.faculty,
@@ -19,6 +21,15 @@ function toProfile(row: ProfileRow, role: Role): Profile {
     about: row.about,
     role,
   };
+}
+
+// Случайный публичный ID из 8 цифр, первая не ноль. Занятый не берём; от одновременной выдачи защищает уникальность в базе
+async function freePublicId(db: Db): Promise<string> {
+  for (;;) {
+    const candidate = String(randomInt(10_000_000, 100_000_000));
+    const [taken] = await db.select({ id: profiles.id }).from(profiles).where(eq(profiles.publicId, candidate));
+    if (!taken) return candidate;
+  }
 }
 
 export async function getOwnProfile(db: Db, accountId: string): Promise<Profile | null> {
@@ -74,7 +85,8 @@ export async function saveOwnProfile(deps: MediaDeps, accountId: string, input: 
   };
   const [saved] = await db
     .insert(profiles)
-    .values({ accountId, createdAt: now, ...values })
+    // ID выдаётся один раз, при создании профиля: при изменении профиля он не меняется
+    .values({ accountId, createdAt: now, publicId: existing?.publicId ?? (await freePublicId(db)), ...values })
     .onConflictDoUpdate({ target: profiles.accountId, set: values })
     .returning();
 
