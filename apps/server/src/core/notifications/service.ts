@@ -264,6 +264,21 @@ export async function removeFriendRequestNotification(db: DbOrTx, from: string, 
     .where(and(eq(notifications.type, 'friend_request'), eq(notifications.actorProfileId, from), eq(notifications.recipientProfileId, to)));
 }
 
+// Дружбу прекратили — «заявку приняли» больше не нужно ни у одного из двоих (кто бы ни принимал). Об удалении не сообщаем
+export async function removeFriendshipNotifications(db: DbOrTx, a: string, b: string): Promise<void> {
+  await db
+    .delete(notifications)
+    .where(
+      and(
+        inArray(notifications.type, ['friend_request', 'friend_accept']),
+        or(
+          and(eq(notifications.actorProfileId, a), eq(notifications.recipientProfileId, b)),
+          and(eq(notifications.actorProfileId, b), eq(notifications.recipientProfileId, a)),
+        ),
+      ),
+    );
+}
+
 // При блокировке уведомления друг о друге исчезают в обе стороны
 onBlock(async (tx, a, b) => {
   await tx

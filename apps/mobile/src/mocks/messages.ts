@@ -78,7 +78,7 @@ export function mockProfile(profileId: string): Profile | null {
   if (!person) return null;
   // Тестовый ID: 8 цифр, у каждого человека свой и постоянный
   const publicId = String(10_000_000 + (Object.keys(PEOPLE).indexOf(person.id) + 1) * 4_137_913);
-  return { profileId, publicId, displayName: person.name, avatarUrl: null, faculty: person.faculty ?? null, course: person.course ?? null, about: person.about ?? null, role: person.role, username: null, department: null, links: [], birthDate: null, isPrivate: false, locked: false, blockedByMe: false, friendCount: null, friendship: 'none', lastSeen: { state: 'recently', at: null } };
+  return { profileId, publicId, displayName: person.name, avatarUrl: null, faculty: person.faculty ?? null, course: person.course ?? null, about: person.about ?? null, role: person.role, isGraduate: false, username: null, department: null, links: [], birthDate: null, isPrivate: false, locked: false, blockedByMe: false, friendCount: null, friendship: 'none', lastSeen: { state: 'recently', at: null } };
 }
 
 // История человека для просмотрщика: две короткие текстовые истории

@@ -84,7 +84,7 @@ export async function buildApp({ config, db, mailer, push, voice, media, onRoute
       return reply.status(415).send(errorBody('media_invalid', 'Такой тип файла не подходит', 'common.fileTypeUnsupported'));
     }
     if (statusCode === 429) {
-      return reply.status(429).send(errorBody('too_many_requests', 'Слишком много запросов. Подождите минуту', 'common.tooManyRequests'));
+      return reply.status(429).send(errorBody('too_many_requests', 'Слишком много запросов. Подождите минуту', 'common.tooManyRequests', { minutes: 1 }));
     }
     if (statusCode !== undefined && statusCode >= 400 && statusCode < 500) {
       return reply.status(statusCode).send(errorBody('validation_error', 'Некорректный запрос', 'common.badRequest'));

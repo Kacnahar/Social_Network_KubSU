@@ -159,7 +159,8 @@
 | `GET /v1/friends`, `GET /v1/friends/requests` | Мои друзья и входящие заявки |
 | `PUT /v1/friends/:profileId` | Заявка; если человек уже звал меня — дружба |
 | `DELETE /v1/friends/:profileId` | Удалить из друзей / отклонить / отменить заявку |
-| `GET /v1/profiles/:profileId/friends` | Друзья человека; закрытый аккаунт или скрытый список — 403 `private_account` |
+| `GET /v1/profiles/:profileId/friends` | Друзья человека; у каждого `friendship` — моя дружба с ним (self / none / friends / outgoing / incoming); закрытый аккаунт или скрытый список — 403 `private_account` |
+| `GET /v1/people/search?q=…&cursor=…` | Поиск людей по имени и фамилии (регистр и «ё» не важны), по `@нику` (начало) и по ID из 8 цифр (можно с «#»); по 20, `nextCursor`; короче 2 знаков — пусто; заблокированные в любую сторону не находятся; 60 запросов в минуту. В строке: profileId, publicId, имя, аватар, роль, isGraduate, username |
 | `GET /v1/profiles/mentionable?q=` | Кого мне можно отметить через @ |
 | `PUT /v1/profile/privacy` | `isPrivate`, `mentions`, `lastSeen` (all/friends/nobody) и прочие «что видно» |
 | `GET /v1/account/logins` | История входов: время, устройство, половина IP; последние 50 |
@@ -210,6 +211,7 @@
 | `GET /v1/posts/:postId` | Один пост | все вошедшие |
 | `DELETE /v1/posts/:postId` | Удалить свой пост вместе с фото, лайками и комментариями | автор |
 | `GET /v1/profiles/:profileId/posts?before=…` | Посты человека, новые сверху, по 20 | все вошедшие |
+| `GET /v1/profiles/:profileId/replies?before=…` | Вкладка «Ответы»: комментарии человека к чужим постам, новые сверху, по 20; `{ replies: [{ post, comment }], nextCursor }`. Закрытый аккаунт не другу — 403 `private_account`; ответы на посты, которые смотрящему не видны (закрытый аккаунт, блокировка), не показываются | все вошедшие |
 | `PUT/DELETE /v1/posts/:postId/like` | Поставить или убрать лайк | студент, преподаватель |
 | `GET /v1/posts/:postId/comments?after=…` | Комментарии, от старых к новым, по 50 | все вошедшие |
 | `POST /v1/posts/:postId/comments` | Написать комментарий (до 1000 знаков) | студент, преподаватель |

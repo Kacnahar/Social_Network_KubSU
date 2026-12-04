@@ -25,6 +25,7 @@ const profile = {
   course: null,
   about: null,
   role: 'student',
+  isGraduate: false,
   username: 'anya.p',
   department: null,
   links: [],
@@ -163,6 +164,15 @@ describe('клиент API', () => {
     expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(/\/v1\/media\?purpose=avatar$/);
     expect(fetchMock.mock.calls[0]?.[1]?.headers).toMatchObject({ 'content-type': 'image/png', authorization: 'Bearer tok' });
     expect(fetchMock.mock.calls[0]?.[1]?.body).toBe(blob);
+  });
+
+  it('429: общий текст, с минутами если сервер их прислал', async () => {
+    mockFetch(429, { error: { code: 'too_many_requests', message: 'x', key: 'auth.codeAlreadySent', params: { minutes: 5 } } });
+    await expect(authGuest()).rejects.toMatchObject({ code: 'too_many_requests', message: expect.stringMatching(/5 минут/) });
+    mockFetch(429, { error: { code: 'too_many_requests', message: 'x', key: 'auth.codeAlreadySent' } });
+    await expect(authGuest()).rejects.toMatchObject({ message: expect.stringMatching(/позже/) });
+    mockFetch(429, { error: { code: 'too_many_requests', message: 'x', params: { minutes: 1 } } });
+    await expect(authGuest()).rejects.toMatchObject({ message: expect.stringMatching(/1 минуту/) });
   });
 
   it('mediaUrl склеивает адрес сервера и путь', () => {

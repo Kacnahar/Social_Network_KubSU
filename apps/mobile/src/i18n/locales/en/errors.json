@@ -20,7 +20,10 @@
   "client": {
     "badResponse": "The server sent an unexpected response. Try again later",
     "network": "Can't connect to the server. Check your internet connection and try again",
-    "unknown": "Something went wrong. Try again later"
+    "unknown": "Something went wrong. Try again later",
+    "rateLimit_one": "Too many attempts, try again in {{count}} minute",
+    "rateLimit_other": "Too many attempts, try again in {{count}} minutes",
+    "rateLimitLater": "Too many attempts, try again later"
   },
   "common": {
     "account_banned": "You're temporarily unable to post, like or comment",

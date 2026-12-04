@@ -36,7 +36,7 @@ const usernameTaken = () => new ApiError(409, 'username_taken', 'Этот ник
 type Viewing = { friendship: Friendship; friendCount: number; lastSeen: LastSeen; blockedByMe?: boolean };
 
 // Свой профиль виден целиком. Чужой закрытый не другу — только шапка: имя, аватар, никнейм, ID, роль, «о себе»
-function toProfile(row: ProfileRow, role: Role, view: Viewing): Profile {
+function toProfile(row: ProfileRow, role: Role, view: Viewing, graduate: boolean): Profile {
   const own = view.friendship === 'self';
   const blockedByMe = !own && Boolean(view.blockedByMe);
   const locked = blockedByMe || (row.isPrivate && !own && view.friendship !== 'friends');
@@ -47,9 +47,11 @@ function toProfile(row: ProfileRow, role: Role, view: Viewing): Profile {
     avatarUrl: row.avatarMediaId ? mediaPath(row.avatarMediaId) : null,
     faculty: locked ? null : row.faculty,
     // Курс есть только у студента, даже если роль поменяли позже
-    course: role === 'student' && !locked ? row.course : null,
+    // У выпускника курса нет: в базе он хранится (вдруг галочку снимут), но наружу не отдаётся
+    course: role === 'student' && !locked && !graduate ? row.course : null,
     about: row.about,
     role,
+    isGraduate: role === 'student' && graduate,
     username: row.username,
     department: role === 'teacher' && !locked ? row.department : null,
     links: locked ? [] : row.links,
@@ -90,30 +92,30 @@ export async function getOwnProfile(db: Db, accountId: string): Promise<MyProfil
   const account = await getAccountStanding(db, accountId);
   if (!account) throw unauthorized();
   const [row] = await db.select().from(profiles).where(eq(profiles.accountId, accountId));
-  return row ? { profile: toProfile(row, account.role, await ownView(db, row)), privacy: toPrivacy(row) } : { profile: null, privacy: null };
+  return row ? { profile: toProfile(row, account.role, await ownView(db, row), await isGraduateAccount(db, accountId)), privacy: toPrivacy(row) } : { profile: null, privacy: null };
 }
 
 export async function getProfileById(db: Db, profileId: string, viewerAccountId?: string): Promise<Profile> {
   const [found] = await db
-    .select({ profile: profiles, role: accounts.role })
+    .select({ profile: profiles, role: accounts.role, isGraduate: accounts.isGraduate })
     .from(profiles)
     .innerJoin(accounts, eq(accounts.id, profiles.accountId))
     .where(eq(profiles.id, profileId));
   if (!found) throw userNotFound();
   const [viewer] = viewerAccountId ? await db.select().from(profiles).where(eq(profiles.accountId, viewerAccountId)) : [];
-  if (viewer?.id === profileId) return toProfile(found.profile, found.role, await ownView(db, found.profile));
+  if (viewer?.id === profileId) return toProfile(found.profile, found.role, await ownView(db, found.profile), found.isGraduate);
   // Он заблокировал меня — для меня его нет. Ответ тот же, что для несуществующего профиля: о блокировке я не узнаю
   if (viewer && (await hasBlocked(db, profileId, viewer.id))) throw userNotFound();
   // Я заблокировал его — только шапка, без дружбы и статуса
   if (viewer && (await hasBlocked(db, viewer.id, profileId))) {
-    return toProfile(found.profile, found.role, { friendship: 'none', friendCount: 0, lastSeen: { state: 'recently', at: null }, blockedByMe: true });
+    return toProfile(found.profile, found.role, { friendship: 'none', friendCount: 0, lastSeen: { state: 'recently', at: null }, blockedByMe: true }, found.isGraduate);
   }
   const friendship = await friendshipOf(db, viewer?.id ?? null, profileId);
   return toProfile(found.profile, found.role, {
     friendship,
     friendCount: await friendCountOf(db, profileId),
     lastSeen: lastSeenFor(found.profile, viewer ?? null, friendship, new Date()),
-  });
+  }, found.isGraduate);
 }
 
 // Свободен ли никнейм для этого человека (свой нынешний никнейм считается свободным)
@@ -147,9 +149,12 @@ export async function saveOwnProfile(deps: MediaDeps, accountId: string, input: 
 
   // Факультет и курс студента задаёт только подтверждение статуса (или админ): сам студент менять их не может.
   // Те же значения, что уже сохранены, присылать можно (форма редактирования отправляет профиль целиком)
+  // Выпускник: курса не требуем — пустой курс от него значит «не трогать» (сохранённый остаётся в базе)
+  const graduate = account.role === 'student' && (input.isGraduate ?? (await isGraduateAccount(db, accountId)));
+  const courseInput = graduate && input.course === null ? undefined : input.course;
   if (account.role === 'student') {
     const facultyChanged = input.faculty !== undefined && (input.faculty ?? '') !== (existing?.faculty ?? '');
-    const courseChanged = input.course !== undefined && (input.course ?? null) !== (existing?.course ?? null);
+    const courseChanged = courseInput !== undefined && (courseInput ?? null) !== (existing?.course ?? null);
     if (facultyChanged || courseChanged) {
       throw new ApiError(403, 'forbidden', 'Факультет и курс задаются при подтверждении статуса студента. Изменить их самостоятельно нельзя', 'profile.facultyLocked');
     }
@@ -177,7 +182,7 @@ export async function saveOwnProfile(deps: MediaDeps, accountId: string, input: 
     displayName: input.displayName,
     avatarMediaId,
     faculty: keep(input.faculty, existing?.faculty ?? null),
-    course: account.role !== 'student' ? null : keep(input.course, existing?.course ?? null),
+    course: account.role !== 'student' ? null : keep(courseInput, existing?.course ?? null),
     about: keep(input.about, existing?.about ?? null),
     username: keep(input.username, existing?.username ?? null),
     department: account.role !== 'teacher' ? null : keep(input.department, existing?.department ?? null),
@@ -205,11 +210,21 @@ export async function saveOwnProfile(deps: MediaDeps, accountId: string, input: 
     throw error;
   }
 
+  // «Я выпускник» хранится в аккаунте (так его задаёт регистрация); менять может только студент
+  if (input.isGraduate !== undefined && account.role === 'student') {
+    await db.update(accounts).set({ isGraduate: input.isGraduate }).where(eq(accounts.id, accountId));
+  }
+
   // Старый аватар больше нигде не используется — удаляем вместе с файлом
   if (existing?.avatarMediaId && existing.avatarMediaId !== avatarMediaId) {
     await deleteMedia(deps, existing.avatarMediaId);
   }
-  return { profile: toProfile(saved!, account.role, await ownView(db, saved!)), privacy: toPrivacy(saved!) };
+  return { profile: toProfile(saved!, account.role, await ownView(db, saved!), await isGraduateAccount(db, accountId)), privacy: toPrivacy(saved!) };
+}
+
+async function isGraduateAccount(db: DbOrTx, accountId: string): Promise<boolean> {
+  const [row] = await db.select({ isGraduate: accounts.isGraduate }).from(accounts).where(eq(accounts.id, accountId));
+  return row?.isGraduate ?? false;
 }
 
 const isoDay = (date: Date): string => date.toISOString().slice(0, 10);

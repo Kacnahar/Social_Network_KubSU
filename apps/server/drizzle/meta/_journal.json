@@ -120,6 +120,20 @@
       "when": 1796373788356,
       "tag": "0016_push_device_session",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796384894641,
+      "tag": "0017_pg_trgm",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796384901728,
+      "tag": "0018_people_search",
+      "breakpoints": true
     }
   ]
 }

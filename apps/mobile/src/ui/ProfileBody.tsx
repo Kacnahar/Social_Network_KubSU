@@ -1,6 +1,7 @@
 import type { Profile } from '@app/shared';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { ProfileReplies } from '../features/posts/ProfileReplies';
 import { ProfilePosts } from '../features/posts/ProfilePosts';
 import { t } from '../i18n';
 import { isMockProfileId } from '../mocks/messages';
@@ -49,9 +50,11 @@ export function ProfileBody({ profile, isMine, onPlus, photoBusy, actions }: Pro
       ) : (
       <View>
         <UnderlineTabs options={TABS} value={tab} onChange={setTab} />
-        {tab === 'replies' || isMockProfileId(profile.profileId) ? (
+        {isMockProfileId(profile.profileId) ? (
           // У людей из макета сообщений постов на сервере нет
           <Text style={[type.body, styles.empty, { color: colors.muted }]}>{tab === 'replies' ? t('profile.noReplies') : t('profile.emptyHere')}</Text>
+        ) : tab === 'replies' ? (
+          <ProfileReplies profileId={profile.profileId} isMine={isMine} />
         ) : (
           <ProfilePosts profileId={profile.profileId} view={tab} />
         )}

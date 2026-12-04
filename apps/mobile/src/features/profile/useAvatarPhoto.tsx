@@ -73,7 +73,10 @@ export function useAvatarPhoto({ onChanged }: Options = {}): AvatarPhoto {
     setMediaId(null);
     setLocalUri(null);
     setError(null);
-    Promise.resolve(onChanged?.(null)).catch((caught: unknown) => setError(caught instanceof Error ? caught.message : t('profile.photo.removeFailed')));
+    setUploading(true);
+    Promise.resolve(onChanged?.(null))
+      .catch((caught: unknown) => setError(caught instanceof Error ? caught.message : t('profile.photo.removeFailed')))
+      .finally(() => setUploading(false));
   };
 
   const cropper = cropUri ? <AvatarCropper uri={cropUri} onCancel={() => setCropUri(null)} onDone={(uri) => void uploadCropped(uri)} /> : null;

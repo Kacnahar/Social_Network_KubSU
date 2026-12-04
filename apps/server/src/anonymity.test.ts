@@ -61,6 +61,12 @@ describe('анонимность', () => {
     await t.app.inject({ method: 'GET', url: '/v1/friends/requests', headers });
     await t.app.inject({ method: 'GET', url: `/v1/profiles/${otherId}`, headers });
     await t.app.inject({ method: 'GET', url: `/v1/profiles/${otherId}/friends`, headers });
+    // Ответы в профиле и поиск людей (по имени, никнейму, ID)
+    await t.app.inject({ method: 'GET', url: `/v1/profiles/${otherId}/replies`, headers });
+    await t.app.inject({ method: 'GET', url: `/v1/profiles/${saved.json().profile.profileId}/replies`, headers });
+    await t.app.inject({ method: 'GET', url: `/v1/people/search?q=${encodeURIComponent('аня')}`, headers });
+    await t.app.inject({ method: 'GET', url: `/v1/people/search?q=${encodeURIComponent('@')}`, headers });
+    await t.app.inject({ method: 'GET', url: `/v1/people/search?q=${saved.json().profile.publicId}`, headers });
     await t.app.inject({ method: 'GET', url: '/v1/profiles/mentionable?q=Др', headers });
     await t.app.inject({ method: 'PUT', url: '/v1/profile/privacy', headers, payload: { isPrivate: true, mentions: 'nobody', lastSeen: 'friends' } });
     await t.app.inject({ method: 'GET', url: '/v1/account/logins', headers });

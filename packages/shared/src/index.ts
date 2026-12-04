@@ -9,6 +9,7 @@ export * from './core/media';
 export * from './core/profile';
 export * from './core/push';
 export * from './core/notifications';
+export * from './core/search';
 export * from './core/roles';
 
 // Модуль «Голосовые комнаты»

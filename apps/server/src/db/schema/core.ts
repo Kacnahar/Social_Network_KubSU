@@ -255,7 +255,11 @@ export const profiles = pgTable('profiles', {
   showOnline: boolean('show_online').notNull().default(true),
   createdAt: time('created_at').notNull(),
   updatedAt: time('updated_at').notNull(),
-});
+}, (table) => [
+  // Поиск людей по части имени и никнейма (расширение pg_trgm): то же выражение, что в запросе поиска
+  index('profiles_search_name_idx').using('gin', sql`replace(lower(${table.displayName}), 'ё', 'е') gin_trgm_ops`),
+  index('profiles_search_username_idx').using('gin', sql`lower(${table.username}) gin_trgm_ops`),
+]);
 
 // ---------- Журнал действий админов: записи не редактируются ----------
 
