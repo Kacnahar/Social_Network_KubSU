@@ -1,0 +1,150 @@
+{
+  "admin": {
+    "adminsOnly": "This section is for admins only",
+    "cannotBanAdmin": "Admins can't be banned",
+    "reportNotFound": "Report not found"
+  },
+  "auth": {
+    "birthDateInvalid": "Check your date of birth",
+    "codeAlreadySent": "We've already sent a code. Try again in a minute",
+    "invalidCode": "This code is incorrect or has expired",
+    "invalidInvite": "This invite code is incorrect or no longer valid",
+    "minAge": "You must be at least {{age}} to sign up",
+    "nameTooLong": "First and last name can't be longer than {{max}} characters combined",
+    "tooManyAttempts": "Too many attempts. Try again in a few minutes",
+    "wrongCredentials": "Incorrect email or password"
+  },
+  "blocks": {
+    "self": "You can't block yourself"
+  },
+  "client": {
+    "badResponse": "The server sent an unexpected response. Try again later",
+    "network": "Can't connect to the server. Check your internet connection and try again",
+    "unknown": "Something went wrong. Try again later"
+  },
+  "common": {
+    "account_banned": "You're temporarily unable to post, like or comment",
+    "badRequest": "Invalid request",
+    "banned": "You're temporarily unable to post, like or comment",
+    "bannedUntil": "You're unable to post, like or comment until {{date}}",
+    "fileTooLarge": "File is too large",
+    "fileTypeUnsupported": "This file type isn't supported",
+    "forbidden": "This isn't available for your role",
+    "internalError": "Something went wrong. Try again later",
+    "internal_error": "Something went wrong. Try again later",
+    "invalid_code": "This code is incorrect or has expired",
+    "invalid_invite": "This invite code is incorrect or no longer valid",
+    "media_invalid": "This doesn't look like a photo. Use JPEG, PNG or WebP",
+    "media_too_large": "File is too large",
+    "nickname_change_too_soon": "You can't change your nickname yet",
+    "nickname_invalid": "This nickname isn't allowed",
+    "nickname_required": "Choose a nickname first",
+    "nickname_taken": "This nickname is taken",
+    "not_found": "Not found",
+    "private_account": "Private account",
+    "profile_required": "Complete your profile first",
+    "push_unavailable": "Reminders are temporarily unavailable",
+    "roleForbidden": "This isn't available for your role",
+    "room_blocked": "You're temporarily unable to join rooms",
+    "room_not_open": "This room is closed right now",
+    "routeNotFound": "Page not found",
+    "tooManyRequests": "Too many requests. Please wait a minute",
+    "too_many_requests": "Too many requests. Please wait a minute",
+    "unauthorized": "Please log in again",
+    "username_taken": "This username is taken",
+    "validationError": "Check the information you entered",
+    "validation_error": "Check the information you entered",
+    "voice_unavailable": "Rooms are temporarily unavailable. Try again in a minute",
+    "vote_cooldown": "You can't vote against this person yet",
+    "vote_in_progress": "A vote is already in progress in this room",
+    "vote_not_possible": "Voting isn't possible right now"
+  },
+  "events": {
+    "notFound": "Event not found"
+  },
+  "forum": {
+    "bestAnswerAuthorOnly": "Only the person who asked can mark the best answer",
+    "cannotDeleteMessage": "This message can't be deleted",
+    "deleteOnlyOwnTopic": "You can only delete your own topics",
+    "messageNotFound": "Message not found",
+    "topicNotFound": "Topic not found"
+  },
+  "friends": {
+    "privateAccount": "This account is private. Add them as a friend to see their posts",
+    "self": "You can't add yourself as a friend"
+  },
+  "media": {
+    "invalid": "This doesn't look like a photo. Use JPEG, PNG or WebP",
+    "notFound": "Photo not found",
+    "tooLarge": "Photo is larger than 10 MB",
+    "uploadedManyNotFound": "Couldn't find the uploaded photos. Select them again",
+    "uploadedNotFound": "Couldn't find the uploaded photo. Select it again"
+  },
+  "password": {
+    "lettersDigits": "Use both letters and numbers",
+    "long": "No more than {{max}} characters",
+    "short": "At least {{min}} characters, with letters and numbers"
+  },
+  "posts": {
+    "cannotDeleteComment": "This comment can't be deleted",
+    "commentNotFound": "Comment not found",
+    "deleteOnlyOwn": "You can only delete your own posts",
+    "deleted": "Post deleted",
+    "postNotFound": "Post not found"
+  },
+  "profile": {
+    "facultyLocked": "Your faculty and year are set when your student status is verified. You can't change them yourself",
+    "minAge": "You must be at least {{age}} years old",
+    "notFound": "Profile not found",
+    "required": "Complete your profile first",
+    "userNotFound": "User not found",
+    "usernameTaken": "This username is taken"
+  },
+  "push": {
+    "browserUnsupported": "This browser doesn't support reminders",
+    "unavailable": "Reminders are temporarily unavailable"
+  },
+  "rooms": {
+    "entryBanned": "You're temporarily unable to join rooms",
+    "entryBlockedByVote": "Room participants voted to temporarily block you from joining rooms",
+    "muteSelf": "You can't mute yourself",
+    "nickname": {
+      "bad_characters": "Nicknames can only contain letters, numbers and “_”",
+      "reserved": "This nickname is taken",
+      "too_long": "Nickname can't be longer than {{max}} characters",
+      "too_short": "Nickname must be at least {{min}} characters"
+    },
+    "nicknameChangeTooSoon": "You can change your nickname once every {{days}} days",
+    "nicknameRequired": "Choose a nickname first",
+    "nicknameTaken": "This nickname is taken",
+    "participantNotFound": "Participant not found",
+    "reportInvalid": "Couldn't send the report. Check the details",
+    "roomClosed": "This room is closed right now",
+    "roomNotFound": "Room not found",
+    "targetGone": "This person has already left the room",
+    "tooFewPeople": "Not enough people in the room for this vote",
+    "voiceUnavailable": "Rooms are temporarily unavailable. Try again in a minute",
+    "voteAgainstSelf": "You can't vote against yourself",
+    "voteCooldown": "You can vote against the same person once every {{minutes}} minutes",
+    "voteEnded": "This vote has already ended",
+    "voteInProgress": "A vote is already in progress in this room",
+    "voteNotFound": "Vote not found",
+    "voteOnlyPresent": "Only people in the room right now can vote",
+    "voteSelfParticipate": "You can't take part in a vote against yourself"
+  },
+  "stories": {
+    "deleteOnlyOwn": "You can only delete your own stories",
+    "notFound": "Story not found",
+    "replyToOwn": "You can't reply to your own story",
+    "viewersAuthorOnly": "Only the author can see who viewed this story"
+  },
+  "account": {
+    "wrongPassword": "Incorrect current password",
+    "noPassword": "This account has no password yet. Log in with the verification code and set a password later",
+    "samePassword": "The new password is the same as the current one",
+    "mailTaken": "This email is already in use",
+    "sameMail": "This is your current email",
+    "codeExpired": "The code has expired. Request a new one",
+    "passwordAlreadySet": "A password is already set — use “Change password”"
+  }
+}

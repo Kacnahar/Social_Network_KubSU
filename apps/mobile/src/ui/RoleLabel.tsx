@@ -1,7 +1,7 @@
 import type { Role } from '@app/shared';
-import { ROLE_LABEL } from '@app/shared';
+import { t } from '../i18n';
 import { StyleSheet, Text, View } from 'react-native';
-import { RoleBadge } from './RoleBadge';
+import { RoleBadge, roleName } from './RoleBadge';
 import { type, useColors } from './theme';
 import { isVerifiedStudent } from './verification';
 
@@ -14,11 +14,11 @@ export function RoleLabel({ role, displayName }: { role: Role; displayName: stri
   const verified = isVerifiedStudent(displayName);
   return (
     <View
-      accessibilityLabel={verified ? `${ROLE_LABEL[role]}, подтверждён` : ROLE_LABEL[role]}
+      accessibilityLabel={verified ? t('profile.roleVerified', { role: roleName(role) }) : roleName(role)}
       style={[styles.box, verified && { borderWidth: 1, borderColor: colors.verified, paddingHorizontal: 6, paddingVertical: 2 }]}
     >
       <Text numberOfLines={1} style={[type.caption, styles.text, { color: verified ? colors.verified : colors.textSecondary }]}>
-        {ROLE_LABEL[role]}
+        {roleName(role)}
       </Text>
     </View>
   );

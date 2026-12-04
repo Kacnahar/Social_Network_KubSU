@@ -1,15 +1,16 @@
 import { type StoryVisibility } from '@app/shared';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { t } from '../../i18n';
 import { usePref } from '../settings/prefs';
 
 // Кто видит историю: подписи, значки и запоминание последнего выбора на устройстве
 export const VISIBILITY_OPTIONS: readonly { id: StoryVisibility; label: string; hint: string }[] = [
-  { id: 'all', label: 'Все', hint: 'Видят все, включая преподавателей и гостей' },
-  { id: 'students', label: 'Только студенты', hint: 'Видят только студенты' },
-  { id: 'friends', label: 'Друзья', hint: 'Видят только друзья' },
+  { id: 'all', get label() { return t('stories.visibility.all'); }, get hint() { return t('stories.visibility.allHint'); } },
+  { id: 'students', get label() { return t('stories.visibility.students'); }, get hint() { return t('stories.visibility.studentsHint'); } },
+  { id: 'friends', get label() { return t('stories.visibility.friends'); }, get hint() { return t('stories.visibility.friendsHint'); } },
 ];
 
-export const visibilityLabel = (id: StoryVisibility) => VISIBILITY_OPTIONS.find((option) => option.id === id)?.label ?? 'Друзья';
+export const visibilityLabel = (id: StoryVisibility) => VISIBILITY_OPTIONS.find((option) => option.id === id)?.label ?? t('stories.visibility.friends');
 
 // Последний выбор (по умолчанию «Друзья») подставляется в следующую историю
 export const useStoryVisibility = () => usePref<StoryVisibility>('story.visibility', 'friends');

@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { PlaneIcon } from '../features/messages/MessageIcons';
 import { unreadTotal } from '../mocks/messages';
 import { type, useColors } from './theme';
+import { t } from '../i18n';
 
 // Кнопка личных сообщений в шапке ленты: бумажный самолётик без фона и рамки; на нём маленький счётчик непрочитанных.
 // Область нажатия 44 px, при нажатии значок бледнеет
@@ -9,7 +10,7 @@ export function MessagesButton({ onPress }: { onPress: () => void }) {
   const colors = useColors();
   const unread = unreadTotal();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={unread > 0 ? `Сообщения, непрочитанных: ${unread}` : 'Сообщения'} onPress={onPress} style={({ pressed }) => [styles.button, { opacity: pressed ? 0.4 : 1 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={unread > 0 ? t('messages.button.labelUnread', { count: unread }) : t('messages.button.label')} onPress={onPress} style={({ pressed }) => [styles.button, { opacity: pressed ? 0.4 : 1 }]}>
       <PlaneIcon color={colors.textPrimary} size={26} />
       {unread > 0 ? (
         <View style={[styles.badge, { backgroundColor: colors.primary, borderColor: colors.background }]}>

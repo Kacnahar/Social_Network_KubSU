@@ -1,3 +1,5 @@
+import { t, useLanguage } from '../../i18n';
+import { languageInfo } from '../../i18n/languages';
 import { can } from '@app/shared';
 import { useRouter, type Href } from 'expo-router';
 import { useState, type ComponentType } from 'react';
@@ -38,34 +40,34 @@ export default function SettingsScreen() {
   return (
     <Screen align="top">
       <BackButton onPress={back} />
-      <Title>Настройки</Title>
+      <Title>{t('settings.title')}</Title>
 
       {full && account.isAdmin ? (
         <SettingsGroup>
-          <SettingsRow title="Админка" icon={<MarkIcon color={icon} mark="A" />} onPress={() => router.push('/admin')} />
+          <SettingsRow title={t('settings.items.admin')} icon={<MarkIcon color={icon} mark="A" />} onPress={() => router.push('/admin')} />
         </SettingsGroup>
       ) : null}
 
       {full ? (
         <SettingsGroup>
-          <SettingsRow title="Аккаунт" icon={<ProfileIcon color={icon} />} onPress={() => open('account')} />
-          <SettingsRow title="Live Translate" icon={<TranslateIcon color={icon} />} onPress={() => open('translate')} />
-          <SettingsRow title="Мне нравится" icon={<HeartIcon color={icon} background={colors.background} size={20} />} onPress={() => open('liked')} />
-          <SettingsRow title="Уведомления" icon={<BellIcon color={icon} />} onPress={() => open('notifications')} />
-          <SettingsRow title="Конфиденциальность и безопасность" icon={<LockIcon color={icon} />} onPress={() => open('privacy')} />
-          <SettingsRow title="Заблокированные" icon={<BlockIcon color={icon} />} onPress={() => open('blocked')} />
+          <SettingsRow title={t('settings.items.account')} icon={<ProfileIcon color={icon} />} onPress={() => open('account')} />
+          <SettingsRow title={t('settings.items.translate')} icon={<TranslateIcon color={icon} />} onPress={() => open('translate')} />
+          <SettingsRow title={t('settings.items.liked')} icon={<HeartIcon color={icon} background={colors.background} size={20} />} onPress={() => open('liked')} />
+          <SettingsRow title={t('settings.items.notifications')} icon={<BellIcon color={icon} />} onPress={() => open('notifications')} />
+          <SettingsRow title={t('settings.items.privacy')} icon={<LockIcon color={icon} />} onPress={() => open('privacy')} />
+          <SettingsRow title={t('settings.items.blocked')} icon={<BlockIcon color={icon} />} onPress={() => open('blocked')} />
         </SettingsGroup>
       ) : null}
 
       <SettingsGroup>
-        <SettingsRow title="Язык" value="Русский" icon={<GlobeIcon color={icon} />} onPress={() => open('language')} />
-        <SettingsRow title="Тема" value={themeChoiceLabel(theme)} icon={<ThemeIcon color={icon} />} onPress={() => open('theme')} />
+        <SettingsRow title={t('settings.language')} value={languageInfo(useLanguage()).name} icon={<GlobeIcon color={icon} />} onPress={() => open('language')} />
+        <SettingsRow title={t('settings.items.theme')} value={themeChoiceLabel(theme)} icon={<ThemeIcon color={icon} />} onPress={() => open('theme')} />
       </SettingsGroup>
 
       {full ? (
         <SettingsGroup>
-          <SettingsRow title="Помощь и поддержка" icon={<MarkIcon color={icon} mark="?" />} onPress={() => open('help')} />
-          <SettingsRow title="О приложении" icon={<MarkIcon color={icon} mark="i" />} onPress={() => open('about')} />
+          <SettingsRow title={t('settings.items.help')} icon={<MarkIcon color={icon} mark="?" />} onPress={() => open('help')} />
+          <SettingsRow title={t('settings.items.about')} icon={<MarkIcon color={icon} mark="i" />} onPress={() => open('about')} />
         </SettingsGroup>
       ) : null}
 
@@ -74,15 +76,15 @@ export default function SettingsScreen() {
       {/* Выход — отдельно, с отступом, красным текстом по центру, без рамки */}
       {full ? (
         <View style={styles.leaveWrap}>
-          <Button title="Выйти из аккаунта" variant="plainDanger" onPress={() => setConfirming(true)} />
+          <Button title={t('settings.signOut')} variant="plainDanger" onPress={() => setConfirming(true)} />
         </View>
       ) : null}
 
       <ConfirmDialog
         visible={confirming}
-        title="Выйти из аккаунта?"
-        message="Чтобы вернуться, понадобится снова ввести почту и код"
-        confirmTitle="Выйти"
+        title={t('settings.signOutTitle')}
+        message={t('settings.signOutMessage')}
+        confirmTitle={t('settings.signOutConfirm')}
         danger
         loading={leaving}
         onConfirm={() => void leave()}

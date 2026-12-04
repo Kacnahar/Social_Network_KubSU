@@ -3,11 +3,11 @@ import { useCallback, useState } from 'react';
 import { useSignedIn } from '../../lib/session';
 import type { Gif } from '../gif/gifs';
 import { GIF_PLACEHOLDER, rememberCommentGif } from './commentGifs';
-import { rememberReply, setBaseLikes } from './commentThreads';
+import { rememberReply } from './commentThreads';
 
 // ТЕСТОВЫЕ комментарии с несколькими уровнями ответов, чтобы видеть ветки (экран /comments-demo).
-// Сервера для них нет: ответы и лайки живут только в памяти экрана. Поле parentId (на кого отвечают) и счётчик лайков
-// у комментария должен будет добавить сервер — сейчас связь «ответ → комментарий» хранится в commentThreads.ts.
+// Сервера для них нет: ответы и лайки живут только в памяти экрана. Поле parentId (на кого отвечают)
+// должен будет добавить сервер — сейчас связь «ответ → комментарий» хранится в commentThreads.ts.
 
 export const DEMO_POST_AUTHOR = 'demo-lisa';
 
@@ -22,9 +22,8 @@ const people = {
 
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
 const make = (id: string, author: Comment['author'], text: string, ago: number, likes: number, parent?: string): Comment => {
-  setBaseLikes(`demo-${id}`, likes);
   if (parent) rememberReply(`demo-${id}`, `demo-${parent}`);
-  return { commentId: `demo-${id}`, author, text, createdAt: minutesAgo(ago), canDelete: false };
+  return { commentId: `demo-${id}`, author, text, likeCount: likes, likedByMe: false, createdAt: minutesAgo(ago), canDelete: false };
 };
 
 const build = (): Comment[] => [
@@ -55,7 +54,7 @@ export function useDemoComments() {
     const author = { profileId: profile.profileId, displayName: profile.displayName, avatarUrl: profile.avatarUrl, role: profile.role };
     if (replyTo) rememberReply(id, replyTo.commentId);
     if (draftGif) rememberCommentGif(id, draftGif);
-    setComments((current) => [...current, { commentId: id, author, text, createdAt: new Date().toISOString(), canDelete: false }]);
+    setComments((current) => [...current, { commentId: id, author, text, likeCount: 0, likedByMe: false, createdAt: new Date().toISOString(), canDelete: false }]);
     setLastAdded({ id, parentId: replyTo ? replyTo.commentId : null });
     setDraft('');
     setDraftGif(null);
@@ -79,5 +78,7 @@ export function useDemoComments() {
     sendError: null,
     removed: (commentId: string) => setComments((current) => current.filter((comment) => comment.commentId !== commentId)),
     lastAdded,
+    like: async (comment: Comment) =>
+      setComments((current) => current.map((item) => (item.commentId === comment.commentId ? { ...item, likedByMe: !item.likedByMe, likeCount: item.likeCount + (item.likedByMe ? -1 : 1) } : item))),
   };
 }

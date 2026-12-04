@@ -4,10 +4,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '../../ui/Avatar';
 import { BackButton } from '../../ui/BackButton';
 import { RoleLabel } from '../../ui/RoleLabel';
-import { plural } from '../../ui/plural';
 import { type, useColors } from '../../ui/theme';
 import { CHATS, GROUP_MEMBER_IDS, PEOPLE } from '../../mocks/messages';
 import { openProfile, openStories, RingAvatar } from './people';
+import { t } from '../../i18n';
 
 // «Информация о группе» (макет, только вид): аватарка, название, число участников и список; тап по участнику открывает его профиль
 export function GroupInfoScreen() {
@@ -25,39 +25,39 @@ export function GroupInfoScreen() {
       <SafeAreaView style={styles.fill} edges={['top']}>
         <View style={styles.bar}>
           <BackButton inline onPress={back} />
-          <Text accessibilityRole="header" style={[type.headline, styles.title, { color: colors.textPrimary }]}>Информация о группе</Text>
+          <Text accessibilityRole="header" style={[type.headline, styles.title, { color: colors.textPrimary }]}>{t('messages.group.title')}</Text>
           <View style={styles.space} />
         </View>
         <ScrollView contentContainerStyle={styles.content}>
           <View style={styles.head}>
             <Avatar avatarUrl={null} name={chat.title} size={96} />
             <Text style={[type.title, { color: colors.textPrimary, textAlign: 'center' }]}>{chat.title}</Text>
-            <Text style={[type.subhead, { color: colors.textSecondary }]}>{`${total} ${plural(total, 'участник', 'участника', 'участников')}`}</Text>
+            <Text style={[type.subhead, { color: colors.textSecondary }]}>{t('messages.chat.members', { count: total })}</Text>
           </View>
 
-          <Text style={[type.footnote, styles.section, { color: colors.textSecondary }]}>Участники</Text>
+          <Text style={[type.footnote, styles.section, { color: colors.textSecondary }]}>{t('messages.group.members')}</Text>
           {GROUP_MEMBER_IDS.map((id) => {
             const person = PEOPLE[id]!;
             return (
-              <Pressable key={id} accessibilityRole="button" accessibilityLabel={`Профиль: ${person.name}`} onPress={() => openProfile(router, id)} style={({ pressed }) => [styles.member, { backgroundColor: pressed ? colors.surfaceSecondary : 'transparent' }]}>
+              <Pressable key={id} accessibilityRole="button" accessibilityLabel={t('messages.bubble.profile', { name: person.name })} onPress={() => openProfile(router, id)} style={({ pressed }) => [styles.member, { backgroundColor: pressed ? colors.surfaceSecondary : 'transparent' }]}>
                 <RingAvatar personId={id} name={person.name} size={person.story ? 38 : 44} onPress={person.story ? () => openStories(router, id) : undefined} />
                 <View style={styles.memberBody}>
                   <View style={styles.nameLine}>
                     <Text numberOfLines={1} style={[type.body, { color: colors.textPrimary, flexShrink: 1 }]}>{person.name}</Text>
                     {person.role === 'teacher' ? <RoleLabel role={person.role} displayName={person.name} /> : null}
                   </View>
-                  <Text numberOfLines={1} style={[type.footnote, { color: colors.textSecondary }]}>{[person.faculty, person.course ? `${person.course} курс` : null].filter(Boolean).join(' · ')}</Text>
+                  <Text numberOfLines={1} style={[type.footnote, { color: colors.textSecondary }]}>{[person.faculty, person.course ? t('messages.group.course', { course: person.course }) : null].filter(Boolean).join(' · ')}</Text>
                 </View>
               </Pressable>
             );
           })}
           <View style={styles.member}>
-            <Avatar avatarUrl={null} name="Вы" size={44} />
+            <Avatar avatarUrl={null} name={t('messages.group.you')} size={44} />
             <View style={styles.memberBody}>
-              <Text style={[type.body, { color: colors.textPrimary }]}>Вы</Text>
+              <Text style={[type.body, { color: colors.textPrimary }]}>{t('messages.group.you')}</Text>
             </View>
           </View>
-          {more > 0 ? <Text style={[type.subhead, styles.more, { color: colors.textSecondary }]}>{`и ещё ${more}`}</Text> : null}
+          {more > 0 ? <Text style={[type.subhead, styles.more, { color: colors.textSecondary }]}>{t('messages.group.andMore', { count: more })}</Text> : null}
         </ScrollView>
       </SafeAreaView>
     </View>

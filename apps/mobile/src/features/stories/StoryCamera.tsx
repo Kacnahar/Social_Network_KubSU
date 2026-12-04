@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, KeyboardAvoidingView, Linking, PanResponder, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { t } from '../../i18n';
 import { noOutline } from '../../ui/components';
 import { CloseIcon, GalleryIcon } from '../../ui/icons';
 import { showToast } from '../../ui/toastStore';
@@ -18,7 +19,11 @@ import { STORY_BG_COLORS, nextStoryBg, storyTextColor } from './storyBackgrounds
 const D = darkColors;
 const MODES = ['text', 'photo', 'video'] as const;
 type Mode = (typeof MODES)[number];
-const MODE_LABEL: Record<Mode, string> = { text: 'ТЕКСТ', photo: 'ФОТО', video: 'ВИДЕО' };
+const MODE_LABEL: Record<Mode, string> = {
+  get text() { return t('stories.camera.modeText'); },
+  get photo() { return t('stories.camera.modePhoto'); },
+  get video() { return t('stories.camera.modeVideo'); },
+};
 export const VIDEO_MAX_SECONDS = 15;
 const BUTTON = 78;
 const RING = 6;
@@ -79,7 +84,7 @@ export function StoryCamera({ onClose, onPhoto, onVideo, onPickPhoto, onPublishT
       const picture = await camera.current?.takePictureAsync({ quality: 0.85 });
       if (picture) onPhoto(picture.uri);
     } catch {
-      showToast('Не получилось сделать снимок');
+      showToast(t('stories.camera.photoFailed'));
     }
   };
 
@@ -98,7 +103,7 @@ export function StoryCamera({ onClose, onPhoto, onVideo, onPickPhoto, onPublishT
       progress.stopAnimation();
       if (result?.uri) onVideo(result.uri, Math.min(VIDEO_MAX_SECONDS, Math.max(1, Math.round((Date.now() - startedAt.current) / 1000))));
     } catch {
-      showToast('Не получилось записать видео');
+      showToast(t('stories.camera.videoFailed'));
     } finally {
       setRecording(false);
       setForceVideo(false);
@@ -153,7 +158,7 @@ export function StoryCamera({ onClose, onPhoto, onVideo, onPickPhoto, onPublishT
       const asset = result.canceled ? undefined : result.assets[0];
       if (asset) onPickPhoto(asset.uri);
     } catch {
-      showToast('Не получилось открыть галерею');
+      showToast(t('stories.camera.galleryFailed'));
     }
   };
 
@@ -174,14 +179,14 @@ export function StoryCamera({ onClose, onPhoto, onVideo, onPickPhoto, onPublishT
 
       {permissionDenied ? (
         <View style={styles.permission}>
-          <Text style={[type.title, styles.center, { color: D.textPrimary }]}>Разрешите доступ к камере</Text>
-          <Text style={[type.subhead, styles.center, { color: D.textSecondary }]}>Камера нужна, чтобы снимать истории</Text>
+          <Text style={[type.title, styles.center, { color: D.textPrimary }]}>{t('stories.camera.permissionTitle')}</Text>
+          <Text style={[type.subhead, styles.center, { color: D.textSecondary }]}>{t('stories.camera.permissionText')}</Text>
           <Pressable
             accessibilityRole="button"
             onPress={() => (permission?.canAskAgain ? void requestPermission() : void Linking.openSettings().catch(() => undefined))}
             style={({ pressed }) => [styles.permissionButton, { borderColor: D.textPrimary, opacity: pressed ? 0.7 : 1 }]}
           >
-            <Text style={[type.headline, { color: D.textPrimary }]}>{permission?.canAskAgain ? 'Разрешить' : 'Открыть настройки'}</Text>
+            <Text style={[type.headline, { color: D.textPrimary }]}>{permission?.canAskAgain ? t('stories.camera.allow') : t('stories.camera.openSettings')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -189,10 +194,10 @@ export function StoryCamera({ onClose, onPhoto, onVideo, onPickPhoto, onPublishT
       {textMode ? (
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.textArea}>
           <TextInput
-            accessibilityLabel="Текст истории"
+            accessibilityLabel={t('stories.camera.textLabel')}
             value={text}
             onChangeText={setText}
-            placeholder="Напишите что-нибудь"
+            placeholder={t('stories.camera.textPlaceholder')}
             placeholderTextColor={storyTextColor(bg) + '88'}
             selectionColor={storyTextColor(bg)}
             maxLength={300}
@@ -209,15 +214,15 @@ export function StoryCamera({ onClose, onPhoto, onVideo, onPickPhoto, onPublishT
 
       {/* Верх: закрыть слева, вспышка и переворот справа */}
       <View pointerEvents="box-none" style={[styles.top, { paddingTop: insets.top + 8 }]}>
-        <ChromeButton label="Закрыть" onPress={onClose}>
+        <ChromeButton label={t('common.close')} onPress={onClose}>
           <CloseIcon color={CHROME_ICON} size={18} />
         </ChromeButton>
         {!textMode ? (
           <View style={styles.topRight}>
-            <ChromeButton label={`Вспышка: ${flash === 'off' ? 'выключена' : flash === 'on' ? 'включена' : 'авто'}`} onPress={() => setFlash((current) => FLASHES[(FLASHES.indexOf(current) + 1) % FLASHES.length] as FlashMode)}>
+            <ChromeButton label={t('stories.camera.flash', { state: flash === 'off' ? t('stories.camera.flashOff') : flash === 'on' ? t('stories.camera.flashOn') : t('stories.camera.flashAuto') })} onPress={() => setFlash((current) => FLASHES[(FLASHES.indexOf(current) + 1) % FLASHES.length] as FlashMode)}>
               <FlashIcon color={CHROME_ICON} mode={flash === 'on' ? 'on' : flash === 'auto' ? 'auto' : 'off'} />
             </ChromeButton>
-            <ChromeButton label="Перевернуть камеру" onPress={() => setFacing((current) => (current === 'back' ? 'front' : 'back'))}>
+            <ChromeButton label={t('stories.camera.flip')} onPress={() => setFacing((current) => (current === 'back' ? 'front' : 'back'))}>
               <FlipCameraIcon color={CHROME_ICON} />
             </ChromeButton>
           </View>
@@ -240,18 +245,18 @@ export function StoryCamera({ onClose, onPhoto, onVideo, onPickPhoto, onPublishT
         </View>
 
         <View style={styles.controls}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Открыть галерею" onPress={() => void pickFromGallery()} style={({ pressed }) => [styles.gallery, { borderColor: CHROME_ICON, backgroundColor: 'rgba(0,0,0,0.35)', opacity: pressed ? 0.7 : 1 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('stories.camera.openGallery')} onPress={() => void pickFromGallery()} style={({ pressed }) => [styles.gallery, { borderColor: CHROME_ICON, backgroundColor: 'rgba(0,0,0,0.35)', opacity: pressed ? 0.7 : 1 }]}>
             {thumb ? <Image source={{ uri: thumb }} style={styles.thumb} /> : <GalleryIcon color={CHROME_ICON} />}
           </Pressable>
 
           {textMode ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Сменить фон" onPress={() => setBg((current) => nextStoryBg(current))} style={[styles.bgDot, { borderColor: CHROME_ICON, backgroundColor: 'rgba(0,0,0,0.35)' }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('stories.camera.changeBg')} onPress={() => setBg((current) => nextStoryBg(current))} style={[styles.bgDot, { borderColor: CHROME_ICON, backgroundColor: 'rgba(0,0,0,0.35)' }]}>
               <View style={[styles.bgDotInner, { backgroundColor: STORY_BG_COLORS[nextStoryBg(bg)] }]} />
             </Pressable>
           ) : (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={mode === 'video' ? (recording ? 'Остановить запись' : 'Записать видео') : 'Снять фото, удерживайте для видео'}
+              accessibilityLabel={mode === 'video' ? (recording ? t('stories.camera.stopRecording') : t('stories.camera.recordVideo')) : t('stories.camera.takePhoto')}
               disabled={permissionDenied || permission === null}
               delayLongPress={350}
               onPress={onCapturePress}
@@ -270,12 +275,12 @@ export function StoryCamera({ onClose, onPhoto, onVideo, onPickPhoto, onPublishT
           {textMode ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Опубликовать"
+              accessibilityLabel={t('common.publish')}
               disabled={text.trim() === '' || publishing}
               onPress={() => onPublishText(text.trim(), bg)}
               style={({ pressed }) => [styles.publish, { backgroundColor: CHROME_ICON, borderColor: CHROME_ICON, opacity: text.trim() === '' || publishing ? 0.5 : pressed ? 0.85 : 1 }]}
             >
-              <Text style={[type.subhead, styles.publishText, { color: '#111111' }]}>{publishing ? 'Публикуем…' : 'Опубликовать'}</Text>
+              <Text style={[type.subhead, styles.publishText, { color: '#111111' }]}>{publishing ? t('stories.camera.publishing') : t('common.publish')}</Text>
             </Pressable>
           ) : (
             <View style={styles.sideSpace} />

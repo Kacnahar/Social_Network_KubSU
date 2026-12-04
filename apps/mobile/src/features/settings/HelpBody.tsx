@@ -1,19 +1,20 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { AdsIcon, ChevronRightIcon, FeedIcon, LockIcon, MessageIcon, ProfileIcon, VoiceIcon } from '../../ui/icons';
 import { SearchField } from '../../ui/SearchField';
 import { showToast } from '../../ui/toastStore';
 import { radius, type, useColors, useReduceMotion } from '../../ui/theme';
 import { Collapsible } from '../ads/Collapsible';
 import { EmptyState, NavRow, Note, Section } from './parts';
-import { FAQ, HELP_TOPICS, SUPPORT_EMAIL, SUPPORT_REPLY_TIME, SUPPORT_TELEGRAM, SUPPORT_TELEGRAM_NAME, type HelpTopic } from './settingsContent';
+import { FAQ, HELP_TOPICS, SUPPORT_EMAIL, supportReplyTime, SUPPORT_TELEGRAM, SUPPORT_TELEGRAM_NAME, type HelpTopic } from './settingsContent';
 
 export async function openLink(url: string) {
   try {
     await Linking.openURL(url);
   } catch {
-    showToast('Не получилось открыть ссылку');
+    showToast(t('settings.linkError'));
   }
 }
 
@@ -63,13 +64,13 @@ export function HelpBody() {
 
   return (
     <View style={styles.page}>
-      <SearchField value={query} onChangeText={setQuery} placeholder="Поиск по вопросам" />
+      <SearchField value={query} onChangeText={setQuery} placeholder={t('settings.help.search')} />
 
-      <Section title={topic ? `Частые вопросы · ${HELP_TOPICS.find((item) => item.key === topic)?.label}` : 'Частые вопросы'}>
-        {items.length === 0 ? <EmptyState text="Ничего не нашлось. Напишите нам — поможем" /> : items.map((item, index) => <FaqItem key={item.id} q={item.q} a={item.a} last={index === items.length - 1} />)}
+      <Section title={topic ? t('settings.help.faqTopic', { topic: HELP_TOPICS.find((item) => item.key === topic)?.label }) : t('settings.help.faq')}>
+        {items.length === 0 ? <EmptyState text={t('settings.help.empty')} /> : items.map((item, index) => <FaqItem key={item.id} q={item.q} a={item.a} last={index === items.length - 1} />)}
       </Section>
 
-      <Section title="Темы">
+      <Section title={t('settings.help.topics')}>
         <View style={styles.tiles}>
           {HELP_TOPICS.map((item) => {
             const selected = topic === item.key;
@@ -79,7 +80,7 @@ export function HelpBody() {
                 key={item.key}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
-                accessibilityLabel={`Тема: ${item.label}`}
+                accessibilityLabel={t('settings.help.topicLabel', { name: item.label })}
                 onPress={() => setTopic(selected ? null : item.key)}
                 style={({ pressed }) => [styles.tile, { backgroundColor: selected ? colors.primary : colors.card, borderColor: colors.border, opacity: pressed ? 0.7 : 1 }]}
               >
@@ -91,13 +92,13 @@ export function HelpBody() {
         </View>
       </Section>
 
-      <Section title="Связаться с нами">
-        <NavRow title="Написать в поддержку" onPress={() => open('support')} />
-        <NavRow title="Почта поддержки" value={SUPPORT_EMAIL} onPress={() => void openLink(`mailto:${SUPPORT_EMAIL}`)} />
+      <Section title={t('settings.help.contact')}>
+        <NavRow title={t('settings.pages.support')} onPress={() => open('support')} />
+        <NavRow title={t('settings.help.email')} value={SUPPORT_EMAIL} onPress={() => void openLink(`mailto:${SUPPORT_EMAIL}`)} />
         <NavRow title="Telegram" value={SUPPORT_TELEGRAM_NAME} onPress={() => void openLink(SUPPORT_TELEGRAM)} />
-        <NavRow title="Сообщить о проблеме" onPress={() => open('report')} last />
+        <NavRow title={t('settings.pages.report')} onPress={() => open('report')} last />
       </Section>
-      <Note>{SUPPORT_REPLY_TIME}</Note>
+      <Note>{supportReplyTime()}</Note>
     </View>
   );
 }

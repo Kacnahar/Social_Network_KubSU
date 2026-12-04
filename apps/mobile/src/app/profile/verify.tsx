@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { BackButton } from '../../ui/BackButton';
 import { Screen, Title } from '../../ui/components';
 import { type, useColors } from '../../ui/theme';
@@ -12,9 +13,9 @@ export default function VerifyScreen() {
   return (
     <Screen align="top">
       <BackButton onPress={back} />
-      <Title>Подтверждение</Title>
+      <Title>{t('profile.verify.title')}</Title>
       <View style={styles.box}>
-        <Text style={[type.body, { color: colors.muted, lineHeight: 24 }]}>Здесь появится подтверждение статуса студента. После него в профиле будут ваши факультет и курс.</Text>
+        <Text style={[type.body, { color: colors.muted, lineHeight: 24 }]}>{t('profile.verify.text')}</Text>
       </View>
     </Screen>
   );

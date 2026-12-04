@@ -9,13 +9,18 @@ import { useGuestInvite } from '../../features/forum/GuestInvite';
 import { uploadAttachment, type Attachment } from '../../features/forum/attachments';
 import { ReplyComposer } from '../../features/forum/ReplyComposer';
 import { TopicBody } from '../../features/forum/TopicBody';
-import { TypingIndicator } from '../../features/forum/TypingDots';
 import { buildChat, participantsLine } from '../../features/forum/chat';
-import { LIVE_SCRIPT, addReply, categoryLabel, isForumLiked, isLiveTopic, isMe, toggleBestReply, toggleForumLike, topicById, useReplies, useTopics, type Reply } from '../../features/forum/forum';
+import { categoryLabel, isMe, type Reply } from '../../features/forum/forum';
+import { useForumActions, useThread } from '../../features/forum/store';
+import { t } from '../../i18n';
 import { useSignedIn } from '../../lib/session';
 import { BackButton } from '../../ui/BackButton';
-import { Body, Button, Screen, Title } from '../../ui/components';
-import { BackIcon } from '../../ui/icons';
+import { Body, Button, LoadingScreen, Screen, Title } from '../../ui/components';
+import { ConfirmDialog } from '../../ui/ConfirmDialog';
+import { MoreButton } from '../../ui/MoreButton';
+import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
+import { showToast } from '../../ui/toastStore';
+import { BackIcon, TrashIcon } from '../../ui/icons';
 import { type, useColors, useReduceMotion } from '../../ui/theme';
 
 type Scroller = { scrollTo: (options: { y: number; animated?: boolean }) => void; scrollToEnd: (options?: { animated?: boolean }) => void };
@@ -29,35 +34,42 @@ export default function ForumTopicScreen() {
   const router = useRouter();
   const colors = useColors();
   const reduceMotion = useReduceMotion();
-  const { topicId } = useLocalSearchParams<{ topicId: string }>();
+  // replyId — сообщение, к которому надо прокрутить (переход из «Мне нравится»)
+  const { topicId, replyId: target } = useLocalSearchParams<{ topicId: string; replyId?: string }>();
   const { account, profile } = useSignedIn();
-  const topics = useTopics();
-  const allReplies = useReplies();
+  const thread = useThread(topicId);
+  const actions = useForumActions();
   const invite = useGuestInvite();
-  const topic = topicById(topics, topicId);
+  const topic = thread.topic;
   const [now] = useState(() => new Date());
   const canReact = can(account.role, 'react');
-  const me = useMemo(() => ({ id: profile?.profileId, name: profile?.displayName }), [profile?.profileId, profile?.displayName]);
+  const me = useMemo(() => ({ id: profile?.profileId }), [profile?.profileId]);
   const [replyTo, setReplyTo] = useState<Reply | null>(null);
   const [focusKey, setFocusKey] = useState(0);
-  const [liked, setLiked] = useState(() => isForumLiked(topicId));
-  const [typing, setTyping] = useState<string | null>(null);
+  // Что собираются удалить: всю тему или одно сообщение
+  const [removing, setRemoving] = useState<{ kind: 'topic' } | { kind: 'reply'; reply: Reply } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const menuAnchor = useAnchor();
+  const [menuAt, setMenuAt] = useState<Rect | null>(null);
   const [highlight, setHighlight] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [atBottom, setAtBottom] = useState(true);
   const [newCount, setNewCount] = useState(0);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/catalog/forum'));
 
-  const replies = useMemo(() => allReplies.filter((item) => item.topicId === topicId), [allReplies, topicId]);
+  const replies = thread.replies;
   const chat = useMemo(() => buildChat(replies, now), [replies, now]);
   const byId = useMemo(() => new Map(replies.map((item) => [item.replyId, item])), [replies]);
+
+  const repliesRef = useRef(replies);
+  repliesRef.current = replies;
 
   // Положение сообщений и прокрутка
   const scroll = useRef<Scroller | null>(null);
   const messageY = useRef(new Map<string, number>());
   const chatTop = useRef(0);
   const cardHeight = useRef(220);
-  const stick = useRef(true);
+  const stick = useRef(!target);
   const loaded = useRef(false);
   const view = useRef({ height: 0 });
 
@@ -98,46 +110,48 @@ export default function ForumTopicScreen() {
     lastCount.current = replies.length;
     if (fresh > 0 && loaded.current && !stick.current) {
       const newest = replies[replies.length - 1];
-      if (newest && !isMe(me, newest.authorId, newest.author)) setNewCount((count) => count + fresh);
+      if (newest && !isMe(me, newest.authorId)) setNewCount((count) => count + fresh);
     }
   });
 
-  // «Живая» переписка: по очереди «печатают» и присылают сообщения
-  const repliesRef = useRef(replies);
-  repliesRef.current = replies;
-  const live = topic ? isLiveTopic(topic) : false;
+  // Переход к конкретному сообщению: ждём, пока оно появится на экране, прокручиваем и подсвечиваем
+  const jump = useRef(jumpTo);
+  jump.current = jumpTo;
+  const done = useRef(false);
+  const ready = thread.status === 'ready';
   useEffect(() => {
-    if (!live) return;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    let index = 0;
-    const next = () => {
-      const line = LIVE_SCRIPT[index];
-      if (!line) return;
-      timers.push(
-        setTimeout(() => {
-          setTyping(line.author);
-          timers.push(
-            setTimeout(() => {
-              setTyping(null);
-              const last = repliesRef.current[repliesRef.current.length - 1];
-              addReply({ topicId, parentId: line.quoteLast && last ? last.replyId : null, author: line.author, authorId: `u-${line.author}`, authorRole: 'student', text: line.text });
-              index += 1;
-              next();
-            }, 2600),
-          );
-        }, index === 0 ? 5000 : 9000),
-      );
-    };
-    next();
-    return () => timers.forEach(clearTimeout);
-  }, [live, topicId]);
+    if (!target || !ready || done.current) return;
+    if (!repliesRef.current.some((item) => item.replyId === target)) {
+      done.current = true;
+      showToast(t('catalog.forum.topic.messageDeleted'));
+      return;
+    }
+    // Положения сообщений известны после раскладки
+    const timer = setTimeout(() => {
+      done.current = true;
+      jump.current(target);
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [target, ready]);
+
+  if (!topic && thread.status === 'loading') return <LoadingScreen />;
+  if (!topic && thread.status === 'error') {
+    return (
+      <Screen>
+        <Title>{t('catalog.forum.topic.loadFail')}</Title>
+        <Body muted>{thread.message}</Body>
+        <Button title={t('common.tryAgain')} onPress={() => void thread.reload()} />
+        <Button variant="plain" title={t('common.back')} onPress={back} />
+      </Screen>
+    );
+  }
 
   if (!topic) {
     return (
       <Screen>
-        <Title>Такой темы нет</Title>
-        <Body muted>Возможно, её удалили</Body>
-        <Button title="Назад" onPress={back} />
+        <Title>{t('catalog.forum.topic.none')}</Title>
+        <Body muted>{t('catalog.forum.topic.maybeDeleted')}</Body>
+        <Button title={t('common.back')} onPress={back} />
       </Screen>
     );
   }
@@ -145,16 +159,22 @@ export default function ForumTopicScreen() {
   const bestReply = topic.bestReplyId ? byId.get(topic.bestReplyId) : undefined;
   const like = () => {
     if (!canReact) return invite.ask();
-    toggleForumLike(topic.topicId);
-    setLiked(isForumLiked(topic.topicId));
+    void actions.likeTopic(topic);
   };
   const send = async (text: string, attachments: Attachment[]) => {
-    // TODO backend: загрузка идёт через заглушку uploadAttachment (features/forum/attachments.ts)
+    // TODO backend: загрузка вложений идёт через заглушку uploadAttachment (features/forum/attachments.ts)
     const uploaded = await Promise.all(attachments.map(uploadAttachment));
-    addReply({ topicId: topic.topicId, parentId: replyTo?.replyId ?? null, author: profile?.displayName ?? 'Студент', authorId: me.id ?? 'me', authorRole: account.role === 'teacher' ? 'teacher' : 'student', text, ...(uploaded.length > 0 ? { attachments: uploaded } : {}) });
-    setReplyTo(null);
     stick.current = true;
     setNewCount(0);
+    if (await actions.sendMessage(topic.topicId, text, replyTo?.replyId ?? null, uploaded)) setReplyTo(null);
+  };
+  const remove = async () => {
+    if (!removing) return;
+    setBusy(true);
+    const ok = removing.kind === 'topic' ? await actions.removeTopic(topic.topicId) : await actions.removeMessage(topic.topicId, removing.reply.replyId);
+    setBusy(false);
+    setRemoving(null);
+    if (ok && removing.kind === 'topic') back();
   };
   const startReply = (reply: Reply) => {
     setReplyTo(reply);
@@ -175,13 +195,13 @@ export default function ForumTopicScreen() {
                 {participantsLine(topic, replies)}
               </Text>
             </View>
-            <View style={styles.barSpace} />
+            {topic.canDelete ? <MoreButton label={t('catalog.forum.topic.actions')} anchorRef={menuAnchor.ref} onPress={() => menuAnchor.measure(setMenuAt)} /> : <View style={styles.barSpace} />}
           </View>
 
           {bestReply ? (
             <Pressable accessibilityRole="button" onPress={() => jumpTo(bestReply.replyId)} style={({ pressed }) => [styles.bestBar, { backgroundColor: colors.fill, opacity: pressed ? 0.7 : 1 }]}>
               <TickIcon color={colors.textPrimary} size={13} />
-              <Text style={[type.footnote, styles.bestBarText, { color: colors.textPrimary }]}>Есть лучший ответ →</Text>
+              <Text style={[type.footnote, styles.bestBarText, { color: colors.textPrimary }]}>{t('catalog.forum.topic.hasBest')}</Text>
             </Pressable>
           ) : null}
 
@@ -203,10 +223,10 @@ export default function ForumTopicScreen() {
             >
               <View style={styles.column}>
                 <View onLayout={(event: LayoutChangeEvent) => (cardHeight.current = event.nativeEvent.layout.height)}>
-                  <TopicBody topic={topic} now={now} liked={liked} likes={topic.likes + (liked ? 1 : 0)} onLike={like} />
+                  <TopicBody topic={topic} now={now} liked={Boolean(topic.likedByMe)} likes={topic.likes} onLike={like} />
                 </View>
                 <View onLayout={(event: LayoutChangeEvent) => (chatTop.current = event.nativeEvent.layout.y)}>
-                  {chat.length === 0 ? <Text style={[type.body, styles.empty, { color: colors.muted }]}>Пока нет сообщений.{canReact ? ' Напишите первым' : ''}</Text> : null}
+                  {chat.length === 0 ? <Text style={[type.body, styles.empty, { color: colors.muted }]}>{canReact ? t('catalog.forum.topic.noMessagesWrite') : t('catalog.forum.topic.noMessages')}</Text> : null}
                   {chat.map((item) =>
                     item.kind === 'day' ? (
                       <View key={item.key} style={styles.day}>
@@ -221,21 +241,22 @@ export default function ForumTopicScreen() {
                           topic={topic}
                           first={item.first}
                           last={item.last}
-                          mine={isMe(me, item.reply.authorId, item.reply.author)}
+                          mine={isMe(me, item.reply.authorId)}
                           quoted={item.reply.parentId ? byId.get(item.reply.parentId) : undefined}
                           canReact={canReact}
-                          canMark={topic.isQuestion && isMe(me, topic.authorId, topic.author) && !isMe(me, item.reply.authorId, item.reply.author)}
+                          canMark={topic.isQuestion && isMe(me, topic.authorId) && !isMe(me, item.reply.authorId)}
                           appear={knownNow !== null && !knownNow.has(item.key)}
                           highlighted={highlight === item.key}
                           onReply={startReply}
                           onJump={jumpTo}
-                          onMarkBest={(reply) => toggleBestReply(topic.topicId, reply.replyId)}
+                          onMarkBest={(reply) => void actions.markBest(topic.topicId, topic.bestReplyId === reply.replyId ? null : reply.replyId)}
+                          onLike={(reply) => void actions.likeMessage(reply)}
+                          onDelete={(reply) => setRemoving({ kind: 'reply', reply })}
                           onInvite={invite.ask}
                         />
                       </View>
                     ),
                   )}
-                  {typing ? <TypingIndicator name={typing.split(' ')[0] ?? typing} /> : null}
                 </View>
               </View>
             </ScrollView>
@@ -244,7 +265,7 @@ export default function ForumTopicScreen() {
             <Animated.View pointerEvents={collapsed ? 'auto' : 'none'} style={[styles.sticky, { opacity: bar, transform: [{ translateY: bar.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }] }]}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Развернуть тему: ${topic.title}`}
+                accessibilityLabel={t('catalog.forum.topic.expand', { title: topic.title })}
                 onPress={() => scroll.current?.scrollTo({ y: 0, animated: !reduceMotion })}
                 style={({ pressed }) => [styles.stickyBar, { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.7 : 1 }]}
               >
@@ -261,7 +282,7 @@ export default function ForumTopicScreen() {
             {!atBottom ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={newCount > 0 ? `Вниз, новых сообщений: ${newCount}` : 'Вниз'}
+                accessibilityLabel={newCount > 0 ? t('catalog.forum.topic.downNew', { count: newCount }) : t('catalog.forum.topic.down')}
                 onPress={() => {
                   stick.current = true;
                   setNewCount(0);
@@ -286,13 +307,35 @@ export default function ForumTopicScreen() {
               <ReplyComposer replyTo={replyTo} onCancelReply={() => setReplyTo(null)} focusKey={focusKey} onSend={(text, attachments) => void send(text, attachments)} />
             ) : (
               <View style={[styles.guest, { borderTopColor: colors.border }]}>
-                <Button title="Войти, чтобы ответить" size="compact" onPress={invite.ask} />
+                <Button title={t('catalog.forum.topic.signInToReply')} size="compact" onPress={invite.ask} />
               </View>
             )}
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
       {invite.dialog}
+      <Popover visible={menuAt !== null} anchor={menuAt} onClose={() => setMenuAt(null)}>
+        <PopoverItem
+          first
+          danger
+          title={t('catalog.forum.topic.deleteTopic')}
+          icon={<TrashIcon color={colors.danger} />}
+          onPress={() => {
+            setMenuAt(null);
+            setRemoving({ kind: 'topic' });
+          }}
+        />
+      </Popover>
+      <ConfirmDialog
+        visible={removing !== null}
+        title={removing?.kind === 'topic' ? t('catalog.forum.topic.deleteTopicQ') : t('catalog.forum.topic.deleteMessageQ')}
+        message={removing?.kind === 'topic' ? t('catalog.forum.topic.deleteTopicInfo') : t('catalog.forum.topic.cannotUndo')}
+        confirmTitle={t('common.delete')}
+        danger
+        loading={busy}
+        onConfirm={() => void remove()}
+        onCancel={() => setRemoving(null)}
+      />
     </View>
   );
 }

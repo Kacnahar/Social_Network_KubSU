@@ -1,4 +1,5 @@
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { CloseIcon } from '../../ui/icons';
 import { darkColors, radius, type, useColors } from '../../ui/theme';
 import { FILE_KIND_LABEL, fileKind, formatSize, type Attachment } from './attachments';
@@ -34,13 +35,13 @@ export function FileCard({ item, width, tone = 'normal', onPress, onRemove }: { 
   return (
     <View>
       {onPress ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Файл ${item.name}${size ? `, ${size}` : ''}`} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+        <Pressable accessibilityRole="button" accessibilityLabel={size ? t('catalog.forum.file.labelSize', { name: item.name, size }) : t('catalog.forum.file.label', { name: item.name })} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
           {body}
         </Pressable>
       ) : (
         body
       )}
-      {onRemove ? <RemoveButton label={`Убрать файл ${item.name}`} onPress={onRemove} /> : null}
+      {onRemove ? <RemoveButton label={t('catalog.forum.file.remove', { name: item.name })} onPress={onRemove} /> : null}
     </View>
   );
 }
@@ -63,8 +64,8 @@ export function DraftStrip({ items, onRemove }: { items: readonly Attachment[]; 
       {items.map((item) =>
         item.kind === 'image' ? (
           <View key={item.id}>
-            <Image source={{ uri: item.uri }} accessibilityLabel="Фото для отправки" style={[styles.thumb, { backgroundColor: colors.fill }]} />
-            <RemoveButton label="Убрать фото" onPress={() => onRemove(item.id)} />
+            <Image source={{ uri: item.uri }} accessibilityLabel={t('catalog.forum.file.draftPhoto')} style={[styles.thumb, { backgroundColor: colors.fill }]} />
+            <RemoveButton label={t('catalog.forum.file.removePhoto')} onPress={() => onRemove(item.id)} />
           </View>
         ) : (
           <FileCard key={item.id} item={item} width={190} onRemove={() => onRemove(item.id)} />
@@ -105,7 +106,7 @@ export function BubbleAttachments({ items, tone, onOpenImage, onOpenFile }: { it
               <Pressable
                 key={item.id}
                 accessibilityRole="imagebutton"
-                accessibilityLabel={`Фото ${index + 1} из ${images.length}. Открыть на весь экран`}
+                accessibilityLabel={t('catalog.forum.file.openPhoto', { n: index + 1, total: images.length })}
                 onPress={() => onOpenImage(index)}
                 style={({ pressed }) => [{ width: box.w, height: box.h, opacity: pressed ? 0.85 : 1 }, styles.tile, { backgroundColor: colors.fill }]}
               >

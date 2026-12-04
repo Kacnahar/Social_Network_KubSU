@@ -7,15 +7,17 @@ import { birthLine } from '../features/profile/birth';
 import { useExtras } from '../features/profile/profileExtrasStore';
 import { ServiceLogo } from '../features/profile/ServiceLogo';
 import { useNickname } from './nicknameStore';
+import { t } from '../i18n';
 import { Avatar } from './Avatar';
 import { CakeIcon, PlusBoldIcon } from './icons';
 import { copyText } from './copyText';
-import { friendCountOf, friendsLabel } from './friendsCount';
+import { friendsLabel } from './friendsCount';
+import { lastSeenLabel } from './lastSeen';
 import { showToast } from './toastStore';
 import { useAnchor, type Rect } from './Popover';
 import { PublicIdChip } from './PublicIdChip';
 import { RoleLabel } from './RoleLabel';
-import { VERIFIED_LINE, facultyBadgeFor } from './verification';
+import { verifiedLine, facultyBadgeFor } from './verification';
 import { type, useColors } from './theme';
 
 type ProfileViewProps = {
@@ -32,7 +34,8 @@ type ProfileViewProps = {
 export function ProfileView({ profile, isMine, onPlus, photoBusy = false }: ProfileViewProps) {
   const colors = useColors();
   const router = useRouter();
-  const friends = friendCountOf(profile.profileId, isMine);
+  // У закрытого аккаунта не другу число друзей не приходит (null)
+  const friends = profile.friendCount ?? 0;
   const nickname = useNickname(profile.profileId);
   const plusAnchor = useAnchor();
   const extras = useExtras(profile.profileId);
@@ -71,8 +74,8 @@ export function ProfileView({ profile, isMine, onPlus, photoBusy = false }: Prof
           {nickname ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Никнейм: ${nickname}`}
-              accessibilityHint="Долгое нажатие копирует никнейм"
+              accessibilityLabel={t('profile.nicknameLabel', { nickname })}
+              accessibilityHint={t('profile.nicknameHint')}
               delayLongPress={400}
               onLongPress={() => void copyText(`@${nickname}`).then(setCopied)}
               style={styles.nickRow}
@@ -80,25 +83,27 @@ export function ProfileView({ profile, isMine, onPlus, photoBusy = false }: Prof
               <Text style={[type.footnote, { color: colors.muted }]}>@{nickname}</Text>
               {copied ? (
                 <View accessibilityLiveRegion="polite" style={[styles.copied, { backgroundColor: colors.fill }]}>
-                  <Text style={[type.caption, { color: colors.text }]}>Скопировано</Text>
+                  <Text style={[type.caption, { color: colors.text }]}>{t('common.copied')}</Text>
                 </View>
               ) : null}
             </Pressable>
           ) : null}
+          {/* Статус «в сети» — только у чужого профиля; если человек его скрыл, сервер пришлёт «недавно» */}
+          {!isMine && profile.role !== 'guest' ? <Text style={[type.footnote, { color: colors.muted }]}>{lastSeenLabel(profile.lastSeen, new Date())}</Text> : null}
           {/* «N друзей» (подписчиков в приложении нет); при нуле строки нет. Нажатие открывает список друзей */}
           {friends > 0 ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${friendsLabel(friends)}. Открыть список друзей`}
-              hitSlop={8}
-              onPress={() => (isMine ? router.push('/friends') : showToast('Список друзей этого человека откроется позже'))}
+              accessibilityLabel={t('profile.friendsOpen', { friends: friendsLabel(friends) })}
+              hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+              onPress={() => (isMine ? router.push('/friends') : showToast(t('profile.friendsLater')))}
               style={({ pressed }) => [styles.friendsLink, { opacity: pressed ? 0.6 : 1 }]}
             >
               <Text style={[type.footnote, { color: colors.muted }]}>{friendsLabel(friends)}</Text>
             </Pressable>
           ) : null}
           {/* Подтверждённому — строка серым под никнеймом */}
-          {facultyBadgeFor(profile.displayName) ? <Text style={[type.footnote, { color: colors.textSecondary }]}>{VERIFIED_LINE}</Text> : null}
+          {facultyBadgeFor(profile.displayName) ? <Text style={[type.footnote, { color: colors.textSecondary }]}>{verifiedLine()}</Text> : null}
           {/* Роль и рядом публичный ID (гостю ID не показываем) */}
           <View style={styles.roleRow}>
             <RoleLabel role={profile.role} displayName={profile.displayName} />
@@ -111,7 +116,7 @@ export function ProfileView({ profile, isMine, onPlus, photoBusy = false }: Prof
             {avatar}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Фото профиля и история"
+              accessibilityLabel={t('profile.photoAndStory')}
               ref={plusAnchor.ref}
               hitSlop={10}
               onPress={() => plusAnchor.measure(onPlus)}

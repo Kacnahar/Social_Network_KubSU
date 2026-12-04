@@ -1,8 +1,15 @@
 import type { Role } from '@app/shared';
-import { ROLE_LABEL } from '@app/shared';
+import { t } from '../i18n';
 import { StyleSheet, Text, View } from 'react-native';
 import { RoleIcon } from '../features/auth/RoleIcon';
 import { type, useColors } from './theme';
+
+// Название роли на языке интерфейса (подписи роли — в common.roles)
+export function roleName(role: Role): string {
+  if (role === 'teacher') return t('common.roles.teacher');
+  if (role === 'guest') return t('common.roles.guest');
+  return t('common.roles.student');
+}
 
 // Раскрытая книга: две страницы с корешком. Рисуется в «большой» сетке 30×30 и уменьшается до ~12 px, поэтому линии тонкие
 function OpenBook({ color }: { color: string }) {
@@ -25,7 +32,7 @@ export function RoleBadge({ role }: { role: Role }) {
           {role === 'teacher' ? <OpenBook color={colors.textPrimary} /> : <RoleIcon role="student" color={colors.textPrimary} />}
         </View>
       </View>
-      <Text style={[type.footnote, styles.text, { color: colors.textPrimary }]}>{ROLE_LABEL[role]}</Text>
+      <Text style={[type.footnote, styles.text, { color: colors.textPrimary }]}>{roleName(role)}</Text>
     </View>
   );
 }

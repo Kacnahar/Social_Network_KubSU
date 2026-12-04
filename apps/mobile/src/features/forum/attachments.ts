@@ -1,3 +1,5 @@
+import { currentLocale, t } from '../../i18n';
+
 // Вложения сообщений форума: фото и файлы. Сервера для них пока нет — всё живёт в памяти приложения.
 
 export const ATTACHMENTS_MAX = 10;
@@ -49,11 +51,12 @@ export const FILE_KIND_LABEL: Record<FileKind, string> = { pdf: 'PDF', doc: 'DOC
 // «482 КБ», «1,4 МБ»
 export function formatSize(bytes: number): string {
   if (!bytes || bytes < 0) return '';
-  if (bytes < 1024) return `${bytes} Б`;
+  if (bytes < 1024) return `${bytes} ${t('catalog.forum.units.b')}`;
   const kb = bytes / 1024;
-  if (kb < 1024) return `${Math.round(kb)} КБ`;
+  if (kb < 1024) return `${Math.round(kb)} ${t('catalog.forum.units.kb')}`;
   const mb = kb / 1024;
-  return `${mb < 10 ? mb.toFixed(1).replace('.', ',') : Math.round(mb)} МБ`;
+  const value = mb < 10 ? new Intl.NumberFormat(currentLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(mb) : String(Math.round(mb));
+  return `${value} ${t('catalog.forum.units.mb')}`;
 }
 
 // Сколько ещё можно прикрепить
@@ -63,7 +66,7 @@ let counter = 0;
 export const attachmentId = () => `att-${Date.now()}-${(counter += 1)}`;
 
 export function imageAttachment(asset: { uri: string; fileName?: string | null; fileSize?: number | null }): Attachment {
-  return { id: attachmentId(), kind: 'image', uri: asset.uri, name: asset.fileName ?? 'Фото', size: asset.fileSize ?? 0 };
+  return { id: attachmentId(), kind: 'image', uri: asset.uri, name: asset.fileName ?? t('catalog.forum.photo'), size: asset.fileSize ?? 0 };
 }
 
 export function fileAttachment(asset: { uri: string; name: string; size?: number | null }): Attachment {
@@ -74,10 +77,10 @@ export function fileAttachment(asset: { uri: string; name: string; size?: number
 export function attachmentsPreview(list: readonly Attachment[]): string {
   const images = list.filter((item) => item.kind === 'image').length;
   const files = list.filter((item) => item.kind === 'file');
-  if (images > 0 && files.length === 0) return images === 1 ? 'Фото' : `Фото: ${images}`;
-  if (images === 0 && files.length === 1) return `Файл: ${files[0]?.name ?? ''}`;
-  if (images === 0) return `Файлы: ${files.length}`;
-  return `Вложения: ${list.length}`;
+  if (images > 0 && files.length === 0) return images === 1 ? t('catalog.forum.photo') : t('catalog.forum.photos', { count: images });
+  if (images === 0 && files.length === 1) return t('catalog.forum.fileNamed', { name: files[0]?.name ?? '' });
+  if (images === 0) return t('catalog.forum.files', { count: files.length });
+  return t('catalog.forum.attachments', { count: list.length });
 }
 
 // TODO backend: здесь будет настоящая загрузка файла на сервер (запрос ещё не сделан — серверную часть добавит напарник).

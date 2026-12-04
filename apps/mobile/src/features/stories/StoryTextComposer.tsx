@@ -2,6 +2,7 @@ import { STORY_TEXT_FONTS } from '@app/shared';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type KeyboardEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { t } from '../../i18n';
 import { noOutline } from '../../ui/components';
 import { type } from '../../ui/theme';
 import { CHROME_ICON, ChromeButton, chromeText } from './StoryChrome';
@@ -14,8 +15,16 @@ type Draft = Pick<TextItem, 'text' | 'color' | 'font' | 'align' | 'bg' | 'size'>
 
 const ALIGNS = ['left', 'center', 'right'] as const;
 const BGS = ['none', 'fill', 'soft'] as const;
-const ALIGN_LABEL = { left: 'По левому краю', center: 'По центру', right: 'По правому краю' } as const;
-const BG_LABEL = { none: 'Без фона', fill: 'Сплошной фон', soft: 'Полупрозрачный фон' } as const;
+const ALIGN_LABEL = {
+  get left() { return t('stories.textComposer.alignLeft'); },
+  get center() { return t('stories.textComposer.alignCenter'); },
+  get right() { return t('stories.textComposer.alignRight'); },
+};
+const BG_LABEL = {
+  get none() { return t('stories.textComposer.bgNone'); },
+  get fill() { return t('stories.textComposer.bgFill'); },
+  get soft() { return t('stories.textComposer.bgSoft'); },
+};
 
 // Ввод текста на весь экран: затемнение, текст по центру, шрифты сверху, размер слева, цвета внизу. После «Готово» текст станет объектом с жестами
 // Оверлей лежит поверх холста и сам холст не трогает: клавиатура здесь не сдвигает и не сжимает экран, а только поднимает нижнюю панель цветов.
@@ -53,7 +62,7 @@ export function StoryTextComposer({ initial, onDone, onCancel }: { initial?: Dra
   return (
     <View style={styles.root} onLayout={(event) => setArea({ height: event.nativeEvent.layout.height })}>
       <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
-        <ChromeButton label="Отмена" onPress={onCancel}>
+        <ChromeButton label={t('common.cancel')} onPress={onCancel}>
           <Text style={[type.title, chromeText]}>✕</Text>
         </ChromeButton>
         <View style={styles.topTools}>
@@ -64,15 +73,15 @@ export function StoryTextComposer({ initial, onDone, onCancel }: { initial?: Dra
             <Text style={[type.headline, chromeText, { fontWeight: '900' }]}>A</Text>
           </ChromeButton>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Готово" disabled={text.trim() === ''} onPress={finish} style={[styles.done, { opacity: text.trim() === '' ? 0.4 : 1 }]}>
-          <Text style={[type.headline, { color: '#111111' }]}>Готово</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.done')} disabled={text.trim() === ''} onPress={finish} style={[styles.done, { opacity: text.trim() === '' ? 0.4 : 1 }]}>
+          <Text style={[type.headline, { color: '#111111' }]}>{t('common.done')}</Text>
         </Pressable>
       </View>
 
       <View style={styles.fontsRow}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.fonts}>
           {STORY_TEXT_FONTS.map((id) => (
-            <Pressable key={id} accessibilityRole="radio" accessibilityState={{ selected: font === id }} accessibilityLabel={`Шрифт ${id}`} onPress={() => setFont(id)} style={[styles.fontChip, font === id && styles.fontChipOn]}>
+            <Pressable key={id} accessibilityRole="radio" accessibilityState={{ selected: font === id }} accessibilityLabel={t('stories.textComposer.font', { id })} onPress={() => setFont(id)} style={[styles.fontChip, font === id && styles.fontChipOn]}>
               <Text style={[FONT_STYLE[id], { color: font === id ? '#111111' : CHROME_ICON, fontSize: 18 }]}>Aa</Text>
             </Pressable>
           ))}
@@ -81,15 +90,15 @@ export function StoryTextComposer({ initial, onDone, onCancel }: { initial?: Dra
 
       <Animated.View style={styles.middle} onLayout={(event) => (middle.current = { y: event.nativeEvent.layout.y, h: event.nativeEvent.layout.height })}>
         <View style={styles.sizeSlider}>
-          <VerticalSlider label="Размер текста" value={valueToSlider(size, 16, 96)} onChange={(v) => setSize(Math.round(sliderToValue(v, 16, 96)))} height={220} />
+          <VerticalSlider label={t('stories.textComposer.size')} value={valueToSlider(size, 16, 96)} onChange={(v) => setSize(Math.round(sliderToValue(v, 16, 96)))} height={220} />
         </View>
         <View style={[styles.inputBox, { backgroundColor: background }]}>
           <TextInput
-            accessibilityLabel="Текст на истории"
+            accessibilityLabel={t('stories.textComposer.textLabel')}
             autoFocus
             value={text}
             onChangeText={setText}
-            placeholder="Введите текст"
+            placeholder={t('stories.textComposer.placeholder')}
             placeholderTextColor="rgba(255,255,255,0.5)"
             selectionColor={CHROME_ICON}
             maxLength={120}

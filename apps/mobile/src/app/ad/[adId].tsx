@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AdDetailScreen } from '../../features/ads/detail/AdDetailScreen';
 import { useAd } from '../../features/ads/store';
 import { Body, Button, Screen, Title } from '../../ui/components';
+import { t } from '../../i18n';
 
 // Страница объявления (открывается по нажатию на карточку): Вещь, Жильё, Услуга или Вакансия — см. features/ads/detail
 export default function AdScreen() {
@@ -13,9 +14,9 @@ export default function AdScreen() {
   if (!ad) {
     return (
       <Screen>
-        <Title>Такого объявления нет</Title>
-        <Body muted>Возможно, его уже сняли</Body>
-        <Button title="В каталог" onPress={back} />
+        <Title>{t('ads.notFound.title')}</Title>
+        <Body muted>{t('ads.notFound.text')}</Body>
+        <Button title={t('ads.notFound.toCatalog')} onPress={back} />
       </Screen>
     );
   }

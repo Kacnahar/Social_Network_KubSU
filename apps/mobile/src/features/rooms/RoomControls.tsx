@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { type, useColors } from '../../ui/theme';
 import { MicButton } from './MicButton';
 
@@ -20,11 +21,11 @@ export function RoomControls({ micEnabled, micBusy, micBlocked, micNote, onToggl
   return (
     <View style={styles.wrap}>
       <View style={styles.row}>
-        <Side label={handRaised ? 'Опустить руку' : 'Поднять руку'} caption={handRaised ? 'Рука поднята' : 'Рука'} active={handRaised} onPress={onToggleHand}>
+        <Side label={handRaised ? t('rooms.controls.lowerHand') : t('rooms.controls.raiseHand')} caption={handRaised ? t('rooms.controls.handUp') : t('rooms.controls.hand')} active={handRaised} onPress={onToggleHand}>
           <Text style={styles.emoji}>✋</Text>
         </Side>
         <MicButton enabled={micEnabled} busy={micBusy} onPress={onToggleMic} disabled={micBlocked} note={micNote} />
-        <Side label="Выйти из комнаты" caption="Выйти" danger onPress={onLeave}>
+        <Side label={t('rooms.controls.leaveLabel')} caption={t('rooms.controls.leave')} danger onPress={onLeave}>
           {/* Дверь со стрелкой наружу */}
           <View style={[styles.door, { borderColor: colors.danger }]} />
           <View style={[styles.arrowStem, { backgroundColor: colors.danger }]} />
@@ -33,7 +34,7 @@ export function RoomControls({ micEnabled, micBusy, micBlocked, micNote, onToggl
       </View>
       {handRaised ? (
         <Text accessibilityLiveRegion="polite" style={[type.footnote, styles.note, { color: colors.muted }]}>
-          Пока поднятую руку видите только вы
+          {t('rooms.controls.handNote')}
         </Text>
       ) : null}
     </View>

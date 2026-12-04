@@ -1,8 +1,9 @@
 import { useRef } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { radius, type, useColors, useReduceMotion, useScheme } from '../../ui/theme';
 import { SectionIcon } from './ForumIcons';
-import { FORUM_CATEGORIES, topicsLabel, type ForumCategory } from './forum';
+import { FORUM_CATEGORIES, type ForumCategory } from './forum';
 
 const native = Platform.OS !== 'web';
 
@@ -21,7 +22,7 @@ export function CategoryTile({ category, count, fresh, onPress }: { category: Fo
     <Animated.View style={[styles.cell, { transform: [{ scale: press }] }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}. ${topicsLabel(count)}${fresh ? '. Есть новые темы' : ''}`}
+        accessibilityLabel={[label, t('catalog.forum.topics', { count }), fresh ? t('catalog.forum.hasNew') : ''].filter(Boolean).join('. ')}
         onPress={onPress}
         onPressIn={() => animate(true)}
         onPressOut={() => animate(false)}
@@ -34,7 +35,7 @@ export function CategoryTile({ category, count, fresh, onPress }: { category: Fo
           <Text numberOfLines={2} style={[type.subhead, styles.name, { color: colors.textPrimary }]}>
             {label}
           </Text>
-          <Text style={[type.caption, { color: colors.textSecondary }]}>{topicsLabel(count)}</Text>
+          <Text style={[type.caption, { color: colors.textSecondary }]}>{t('catalog.forum.topics', { count })}</Text>
         </View>
         {fresh ? <View accessibilityElementsHidden style={[styles.dot, { backgroundColor: colors.primary }]} /> : null}
       </Pressable>

@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackButton } from '../../ui/BackButton';
+import { t } from '../../i18n';
 import { type, useColors } from '../../ui/theme';
 
 // Заглушка входа в комнату: настоящее подключение (LiveKit) к этому экрану ещё не подключено
@@ -16,7 +17,7 @@ export default function JoiningScreen() {
         </View>
         <View style={styles.center}>
           <ActivityIndicator color={colors.text} size="large" />
-          <Text style={[type.body, { color: colors.muted }]}>Подключаем к комнате…</Text>
+          <Text style={[type.body, { color: colors.muted }]}>{t('rooms.joining.text')}</Text>
         </View>
       </SafeAreaView>
     </View>

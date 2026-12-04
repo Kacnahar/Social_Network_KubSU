@@ -13,6 +13,7 @@ import { CHATS, ME, PEOPLE, type Chat } from '../../mocks/messages';
 import { PinIcon } from '../forum/ForumIcons';
 import { MuteIcon, NewMessageIcon } from './MessageIcons';
 import { listTime, previewOf } from './thread';
+import { t } from '../../i18n';
 
 const native = Platform.OS !== 'web';
 const ACTIONS = 150; // ширина «Без звука» и «Удалить» за свайпом
@@ -39,16 +40,16 @@ export function ChatListScreen() {
         <View style={styles.bar}>
           <BackButton inline onPress={back} />
           <Text accessibilityRole="header" style={[type.headline, styles.title, { color: colors.textPrimary }]}>
-            Сообщения
+            {t('messages.list.title')}
           </Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Новое сообщение" onPress={() => showToast('Новые сообщения скоро появятся')} style={({ pressed }) => [styles.new, { opacity: pressed ? 0.4 : 1 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('messages.list.new')} onPress={() => showToast(t('messages.list.newSoon'))} style={({ pressed }) => [styles.new, { opacity: pressed ? 0.4 : 1 }]}>
             <NewMessageIcon color={colors.textPrimary} />
           </Pressable>
         </View>
 
         <View style={[styles.search, { backgroundColor: colors.fill }]}>
           <SearchIcon color={colors.textSecondary} />
-          <TextInput accessibilityLabel="Поиск по чатам" value={query} onChangeText={setQuery} placeholder="Поиск" placeholderTextColor={colors.muted} style={[type.body, styles.searchInput, noOutline, { color: colors.text }]} />
+          <TextInput accessibilityLabel={t('messages.list.searchLabel')} value={query} onChangeText={setQuery} placeholder={t('common.search')} placeholderTextColor={colors.muted} style={[type.body, styles.searchInput, noOutline, { color: colors.text }]} />
         </View>
 
         <FlatList
@@ -57,7 +58,7 @@ export function ChatListScreen() {
           keyExtractor={(chat) => chat.id}
           renderItem={({ item }) => <ChatRow chat={item} now={now} onOpen={() => router.push({ pathname: '/messages/[chatId]', params: { chatId: item.id } })} />}
           ItemSeparatorComponent={() => <View style={[styles.separator, { backgroundColor: colors.border }]} />}
-          ListEmptyComponent={<Text style={[type.subhead, styles.empty, { color: colors.textSecondary }]}>Ничего не найдено</Text>}
+          ListEmptyComponent={<Text style={[type.subhead, styles.empty, { color: colors.textSecondary }]}>{t('common.nothingFound')}</Text>}
         />
       </SafeAreaView>
     </View>
@@ -89,21 +90,21 @@ function ChatRow({ chat, now, onOpen }: { chat: Chat; now: Date; onOpen: () => v
   };
 
   const mineLast = last?.from === ME;
-  const author = last && chat.kind === 'group' && !mineLast ? `${PEOPLE[last.from]?.name.split(' ')[0] ?? ''}: ` : mineLast ? 'Вы: ' : '';
+  const author = last && chat.kind === 'group' && !mineLast ? `${PEOPLE[last.from]?.name.split(' ')[0] ?? ''}: ` : mineLast ? t('messages.list.you') : '';
 
   return (
     <View>
       <View style={styles.actions}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Без звука" onPress={() => { close(); showToast('Скоро появится'); }} style={[styles.action, { backgroundColor: colors.surfaceSecondary }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('messages.list.muted')} onPress={() => { close(); showToast(t('messages.list.soon')); }} style={[styles.action, { backgroundColor: colors.surfaceSecondary }]}>
           <MuteIcon color={colors.textPrimary} />
-          <Text style={[type.caption, { color: colors.textPrimary }]}>Без звука</Text>
+          <Text style={[type.caption, { color: colors.textPrimary }]}>{t('messages.list.muted')}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Удалить" onPress={() => { close(); showToast('Удаление скоро появится'); }} style={[styles.action, { backgroundColor: colors.danger }]}>
-          <Text style={[type.subhead, { color: '#FFFFFF', fontWeight: '700' }]}>Удалить</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.delete')} onPress={() => { close(); showToast(t('messages.list.deleteSoon')); }} style={[styles.action, { backgroundColor: colors.danger }]}>
+          <Text style={[type.subhead, { color: '#FFFFFF', fontWeight: '700' }]}>{t('common.delete')}</Text>
         </Pressable>
       </View>
       <Animated.View {...pan.panHandlers} style={{ backgroundColor: colors.background, transform: [{ translateX: x }] }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Чат: ${chat.title}`} onPress={() => (open.current ? close() : onOpen())} style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.surfaceSecondary : colors.background }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('messages.list.chat', { title: chat.title })} onPress={() => (open.current ? close() : onOpen())} style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.surfaceSecondary : colors.background }]}>
           <View>
             <View style={styles.ring}>
               <RingAvatar personId={chat.personId} name={chat.title} size={person?.story ? 44 : 48} />
@@ -122,7 +123,7 @@ function ChatRow({ chat, now, onOpen }: { chat: Chat; now: Date; onOpen: () => v
             </View>
             <View style={styles.line}>
               <Text numberOfLines={1} style={[type.subhead, styles.preview, { color: colors.textSecondary }]}>
-                {chat.typing ? (chat.typingBy ? `${chat.typingBy} печатает…` : 'печатает…') : `${author}${last ? previewOf(last) : ''}`}
+                {chat.typing ? (chat.typingBy ? t('messages.list.typingBy', { name: chat.typingBy }) : t('messages.list.typing')) : `${author}${last ? previewOf(last) : ''}`}
               </Text>
               {chat.muted ? <MuteIcon color={colors.textSecondary} size={16} /> : null}
               {chat.pinned ? <PinIcon color={colors.textSecondary} /> : null}

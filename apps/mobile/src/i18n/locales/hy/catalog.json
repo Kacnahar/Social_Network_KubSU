@@ -1,0 +1,222 @@
+{
+  "title": "Կատալոգ",
+  "searchAll": "Որոնում բոլոր բաժիններում",
+  "nothingFound": "Ոչինչ չի գտնվել։ Փորձեք այլ բառեր",
+  "sections": {
+    "ads": "Հայտարարություններ",
+    "adsCaption": "Գնել, վաճառել, բնակարան, աշխատանք",
+    "forum": "Ֆորում",
+    "forumCaption": "Հարցեր և քննարկումներ",
+    "forumCaptionFull": "Ուսանողների հարցեր և քննարկումներ",
+    "events": "Միջոցառումներ",
+    "eventsCaption": "Համալսարանի միջոցառումներ"
+  },
+  "tiles": {
+    "schedule": "Դասացուցակ",
+    "scheduleCaption": "Դասերի դասացուցակ",
+    "ads": "Հայտարարություններ",
+    "adsCaption": "Գնել, վաճառել, բնակարանի վարձույթ",
+    "books": "Գրքեր",
+    "booksCaption": "Դասագրքեր՝ վաճառել, նվիրել, փոխանակել",
+    "services": "Ծառայություններ",
+    "servicesCaption": "Կրկնուսուցում, օգնություն ուսման հարցում",
+    "jobs": "Աշխատանք",
+    "jobsCaption": "Լրացուցիչ աշխատանք և պրակտիկա"
+  },
+  "greeting": {
+    "morning": "Բարի լույս",
+    "day": "Բարի օր",
+    "evening": "Բարի երեկո",
+    "night": "Բարի գիշեր",
+    "withName": "{{greeting}}, {{name}}"
+  },
+  "home": {
+    "sell": "Վաճառել",
+    "ask": "Հարցնել",
+    "findHome": "Գտնել բնակարան",
+    "guestPublish": "Գրանցվեք՝ հրապարակելու համար",
+    "adsToday": "+{{count}} այսօր",
+    "topicsToday": "+{{count}} թեմա",
+    "eventsWeek": "{{count}} այս շաբաթ",
+    "soon": "Առաջիկա միջոցառումներ",
+    "eventLater": "Միջոցառման էջը կբացվի ավելի ուշ"
+  },
+  "schedule": {
+    "title": "Դասացուցակ",
+    "banner": "Օրինակ։ Իրական դասացուցակը շուտով կհայտնվի",
+    "yourGroup": "Ձեր խումբը",
+    "noLessons": "Դասեր չկան"
+  },
+  "months": {
+    "jan": "հնվ",
+    "feb": "փտր",
+    "mar": "մրտ",
+    "apr": "ապր",
+    "may": "մյս",
+    "jun": "հնս",
+    "jul": "հլս",
+    "aug": "օգս",
+    "sep": "սեպ",
+    "oct": "հոկ",
+    "nov": "նոյ",
+    "dec": "դեկ"
+  },
+  "events": {
+    "title": "Միջոցառումներ",
+    "search": "Որոնում միջոցառումներում",
+    "filter": "Ֆիլտր",
+    "filterValue": "Ֆիլտր՝ {{value}}",
+    "empty": "Միջոցառումներ դեռ չկան",
+    "all": "Բոլորը",
+    "view": "Դիտել",
+    "categories": {
+      "study": "Ուսում",
+      "sport": "Սպորտ",
+      "culture": "Մշակույթ",
+      "cinema": "Կինո",
+      "career": "Կարիերա",
+      "party": "Երեկույթներ"
+    },
+    "groups": {
+      "today": "Այսօր",
+      "tomorrow": "Վաղը",
+      "week": "Այս շաբաթ",
+      "later": "Ավելի ուշ"
+    },
+    "filters": {
+      "today": "Այսօր",
+      "week": "Շաբաթ",
+      "all": "Բոլորը"
+    },
+    "cardLabel": "{{title}}։ {{line}}։ Դիտել",
+    "organizer": "Կազմակերպիչ՝ {{name}}",
+    "more": "Ավելին",
+    "going": "Գնում են՝ {{count}}",
+    "iWillGo": "Կգնամ",
+    "youGo": "Դուք գնում եք",
+    "signIn": "Մուտք գործեք՝ նշվելու համար",
+    "onMap": "Քարտեզում",
+    "remind": "Հիշեցնել",
+    "remindSoon": "Հիշեցումները շուտով կհայտնվեն",
+    "shareMessage": "{{title}} — {{day}}, {{time}}, {{place}}"
+  },
+  "forum": {
+    "title": "Ֆորում",
+    "search": "Որոնում ֆորումում",
+    "searchSection": "Որոնում բաժնում",
+    "createTopic": "Ստեղծել թեմա",
+    "popularToday": "Այսօրվա հանրաճանաչները",
+    "noTopics": "Թեմաներ դեռ չկան",
+    "filter": "Ֆիլտր",
+    "filterValue": "Ֆիլտր՝ {{value}}",
+    "categories": {
+      "study": "Ուսում",
+      "dorm": "Հանրակացարան",
+      "faculty": "Ֆակուլտետներ",
+      "questions": "Հարցեր",
+      "jobs": "Աշխատանք և պրակտիկա",
+      "offtopic": "Ազատ թեմաներ"
+    },
+    "sorts": {
+      "new": "Նորերը",
+      "popular": "Հանրաճանաչները",
+      "unanswered": "Անպատասխան",
+      "solved": "Լուծվածները"
+    },
+    "topics_one": "{{count}} թեմա",
+    "topics_other": "{{count}} թեմա",
+    "replies_one": "{{count}} պատասխան",
+    "replies_other": "{{count}} պատասխան",
+    "participants_one": "{{count}} մասնակից",
+    "participants_other": "{{count}} մասնակից",
+    "participantsLine": "{{people}} · {{online}} առցանց",
+    "hasNew": "Կան նոր թեմաներ",
+    "repliesCount": "Պատասխաններ՝ {{count}}",
+    "solved": "Լուծված է",
+    "pinned": "Ամրացված է",
+    "placeholder": "Կցորդ",
+    "blockedMessage": "Հաղորդագրություն արգելափակված օգտատիրոջից",
+    "photo": "Լուսանկար",
+    "photos": "Լուսանկարներ՝ {{count}}",
+    "fileNamed": "Ֆայլ՝ {{name}}",
+    "files": "Ֆայլեր՝ {{count}}",
+    "attachments": "Կցորդներ՝ {{count}}",
+    "videoFile": "Տեսանյութ.mp4",
+    "units": {
+      "b": "Բ",
+      "kb": "ԿԲ",
+      "mb": "ՄԲ"
+    },
+    "typing": "{{name}} գրում է",
+    "guest": {
+      "title": "Միացեք սոցցանցին",
+      "message": "Գրանցվեք՝ թեմաներ ստեղծելու, պատասխանելու և հավանելու համար",
+      "register": "Գրանցվել",
+      "later": "Ավելի ուշ"
+    },
+    "topicPhoto": "Լուսանկար {{n}}՝ {{total}}-ից",
+    "file": {
+      "label": "Ֆայլ՝ {{name}}",
+      "labelSize": "Ֆայլ՝ {{name}}, {{size}}",
+      "remove": "Հեռացնել {{name}} ֆայլը",
+      "removePhoto": "Հեռացնել լուսանկարը",
+      "draftPhoto": "Ուղարկվող լուսանկար",
+      "openPhoto": "Լուսանկար {{n}}՝ {{total}}-ից։ Բացել ամբողջ էկրանով"
+    },
+    "bubble": {
+      "author": "Հեղինակ",
+      "mine": "Իմ հաղորդագրությունը",
+      "label": "{{who}}՝ {{text}}։ Սեղմեք և պահեք՝ ընտրացանկը բացելու համար",
+      "best": "Լավագույն պատասխան",
+      "jump": "Անցնել հաղորդագրությանը՝ {{name}}",
+      "filesLater": "Ֆայլերի բացումը կհայտնվի ավելի ուշ",
+      "reaction": "Արձագանք {{emoji}}",
+      "reactionCount": "Արձագանք {{emoji}}՝ {{count}}",
+      "reactionCountMine": "Արձագանք {{emoji}}՝ {{count}}, ձերը",
+      "reply": "Պատասխանել",
+      "unmarkBest": "Հանել «Լավագույն պատասխան» նշումը"
+    },
+    "composer": {
+      "limit": "Կարելի է կցել առավելագույնը {{max}}",
+      "photoFail": "Չհաջողվեց բացել լուսանկարը",
+      "fileFail": "Չհաջողվեց ընտրել ֆայլը",
+      "replyTo": "Պատասխան՝ {{name}}",
+      "cancelReply": "Չեղարկել պատասխանը",
+      "attach": "Կցել",
+      "write": "Գրել պատասխան",
+      "placeholder": "Պատասխանել…",
+      "photoOrVideo": "Լուսանկար կամ տեսանյութ",
+      "camera": "Տեսախցիկ",
+      "file": "Ֆայլ"
+    },
+    "new": {
+      "title": "Նոր թեմա",
+      "noPhoto": "Կարելի է առանց լուսանկարի",
+      "section": "Բաժին",
+      "titleField": "Վերնագիր",
+      "isQuestion": "Սա հարց է",
+      "hintQuestion": "Կկարողանաք նշել լավագույն պատասխանը",
+      "hintNoQuestion": "Նշեք, եթե պատասխան եք սպասում",
+      "placeholder": "Ինչի՞ մասին եք ուզում խոսել"
+    },
+    "topic": {
+      "loadFail": "Չհաջողվեց բեռնել",
+      "none": "Նման թեմա չկա",
+      "maybeDeleted": "Հնարավոր է՝ այն ջնջվել է",
+      "messageDeleted": "Հաղորդագրությունը ջնջված է",
+      "actions": "Թեմայի գործողություններ",
+      "hasBest": "Կա լավագույն պատասխան →",
+      "noMessages": "Հաղորդագրություններ դեռ չկան։",
+      "noMessagesWrite": "Հաղորդագրություններ դեռ չկան։ Գրեք առաջինը",
+      "expand": "Բացել թեման՝ {{title}}",
+      "down": "Ներքև",
+      "downNew": "Ներքև, նոր հաղորդագրություններ՝ {{count}}",
+      "signInToReply": "Մուտք գործեք՝ պատասխանելու համար",
+      "deleteTopic": "Ջնջել թեման",
+      "deleteTopicQ": "Ջնջե՞լ թեման",
+      "deleteMessageQ": "Ջնջե՞լ հաղորդագրությունը",
+      "deleteTopicInfo": "Թեմայի հետ կջնջվեն նաև նրա բոլոր հաղորդագրությունները",
+      "cannotUndo": "Այս գործողությունն անդառնալի է"
+    }
+  }
+}

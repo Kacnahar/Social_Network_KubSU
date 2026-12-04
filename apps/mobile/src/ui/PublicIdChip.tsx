@@ -2,6 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { Copy } from 'lucide-react-native';
 import { Platform, Pressable, StyleSheet, Text } from 'react-native';
+import { t } from '../i18n';
 import { useColors } from './theme';
 import { showToast } from './toastStore';
 
@@ -13,16 +14,16 @@ export function PublicIdChip({ publicId }: { publicId: string }) {
     try {
       await Clipboard.setStringAsync(publicId);
       if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
-      showToast('ID скопирован');
+      showToast(t('profile.publicId.copied'));
     } catch {
-      showToast('Не получилось скопировать ID');
+      showToast(t('profile.publicId.copyFailed'));
     }
   };
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`ID ${publicId}. Скопировать`}
+      accessibilityLabel={t('profile.publicId.label', { id: publicId })}
       // Чип низкий, поэтому область нажатия расширена по вертикали до 44 px
       hitSlop={{ top: 12, bottom: 12, left: 3, right: 8 }}
       onPress={() => void copy()}

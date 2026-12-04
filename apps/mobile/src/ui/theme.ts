@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n';
 import { resolveScheme } from './themeChoice';
 import { useThemeChoice } from './themeStore';
 import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from 'react';
@@ -121,6 +122,8 @@ export function useScheme(): Scheme {
 }
 
 export function useColors(): Colors {
+  // Подписка на язык: при его смене перерисовывается каждый компонент, который берёт цвета (то есть почти все)
+  useLanguage();
   return palette[useScheme()];
 }
 

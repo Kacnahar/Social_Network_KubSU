@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
 import { Share, StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { Emblem } from '../../ui/Emblem';
 import { radius, type, useColors } from '../../ui/theme';
 import { openLink } from './HelpBody';
 import { NavRow, Section } from './parts';
-import { APP_ABOUT, APP_BUILD, APP_MADE_FOR, APP_NAME, APP_RATE_URL, APP_RIGHTS, APP_SHARE_TEXT, APP_SLOGAN, APP_VERSION, DOCS, SOCIALS, WHATS_NEW } from './settingsContent';
+import { appAbout, APP_BUILD, appMadeFor, appName, APP_RATE_URL, appRights, appShareText, appSlogan, APP_VERSION, DOCS, SOCIALS, WHATS_NEW } from './settingsContent';
 
 // «О приложении»: логотип, название и версия по центру, карточка «О проекте», ссылки и документы
 export function AboutBody() {
@@ -13,7 +14,7 @@ export function AboutBody() {
   const open = (page: string) => router.push({ pathname: '/settings/more/[page]', params: { page } });
   const share = async () => {
     try {
-      await Share.share({ message: APP_SHARE_TEXT });
+      await Share.share({ message: appShareText() });
     } catch {
       // Закрыли меню «Поделиться» — ничего не делаем
     }
@@ -24,17 +25,17 @@ export function AboutBody() {
         {/* TODO: заменить на настоящий логотип, когда он появится */}
         <Emblem size={112} />
         <Text accessibilityRole="header" style={[type.title, styles.center, { color: colors.text }]}>
-          {APP_NAME}
+          {appName()}
         </Text>
         <Text style={[type.subhead, { color: colors.muted }]}>
-          Версия {APP_VERSION} ({APP_BUILD})
+          {t('settings.app.version', { version: APP_VERSION, build: APP_BUILD })}
         </Text>
-        <Text style={[type.subhead, styles.center, { color: colors.textSecondary }]}>{APP_SLOGAN}</Text>
+        <Text style={[type.subhead, styles.center, { color: colors.textSecondary }]}>{appSlogan()}</Text>
       </View>
 
       <View style={[styles.card, { backgroundColor: colors.fill }]}>
-        <Text style={[type.headline, { color: colors.text }]}>О проекте</Text>
-        {APP_ABOUT.map((line) => (
+        <Text style={[type.headline, { color: colors.text }]}>{t('settings.app.aboutTitle')}</Text>
+        {appAbout().map((line) => (
           <Text key={line} style={[type.subhead, { color: colors.textSecondary, lineHeight: 21 }]}>
             {line}
           </Text>
@@ -42,21 +43,21 @@ export function AboutBody() {
       </View>
 
       <Section>
-        <NavRow title="Что нового" value={WHATS_NEW[0]?.version} onPress={() => open('whats-new')} />
-        <NavRow title="Оценить приложение" onPress={() => void openLink(APP_RATE_URL)} />
-        <NavRow title="Поделиться приложением" onPress={() => void share()} />
-        <NavRow title="Наши соцсети" value={String(SOCIALS.length)} onPress={() => open('socials')} last />
+        <NavRow title={t('settings.app.whatsNew')} value={WHATS_NEW[0]?.version} onPress={() => open('whats-new')} />
+        <NavRow title={t('settings.app.rate')} onPress={() => void openLink(APP_RATE_URL)} />
+        <NavRow title={t('settings.app.share')} onPress={() => void share()} />
+        <NavRow title={t('settings.app.socials')} value={String(SOCIALS.length)} onPress={() => open('socials')} last />
       </Section>
 
-      <Section title="Документы">
+      <Section title={t('settings.app.documents')}>
         {Object.entries(DOCS).map(([id, doc], index, all) => (
           <NavRow key={id} title={doc.title} onPress={() => open(`doc-${id}`)} last={index === all.length - 1} />
         ))}
       </Section>
 
       <View style={styles.footer}>
-        <Text style={[type.footnote, { color: colors.muted }]}>{APP_RIGHTS}</Text>
-        <Text style={[type.footnote, { color: colors.muted }]}>{APP_MADE_FOR}</Text>
+        <Text style={[type.footnote, { color: colors.muted }]}>{appRights()}</Text>
+        <Text style={[type.footnote, { color: colors.muted }]}>{appMadeFor()}</Text>
       </View>
     </View>
   );
@@ -69,7 +70,7 @@ export function WhatsNewPage() {
       {WHATS_NEW.map((release) => (
         <View key={release.version} style={[styles.release, { borderColor: colors.border }]}>
           <View style={styles.releaseHead}>
-            <Text style={[type.headline, { color: colors.text }]}>Версия {release.version}</Text>
+            <Text style={[type.headline, { color: colors.text }]}>{t('settings.app.release', { version: release.version })}</Text>
             <Text style={[type.footnote, { color: colors.muted }]}>{release.date}</Text>
           </View>
           {release.items.map((item) => (

@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { EXAMPLE_GROUPS, exampleWeek, type ExampleGroup } from '../../features/catalog/scheduleExample';
+import { t } from '../../i18n';
 import { Chips } from '../../ui/Chips';
 import { Screen, Title } from '../../ui/components';
 import { BackButton } from '../../ui/BackButton';
@@ -14,7 +15,7 @@ const GROUPS = EXAMPLE_GROUPS.map((value) => ({ value, label: value }));
 export default function ScheduleScreen() {
   const router = useRouter();
   const colors = useColors();
-  const [group, setGroup] = useState<ExampleGroup>('ИТ-21');
+  const [group, setGroup] = useState<ExampleGroup>(EXAMPLE_GROUPS[0]);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/catalog'));
 
   return (
@@ -22,14 +23,14 @@ export default function ScheduleScreen() {
       <View style={styles.bar}>
         <BackButton inline onPress={back} />
       </View>
-      <Title>Расписание</Title>
+      <Title>{t('catalog.schedule.title')}</Title>
 
       <View style={[styles.banner, { backgroundColor: colors.highlightTint }]}>
-        <Text style={[type.footnote, styles.bannerText, { color: colors.live }]}>Пример. Настоящее расписание пар скоро появится</Text>
+        <Text style={[type.footnote, styles.bannerText, { color: colors.live }]}>{t('catalog.schedule.banner')}</Text>
       </View>
 
       <View style={styles.group}>
-        <Text style={[type.subhead, styles.label, { color: colors.muted }]}>Ваша группа</Text>
+        <Text style={[type.subhead, styles.label, { color: colors.muted }]}>{t('catalog.schedule.yourGroup')}</Text>
         <Chips options={GROUPS} value={group} allowNone={false} onChange={(value) => value && setGroup(value)} />
       </View>
 
@@ -37,7 +38,7 @@ export default function ScheduleScreen() {
         {exampleWeek(group).map((day) => (
           <View key={day.day} style={styles.day}>
             <Text style={[type.headline, { color: colors.text }]}>{day.day}</Text>
-            {day.lessons.length === 0 ? <Text style={[type.subhead, { color: colors.muted }]}>Занятий нет</Text> : null}
+            {day.lessons.length === 0 ? <Text style={[type.subhead, { color: colors.muted }]}>{t('catalog.schedule.noLessons')}</Text> : null}
             {day.lessons.map((lesson) => (
               <View key={`${day.day}-${lesson.time}`} style={[styles.lesson, { borderBottomColor: colors.border }]}>
                 <Text style={[type.headline, styles.time, { color: colors.text }]}>{lesson.time}</Text>

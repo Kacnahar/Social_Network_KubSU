@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useGuestInvite } from '../../features/forum/GuestInvite';
 import { TopicRow } from '../../features/forum/TopicRow';
-import { FORUM_CATEGORIES, TOPIC_SORTS, categoryLabel, markVisited, sectionTopics, useTopics, type ForumCategory, type TopicSort } from '../../features/forum/forum';
+import { FORUM_CATEGORIES, TOPIC_SORTS, categoryLabel, markVisited, sectionTopics, type ForumCategory, type TopicSort } from '../../features/forum/forum';
+import { useTopics } from '../../features/forum/store';
+import { t } from '../../i18n';
 import { useSignedIn } from '../../lib/session';
 import { Button, ListScreen } from '../../ui/components';
 import { SlidersIcon } from '../../ui/icons';
@@ -48,15 +50,15 @@ export default function ForumSectionScreen() {
 
   return (
     <ListScreen>
-      <ScreenBar title={categoryLabel(category)} onBack={back} right={<PlusButton label="Создать тему" onPress={create} />} />
+      <ScreenBar title={categoryLabel(category)} onBack={back} right={<PlusButton label={t('catalog.forum.createTopic')} onPress={create} />} />
       <View style={styles.searchRow}>
         <View style={styles.search}>
-          <SearchField value={query} onChangeText={setQuery} placeholder="Поиск в разделе" />
+          <SearchField value={query} onChangeText={setQuery} placeholder={t('catalog.forum.searchSection')} />
         </View>
         <View ref={anchor.ref} collapsable={false}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={sort === 'new' ? 'Фильтр' : `Фильтр: ${TOPIC_SORTS.find((item) => item.value === sort)?.label}`}
+            accessibilityLabel={sort === 'new' ? t('catalog.forum.filter') : t('catalog.forum.filterValue', { value: TOPIC_SORTS.find((item) => item.value === sort)?.label })}
             onPress={() => anchor.measure(setFilterAt)}
             style={({ pressed }) => [styles.filter, { opacity: pressed ? 0.4 : 1 }]}
           >
@@ -72,8 +74,8 @@ export default function ForumSectionScreen() {
           renderItem={({ item }) => <TopicRow topic={item} now={now} onPress={() => router.push({ pathname: '/catalog/forum-topic', params: { topicId: item.topicId } })} />}
           ListEmptyComponent={
             <View style={styles.emptyBox}>
-              <Text style={[type.body, { color: colors.muted }]}>{query.trim() || sort !== 'new' ? 'Ничего не найдено' : 'Тем пока нет'}</Text>
-              {query.trim() === '' && sort === 'new' ? <Button title="Создать тему" size="compact" square onPress={create} /> : null}
+              <Text style={[type.body, { color: colors.muted }]}>{query.trim() || sort !== 'new' ? t('common.nothingFound') : t('catalog.forum.noTopics')}</Text>
+              {query.trim() === '' && sort === 'new' ? <Button title={t('catalog.forum.createTopic')} size="compact" square onPress={create} /> : null}
             </View>
           }
           contentContainerStyle={styles.content}

@@ -4,6 +4,7 @@ import { BackButton } from '../../ui/BackButton';
 import { BottomSheet, SheetRow } from '../../ui/BottomSheet';
 import { type, useColors, useReduceMotion } from '../../ui/theme';
 import { ITEM_CATEGORIES, type ItemCategory } from './sell';
+import { t } from '../../i18n';
 
 const native = Platform.OS !== 'web';
 
@@ -11,7 +12,7 @@ type Group = { value: string; label: string; subs: readonly { value: string; lab
 
 // Нижнее окно выбора категории: список категорий, нажатие открывает подкатегории внутри того же окна
 // (выезжают справа, «<» возвращает назад). Выбор подкатегории закрывает окно.
-export function CategorySheet({ visible, category, subcategory, onPick, onClose, categories = ITEM_CATEGORIES, title = 'Категория' }: { visible: boolean; category: ItemCategory | null; subcategory: string | null; onPick: (category: ItemCategory, subcategory: string | null) => void; onClose: () => void; categories?: readonly Group[]; title?: string }) {
+export function CategorySheet({ visible, category, subcategory, onPick, onClose, categories = ITEM_CATEGORIES, title = t('ads.filterSheet.category') }: { visible: boolean; category: ItemCategory | null; subcategory: string | null; onPick: (category: ItemCategory, subcategory: string | null) => void; onClose: () => void; categories?: readonly Group[]; title?: string }) {
   const colors = useColors();
   const reduceMotion = useReduceMotion();
   const [width, setWidth] = useState(0);

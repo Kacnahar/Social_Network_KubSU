@@ -1,6 +1,7 @@
 import type { ActiveVote } from '@app/shared';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { ApiError } from '../../lib/api';
 import { Button, Card, ErrorText } from '../../ui/components';
 import { type, useColors } from '../../ui/theme';
@@ -37,7 +38,7 @@ export function VoteBanner({ vote, targetName, token, onChanged, onUnauthorized 
       onChanged();
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === 'unauthorized') onUnauthorized();
-      else setError(caught instanceof Error ? caught.message : 'Не получилось проголосовать');
+      else setError(caught instanceof Error ? caught.message : t('rooms.vote.failed'));
     } finally {
       setBusy(false);
     }
@@ -52,16 +53,16 @@ export function VoteBanner({ vote, targetName, token, onChanged, onUnauthorized 
       </Text>
       <View style={styles.counts}>
         <Text style={[type.subhead, { color: colors.muted }]}>
-          За: {vote.votesFor} из {vote.votesNeeded}
+          {t('rooms.vote.votesFor', { votes: vote.votesFor, needed: vote.votesNeeded })}
         </Text>
-        <Text accessibilityLabel={`Осталось ${seconds} секунд`} style={[type.subhead, { color: colors.muted }]}>
-          {seconds} с
+        <Text accessibilityLabel={t('rooms.vote.secondsLabel', { count: seconds })} style={[type.subhead, { color: colors.muted }]}>
+          {t('rooms.vote.secondsShort', { seconds })}
         </Text>
       </View>
       {vote.isAboutMe ? null : vote.iVoted ? (
-        <Text style={[type.subhead, { color: colors.muted }]}>Вы проголосовали за</Text>
+        <Text style={[type.subhead, { color: colors.muted }]}>{t('rooms.vote.voted')}</Text>
       ) : (
-        <Button title="Поддержать" onPress={() => void support()} loading={busy} />
+        <Button title={t('rooms.vote.support')} onPress={() => void support()} loading={busy} />
       )}
       <ErrorText>{error}</ErrorText>
     </Card>

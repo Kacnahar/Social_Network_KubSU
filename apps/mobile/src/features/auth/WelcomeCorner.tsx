@@ -2,20 +2,16 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { usePref } from '../settings/prefs';
+import { setLanguage, t, useLanguage } from '../../i18n';
+import { LANGUAGES, languageInfo } from '../../i18n/languages';
+import { showToast } from '../../ui/toastStore';
 import { GlobeIcon } from '../../ui/icons';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
 import { setThemeChoice } from '../../ui/themeStore';
 import { type, useColors, useReduceMotion, useScheme } from '../../ui/theme';
 
 // Две маленькие кнопки без фона в правом верхнем углу стартового экрана: язык («RU») и тема (солнце / луна).
-// Язык пока только вид: выбор меняет надпись на кнопке, тексты не переводятся (перевод будет позже вместе с сервером).
-const LANGUAGES = [
-  { id: 'ru', code: 'RU', label: 'Русский' },
-  { id: 'en', code: 'EN', label: 'English' },
-  { id: 'kk', code: 'KK', label: 'Қазақша' },
-  { id: 'zh', code: 'ZH', label: '中文' },
-] as const;
+// Язык — тот же список, что в «Настройки → Язык»; языки без готового перевода показаны с подписью «Скоро».
 
 const line = (color: string) => ({ stroke: color, strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' });
 
@@ -41,7 +37,7 @@ export function WelcomeCorner() {
   const reduceMotion = useReduceMotion();
   const dark = scheme === 'dark';
   const progress = useSharedValue(dark ? 1 : 0);
-  const [lang, setLang] = usePref<(typeof LANGUAGES)[number]['id']>('app.language', 'ru');
+  const lang = useLanguage();
   const anchor = useAnchor();
   const [menuAt, setMenuAt] = useState<Rect | null>(null);
 
@@ -52,17 +48,17 @@ export function WelcomeCorner() {
   // Поворот и исчезание: солнце уходит поворотом, луна приходит
   const sun = useAnimatedStyle(() => ({ opacity: 1 - progress.value, transform: [{ rotate: `${progress.value * 90}deg` }, { scale: 1 - progress.value * 0.3 }] }));
   const moon = useAnimatedStyle(() => ({ opacity: progress.value, transform: [{ rotate: `${(1 - progress.value) * -90}deg` }, { scale: 0.7 + progress.value * 0.3 }] }));
-  const current = LANGUAGES.find((item) => item.id === lang) ?? LANGUAGES[0];
+  const current = languageInfo(lang);
 
   return (
     <View pointerEvents="box-none" style={styles.corner}>
       <View ref={anchor.ref} collapsable={false}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Язык: ${current.label}`} onPress={() => anchor.measure(setMenuAt)} style={({ pressed }) => [styles.lang, { opacity: pressed ? 0.5 : 1 }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${t('settings.language')}: ${current.name}`} onPress={() => anchor.measure(setMenuAt)} style={({ pressed }) => [styles.lang, { opacity: pressed ? 0.5 : 1 }]}>
           <GlobeIcon color={colors.textPrimary} />
-          <Text style={[type.subhead, { color: colors.textPrimary, fontWeight: '700' }]}>{current.code}</Text>
+          <Text style={[type.subhead, { color: colors.textPrimary, fontWeight: '700' }]}>{current.short}</Text>
         </Pressable>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel={dark ? 'Включить светлую тему' : 'Включить тёмную тему'} onPress={() => setThemeChoice(dark ? 'light' : 'dark')} style={({ pressed }) => [styles.theme, { opacity: pressed ? 0.5 : 1 }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={dark ? t('auth.lightTheme') : t('auth.darkTheme')} onPress={() => setThemeChoice(dark ? 'light' : 'dark')} style={({ pressed }) => [styles.theme, { opacity: pressed ? 0.5 : 1 }]}>
         <Animated.View style={[styles.layer, sun]}>
           <SunGlyph color={colors.textPrimary} />
         </Animated.View>
@@ -74,13 +70,14 @@ export function WelcomeCorner() {
       <Popover visible={menuAt !== null} anchor={menuAt} onClose={() => setMenuAt(null)}>
         {LANGUAGES.map((item, index) => (
           <PopoverItem
-            key={item.id}
+            key={item.code}
             first={index === 0}
-            title={item.label}
-            selected={lang === item.id}
+            title={item.ready ? item.name : `${item.name} · ${t('common.soon')}`}
+            selected={lang === item.code}
             onPress={() => {
-              setLang(item.id);
               setMenuAt(null);
+              if (item.ready) setLanguage(item.code);
+              else showToast(t('settings.languageSoon'));
             }}
           />
         ))}

@@ -5,6 +5,7 @@ import { Orb } from './Orb';
 import { describeRooms } from './roomStatus';
 import { formatSlotStart } from './slotTime';
 import { useSlots } from './useSlots';
+import { t } from '../../i18n';
 import { useSession, useSignedIn } from '../../lib/session';
 import { Glass } from '../../ui/components';
 import { type, useColors, useReduceMotion } from '../../ui/theme';
@@ -23,11 +24,11 @@ export function VoiceBar() {
   const { kind, next, now } = describeRooms(state);
   const joinable = kind === 'open' || kind === 'live';
 
-  let status = 'Загружаем расписание…';
-  if (kind === 'live') status = 'Идёт сейчас — можно войти';
-  else if (kind === 'open') status = 'Вход открыт';
+  let status = t('rooms.loadingSchedule');
+  if (kind === 'live') status = t('rooms.liveNowCanJoin');
+  else if (kind === 'open') status = t('rooms.entryOpen');
   else if (kind === 'later' && next && now) status = formatSlotStart(new Date(next.startsAt), now);
-  else if (kind === 'none') status = 'Комнат пока нет';
+  else if (kind === 'none') status = t('rooms.noRooms');
 
   // Отклик — в момент касания; пружина без отскока
   const press = (pressed: boolean) => {
@@ -44,7 +45,7 @@ export function VoiceBar() {
     <Animated.View style={{ transform: [{ scale }] }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Анонимный войс. ${status}`}
+        accessibilityLabel={t('rooms.bar.label', { status })}
         onPress={() => router.navigate('/voice')}
         onPressIn={() => press(true)}
         onPressOut={() => press(false)}
@@ -52,11 +53,11 @@ export function VoiceBar() {
         <Glass contentStyle={styles.row}>
           {/* Шар здесь только картинка: нажатие обрабатывает вся строка */}
           <View pointerEvents="none" style={styles.orb}>
-            <Orb size={ORB_SIZE} label="Анонимный войс" active={joinable} />
+            <Orb size={ORB_SIZE} label={t('rooms.anonymousVoice')} active={joinable} />
           </View>
           <View style={styles.text}>
             <Text numberOfLines={1} style={[type.headline, { color: colors.text }]}>
-              Анонимный войс
+              {t('rooms.anonymousVoice')}
             </Text>
             <Text
               numberOfLines={1}

@@ -72,7 +72,12 @@ export async function ensureTestSession(account: TestAccount): Promise<string> {
   if (account.profile) {
     const existing = await getProfile(token);
     const profile = existing ?? (await updateProfile(token, profileFor(account) ?? account.profile));
-    if (account.nick) setNickname(profile.profileId, account.nick);
+    // Никнейм хранится на сервере; если его кто-то уже занял, входим без него
+    if (account.nick && !profile.username) {
+      await updateProfile(token, { displayName: profile.displayName, username: account.nick })
+        .then((saved) => setNickname(saved.profileId, saved.username ?? ''))
+        .catch(() => undefined);
+    }
   }
   store[account.email] = { token, seeded: false };
   await write(store);

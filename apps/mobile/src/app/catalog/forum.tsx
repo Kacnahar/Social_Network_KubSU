@@ -5,7 +5,9 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CategoryTile } from '../../features/forum/CategoryTile';
 import { useGuestInvite } from '../../features/forum/GuestInvite';
 import { TopicRow } from '../../features/forum/TopicRow';
-import { FORUM_CATEGORIES, hasNew, markVisited, popularToday, searchTopics, topicCount, useTopics, type ForumCategory } from '../../features/forum/forum';
+import { FORUM_CATEGORIES, hasNew, markVisited, popularToday, searchTopics, topicCount, type ForumCategory } from '../../features/forum/forum';
+import { useTopics } from '../../features/forum/store';
+import { t } from '../../i18n';
 import { useSignedIn } from '../../lib/session';
 import { ListScreen } from '../../ui/components';
 import { PlusButton } from '../../ui/PlusButton';
@@ -37,12 +39,12 @@ export default function ForumScreen() {
 
   return (
     <ListScreen>
-      <ScreenBar title="Форум" onBack={back} right={<PlusButton label="Создать тему" onPress={() => (canPublish ? router.push('/catalog/forum-new') : invite.ask())} />} />
+      <ScreenBar title={t('catalog.forum.title')} onBack={back} right={<PlusButton label={t('catalog.forum.createTopic')} onPress={() => (canPublish ? router.push('/catalog/forum-new') : invite.ask())} />} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <SearchField value={query} onChangeText={setQuery} placeholder="Поиск по форуму" />
+        <SearchField value={query} onChangeText={setQuery} placeholder={t('catalog.forum.search')} />
         {searching ? (
           found.length === 0 ? (
-            <Text style={[type.body, styles.empty, { color: colors.muted }]}>Ничего не нашлось. Попробуйте другие слова</Text>
+            <Text style={[type.body, styles.empty, { color: colors.muted }]}>{t('catalog.nothingFound')}</Text>
           ) : (
             <View>
               {found.map((topic) => (
@@ -60,7 +62,7 @@ export default function ForumScreen() {
             {popular.length > 0 ? (
               <View style={styles.popular}>
                 <Text accessibilityRole="header" style={[type.headline, { color: colors.text }]}>
-                  Популярное сегодня
+                  {t('catalog.forum.popularToday')}
                 </Text>
                 <View>
                   {popular.map((topic) => (

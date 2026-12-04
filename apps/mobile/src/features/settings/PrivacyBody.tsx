@@ -1,179 +1,206 @@
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { CodeField } from '../../ui/CodeField';
+import type { LoginEvent, ProfilePrivacy } from '@app/shared';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
+import { dateFormat } from '../../i18n/format';
+import { getMyProfile } from '../../lib/api';
+import { useSession, useSignedIn } from '../../lib/session';
+import { useFail } from '../../lib/useFail';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
-import { Button } from '../../ui/components';
+import { Button, ErrorText } from '../../ui/components';
 import { showToast } from '../../ui/toastStore';
-import { radius, type, useColors } from '../../ui/theme';
-import { NavRow, PickRow, Section, ToggleRow } from './parts';
-import { usePref } from './prefs';
-import { AUDIENCE_CHOICES, DEV_CODE, PRIVACY_ROWS, TEST_LOGINS, TEST_SESSIONS, TWO_FACTOR_INTRO, TWO_FACTOR_KEY, type AudienceChoice } from './settingsContent';
+import { type, useColors } from '../../ui/theme';
+import { NavRow, Note, PickRow, Section, ToggleRow } from './parts';
+import { getBlocked } from '../blocks/api';
+import { endOtherSessions, getLoginHistory, savePrivacy } from './privacyApi';
+import { AUDIENCE_CHOICES, privacySoon } from './settingsContent';
 
-const useOthersEnded = () => usePref('sessionsEnded', false);
+// Строка того, что ещё не сделано: серая, с подписью «Скоро», не нажимается
+function SoonRow({ title, last = false }: { title: string; last?: boolean }) {
+  const colors = useColors();
+  return (
+    <View accessible accessibilityLabel={t('settings.privacy.soonLabel', { title })} accessibilityState={{ disabled: true }} style={[styles.soon, !last && { borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth }]}>
+      <Text style={[type.body, styles.soonTitle, { color: colors.muted }]}>{title}</Text>
+      <Text style={[type.footnote, { color: colors.muted }]}>{t('common.soon')}</Text>
+    </View>
+  );
+}
 
-// Кнопка «Завершить другие сеансы» с подтверждением (в тестовых данных — просто убирает другие устройства из списка)
+// Кнопка «Завершить все другие сеансы»: остальные устройства выйдут из аккаунта
 function EndOthers() {
-  const [ended, setEnded] = useOthersEnded();
+  const { token } = useSignedIn();
+  const fail = useFail();
   const [confirming, setConfirming] = useState(false);
-  if (ended) return null;
+  const [busy, setBusy] = useState(false);
+  const end = async () => {
+    setBusy(true);
+    try {
+      const ended = await endOtherSessions(token);
+      showToast(ended > 0 ? t('settings.privacy.ended') : t('settings.privacy.noOthers'));
+    } catch (caught) {
+      const message = await fail(caught);
+      if (message !== null) showToast(message);
+    } finally {
+      setBusy(false);
+      setConfirming(false);
+    }
+  };
   return (
     <>
       <View style={styles.endWrap}>
-        <Button variant="danger" title="Завершить другие сеансы" size="compact" square onPress={() => setConfirming(true)} />
+        <Button variant="danger" title={t('settings.privacy.endOthers')} size="compact" square onPress={() => setConfirming(true)} />
       </View>
       <ConfirmDialog
         visible={confirming}
-        title="Завершить другие сеансы?"
-        message="Вы выйдете из аккаунта на всех устройствах, кроме этого"
-        confirmTitle="Завершить"
+        title={t('settings.privacy.endOthersTitle')}
+        message={t('settings.privacy.endOthersMessage')}
+        confirmTitle={t('settings.privacy.endOthersConfirm')}
         danger
-        onConfirm={() => {
-          setConfirming(false);
-          setEnded(true);
-          showToast('Другие сеансы завершены');
-        }}
+        loading={busy}
+        onConfirm={() => void end()}
         onCancel={() => setConfirming(false)}
       />
     </>
   );
 }
 
-// «Конфиденциальность и безопасность»: две группы
+// «Конфиденциальность и безопасность». Настройки хранит сервер и сам их соблюдает
 export function PrivacyBody() {
   const router = useRouter();
-  const [closed, setClosed] = usePref('privacy.closed', false);
-  const [messages, setMessages] = usePref<AudienceChoice>('privacy.messages', 'all');
-  const [tags, setTags] = usePref<AudienceChoice>('privacy.tags', 'all');
-  const [friends, setFriends] = usePref<AudienceChoice>('privacy.friends', 'all');
-  const [activity, setActivity] = usePref<AudienceChoice>('privacy.activity', 'all');
-  const [twoFactor, setTwoFactor] = usePref('twoFactor', false);
-  const [ended] = useOthersEnded();
-  const values = { messages, tags, friends, activity };
-  const setters = { messages: setMessages, tags: setTags, friends: setFriends, activity: setActivity };
-  const open = (page: string) => router.push({ pathname: '/settings/more/[page]', params: { page } });
-  const sessions = ended ? 1 : TEST_SESSIONS.length;
+  const { token } = useSignedIn();
+  const fail = useFail();
+  const [privacy, setPrivacy] = useState<ProfilePrivacy | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [blockedTotal, setBlockedTotal] = useState<number | null>(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      setPrivacy((await getMyProfile(token)).privacy);
+      // Число заблокированных — только подсказка у строки: не вышло, так без числа
+      setBlockedTotal(await getBlocked(token).then((page) => page.total, () => null));
+    } catch (caught) {
+      setError(await fail(caught));
+    }
+  }, [token, fail]);
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  // Переключаем сразу, а если сервер не сохранил — возвращаем как было
+  const change = async (patch: Partial<ProfilePrivacy>) => {
+    if (!privacy) return;
+    const before = privacy;
+    setPrivacy({ ...privacy, ...patch });
+    try {
+      setPrivacy(await savePrivacy(token, patch));
+    } catch (caught) {
+      setPrivacy(before);
+      const message = await fail(caught);
+      if (message !== null) showToast(message);
+    }
+  };
+
+  if (!privacy) {
+    return error ? (
+      <View style={styles.center}>
+        <ErrorText>{error}</ErrorText>
+        <Button variant="secondary" size="compact" square title={t('common.retry')} onPress={() => void load()} />
+      </View>
+    ) : (
+      <ActivityIndicator accessibilityLabel={t('common.loading')} style={styles.center} />
+    );
+  }
 
   return (
     <View>
-      <Section title="Конфиденциальность">
-        <ToggleRow title="Закрытый аккаунт" note="Ваши публикации увидят только друзья" value={closed} onChange={setClosed} />
-        {PRIVACY_ROWS.map((row, index) => (
-          <PickRow key={row.key} title={row.label} value={values[row.key]} options={AUDIENCE_CHOICES} onChange={setters[row.key]} last={index === PRIVACY_ROWS.length - 1} />
-        ))}
-      </Section>
-      <Section title="Безопасность">
+      <Section title={t('settings.privacy.section')}>
         <ToggleRow
-          title="Двухфакторная аутентификация"
-          value={twoFactor}
-          onChange={(next) => {
-            if (next) open('two-factor');
-            else setTwoFactor(false);
-          }}
+          title={t('settings.privacy.private')}
+          note={t('settings.privacy.privateNote')}
+          value={privacy.isPrivate}
+          onChange={(isPrivate) => void change({ isPrivate })}
         />
-        <NavRow title="Активные сеансы" value={String(sessions)} onPress={() => open('sessions')} />
-        <NavRow title="История входов" onPress={() => open('login-history')} last />
+        <PickRow title={t('settings.privacy.mentions')} value={privacy.mentions} options={AUDIENCE_CHOICES} onChange={(mentions) => void change({ mentions })} />
+        <PickRow title={t('settings.privacy.lastSeen')} value={privacy.lastSeen} options={AUDIENCE_CHOICES} onChange={(lastSeen) => void change({ lastSeen })} />
+        <SoonRow title={privacySoon()[0]} />
+        <NavRow title={t('settings.items.blocked')} value={blockedTotal === null ? undefined : String(blockedTotal)} onPress={() => router.push({ pathname: '/settings/[item]', params: { item: 'blocked' } })} last />
+      </Section>
+      <Note>{t('settings.privacy.lastSeenNote')}</Note>
+      <Section title={t('settings.privacy.security')}>
+        <SoonRow title={privacySoon()[1]} />
+        <SoonRow title={privacySoon()[2]} />
+        <NavRow title={t('settings.privacy.loginHistory')} onPress={() => router.push({ pathname: '/settings/more/[page]', params: { page: 'login-history' } })} last />
       </Section>
       <EndOthers />
     </View>
   );
 }
 
-// Активные сеансы: устройство, город, время и пометка «Это устройство»
-export function SessionsPage() {
-  const colors = useColors();
-  const [ended] = useOthersEnded();
-  const list = ended ? TEST_SESSIONS.filter((item) => item.current) : TEST_SESSIONS;
-  return (
-    <View>
-      <Section>
-        {list.map((item, index) => (
-          <View key={item.id} style={[styles.item, index < list.length - 1 && { borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth }]}>
-            <View style={styles.itemText}>
-              <Text style={[type.body, styles.bold, { color: colors.text }]}>{item.device}</Text>
-              <Text style={[type.footnote, { color: colors.muted }]}>
-                {item.city} · {item.when}
-              </Text>
-            </View>
-            {item.current ? (
-              <View style={[styles.badge, { backgroundColor: colors.surfaceSecondary }]}>
-                <Text style={[type.caption, styles.bold, { color: colors.textPrimary }]}>Это устройство</Text>
-              </View>
-            ) : null}
-          </View>
-        ))}
-      </Section>
-      <EndOthers />
-    </View>
-  );
-}
-
+// История входов: последние 50, новые сверху
 export function LoginHistoryPage() {
   const colors = useColors();
-  return (
-    <Section>
-      {TEST_LOGINS.map((item, index) => (
-        <View key={item.id} style={[styles.item, index < TEST_LOGINS.length - 1 && { borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth }]}>
-          <View style={styles.itemText}>
-            <Text style={[type.body, { color: colors.text }]}>{item.date}</Text>
-            <Text style={[type.footnote, { color: colors.muted }]}>
-              {item.device} · {item.city}
-            </Text>
-          </View>
-        </View>
-      ))}
-    </Section>
-  );
-}
-
-// Настройка двухфакторной аутентификации. TODO: ключ и проверку кода даст сервер; пока подходит код из DEV_CODE
-export function TwoFactorPage() {
-  const router = useRouter();
-  const colors = useColors();
-  const [, setTwoFactor] = usePref('twoFactor', false);
-  const [code, setCode] = useState('');
+  const { token } = useSignedIn();
+  const { state } = useSession();
+  const fail = useFail();
+  const [logins, setLogins] = useState<LoginEvent[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  return (
-    <View style={styles.form}>
-      <Text style={[type.body, { color: colors.text, lineHeight: 24 }]}>{TWO_FACTOR_INTRO}</Text>
-      <View style={[styles.keyBox, { backgroundColor: colors.fill }]}>
-        <Text style={[type.footnote, { color: colors.muted }]}>Секретный ключ для приложения-аутентификатора</Text>
-        <Text selectable style={[type.headline, styles.key, { color: colors.text }]}>
-          {TWO_FACTOR_KEY}
-        </Text>
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      setLogins(await getLoginHistory(token));
+    } catch (caught) {
+      setError(await fail(caught));
+    }
+  }, [token, fail]);
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  if (state.status !== 'signedIn') return null;
+  if (logins === null) {
+    return error ? (
+      <View style={styles.center}>
+        <ErrorText>{error}</ErrorText>
+        <Button variant="secondary" size="compact" square title={t('common.retry')} onPress={() => void load()} />
       </View>
-      <CodeField
-        label="Код из приложения"
-        length={4}
-        value={code}
-        onChange={(next) => {
-          setCode(next);
-          setError(null);
-        }}
-        error={error}
-        hint={__DEV__ ? `В разработке код — ${DEV_CODE}` : undefined}
-      />
-      <Button
-        title="Включить"
-        disabled={code.length < 4}
-        onPress={() => {
-          if (code !== DEV_CODE) return setError('Неверный код. Попробуйте ещё раз');
-          setTwoFactor(true);
-          showToast('Двухфакторная аутентификация включена');
-          router.back();
-        }}
-      />
+    ) : (
+      <ActivityIndicator accessibilityLabel={t('common.loading')} style={styles.center} />
+    );
+  }
+
+  return (
+    <View>
+      {logins.length === 0 ? (
+        <Text style={[type.body, styles.empty, { color: colors.muted }]}>{t('settings.privacy.noLogins')}</Text>
+      ) : (
+        <Section>
+          {logins.map((item, index) => (
+            <View key={`${item.at}-${index}`} style={[styles.item, index < logins.length - 1 && { borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth }]}>
+              <Text style={[type.body, { color: colors.text }]}>{dateFormat({ day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(item.at))}</Text>
+              <Text style={[type.footnote, { color: colors.muted }]}>
+                {item.device} · {item.place}
+              </Text>
+            </View>
+          ))}
+        </Section>
+      )}
+      <Note>{t('settings.privacy.loginNote')}</Note>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   endWrap: { paddingTop: 24 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 20, paddingVertical: 10 },
-  itemText: { flex: 1, gap: 2 },
-  bold: { fontWeight: '600' },
-  badge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 8 },
-  form: { gap: 16, paddingTop: 12 },
-  keyBox: { padding: 14, gap: 4, borderRadius: radius.field, borderCurve: 'continuous' },
-  key: { letterSpacing: 1 },
+  soon: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 20, paddingVertical: 8 },
+  soonTitle: { flex: 1 },
+  item: { gap: 2, minHeight: 64, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 10 },
+  center: { alignItems: 'center', gap: 12, paddingVertical: 32 },
+  empty: { textAlign: 'center', paddingVertical: 32 },
 });

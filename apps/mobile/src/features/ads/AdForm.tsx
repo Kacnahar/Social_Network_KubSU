@@ -29,6 +29,7 @@ import { PlusIcon } from '../../ui/icons';
 import { Segmented } from '../../ui/Segmented';
 import { StepScreen } from '../../ui/StepScreen';
 import { radius, type, useColors } from '../../ui/theme';
+import { t } from '../../i18n';
 
 // Форма нового объявления в выбранной категории (Продать вещь, Сдать жильё, Предложить услугу, Разместить вакансию):
 // фото, название, описание, цена («Договорная» — кроме аренды); для аренды ещё район и срок.
@@ -67,7 +68,7 @@ export function AdForm({ category }: { category: AdCategory }) {
       if (result.canceled) return;
       setPhotos((current) => [...current, ...result.assets.map((asset) => asset.uri)].slice(0, AD_PHOTOS_MAX));
     } catch {
-      setPhotoError('Не получилось выбрать фото. Попробуйте ещё раз');
+      setPhotoError(t('ads.photos.pickFailed'));
     }
   };
 
@@ -88,20 +89,20 @@ export function AdForm({ category }: { category: AdCategory }) {
     router.dismissTo({ pathname: '/catalog/[section]', params: { section: 'ads' } });
   };
 
-  const priceLabel = rent ? (draft.rentTerm === 'daily' ? 'Цена за сутки, ₽' : 'Цена за месяц, ₽') : 'Цена, ₽';
+  const priceLabel = rent ? (draft.rentTerm === 'daily' ? t('ads.adForm.priceDay') : t('ads.adForm.priceMonth')) : t('ads.adForm.price');
 
   return (
-    <StepScreen title={NEW_AD_TITLE[category]} onBack={back} primary={{ title: 'Опубликовать', onPress: publish, disabled: !valid }}>
+    <StepScreen title={NEW_AD_TITLE[category]} onBack={back} primary={{ title: t('common.publish'), onPress: publish, disabled: !valid }}>
       <View style={styles.fields}>
         <View style={styles.group}>
           <Text style={[type.subhead, styles.label, { color: colors.muted }]}>
-            Фото · {photos.length} из {AD_PHOTOS_MAX}
+            {t('ads.adForm.photosHeader', { count: photos.length, max: AD_PHOTOS_MAX })}
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos}>
             {photos.length < AD_PHOTOS_MAX ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Добавить фото"
+                accessibilityLabel={t('ads.photos.add')}
                 onPress={() => void pickPhotos()}
                 style={({ pressed }) => [styles.photo, styles.addPhoto, { backgroundColor: colors.fill, opacity: pressed ? 0.6 : 1 }]}
               >
@@ -110,10 +111,10 @@ export function AdForm({ category }: { category: AdCategory }) {
             ) : null}
             {photos.map((uri, index) => (
               <View key={uri}>
-                <Image source={{ uri }} accessibilityLabel={`Фото ${index + 1} из ${photos.length}`} style={[styles.photo, { backgroundColor: colors.fill }]} />
+                <Image source={{ uri }} accessibilityLabel={t('ads.photos.photoOf', { index: index + 1, count: photos.length })} style={[styles.photo, { backgroundColor: colors.fill }]} />
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Убрать фото ${index + 1}`}
+                  accessibilityLabel={t('ads.photos.remove', { index: index + 1 })}
                   hitSlop={11}
                   onPress={() => setPhotos((current) => current.filter((item) => item !== uri))}
                   style={[styles.remove, { backgroundColor: colors.card, shadowColor: colors.shadow }]}
@@ -129,7 +130,7 @@ export function AdForm({ category }: { category: AdCategory }) {
         </View>
 
         <Field
-          label="Название"
+          label={t('ads.form.name')}
           value={draft.title}
           onChangeText={(title) => set({ title })}
           onBlur={() => touch('title')}
@@ -139,7 +140,7 @@ export function AdForm({ category }: { category: AdCategory }) {
           error={shown('title')}
         />
         <Field
-          label="Описание"
+          label={t('ads.form.description')}
           value={draft.description}
           onChangeText={(description) => set({ description })}
           onBlur={() => touch('description')}
@@ -150,14 +151,14 @@ export function AdForm({ category }: { category: AdCategory }) {
           numberOfLines={5}
           textAlignVertical="top"
           style={styles.description}
-          hint={`${draft.description.length} из ${AD_DESCRIPTION_MAX}`}
+          hint={t('ads.adForm.counter', { count: draft.description.length, max: AD_DESCRIPTION_MAX })}
           error={shown('description')}
         />
 
         {rent ? (
           <>
             <Field
-              label="Район"
+              label={t('ads.filterSheet.district')}
               value={draft.district}
               onChangeText={(district) => set({ district })}
               onBlur={() => touch('district')}
@@ -166,7 +167,7 @@ export function AdForm({ category }: { category: AdCategory }) {
               error={shown('district')}
             />
             <View style={styles.group}>
-              <Text style={[type.subhead, styles.label, { color: colors.muted }]}>Срок</Text>
+              <Text style={[type.subhead, styles.label, { color: colors.muted }]}>{t('ads.filterSheet.term')}</Text>
               <Segmented<RentTerm> options={RENT_TERMS} value={draft.rentTerm} onChange={(rentTerm) => set({ rentTerm })} />
             </View>
           </>
@@ -188,7 +189,7 @@ export function AdForm({ category }: { category: AdCategory }) {
             error={!rent && draft.negotiable ? undefined : shown('price')}
           />
           {/* У аренды цена обязательна, «Договорная» бывает только у остальных */}
-          {rent ? null : <Checkbox label="Договорная" checked={draft.negotiable} onChange={(negotiable) => set({ negotiable })} />}
+          {rent ? null : <Checkbox label={t('ads.price.negotiable')} checked={draft.negotiable} onChange={(negotiable) => set({ negotiable })} />}
         </View>
         )}
       </View>

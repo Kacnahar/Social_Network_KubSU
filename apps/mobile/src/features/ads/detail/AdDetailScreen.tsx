@@ -17,6 +17,7 @@ import { toggleFavorite, useIsFavorite } from '../favorites';
 import { removeAd, useAds } from '../store';
 import { AdGallery } from './AdGallery';
 import { AmenityGrid, Badges, BottomBar, ExpandableText, HomeStats, SellerCard, SpecList } from './AdDetailParts';
+import { t } from '../../../i18n';
 
 const COLUMN = 480;
 const BAR_HEIGHT = 52;
@@ -65,9 +66,9 @@ export function AdDetailScreen({ ad, onBack }: { ad: Ad; onBack: () => void }) {
     },
   });
 
-  const openSeller = () => (ad.author.profileId ? router.push({ pathname: '/profiles/[profileId]', params: { profileId: ad.author.profileId } }) : showToast('Профиль автора откроется, когда появится сервер'));
+  const openSeller = () => (ad.author.profileId ? router.push({ pathname: '/profiles/[profileId]', params: { profileId: ad.author.profileId } }) : showToast(t('ads.detailScreen.profileSoon')));
   const share = () => void Share.share({ message: `${view.title} — ${view.price}` }).catch(() => undefined);
-  const sellerTitle = view.type === 'item' ? 'Продавец' : view.type === 'rent' ? 'Арендодатель' : view.type === 'service' ? 'Исполнитель' : 'Автор вакансии';
+  const sellerTitle = view.type === 'item' ? t('ads.detailScreen.seller') : view.type === 'rent' ? t('ads.detailScreen.landlord') : view.type === 'service' ? t('ads.detailScreen.performer') : t('ads.detailScreen.vacancyAuthor');
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
@@ -95,7 +96,7 @@ export function AdDetailScreen({ ad, onBack }: { ad: Ad; onBack: () => void }) {
               </View>
               <Text style={[type.title, styles.title, { color: colors.textPrimary }]}>{view.title}</Text>
               <Text style={[type.footnote, { color: colors.muted }]}>{view.meta}</Text>
-              {owner ? <Text style={[type.footnote, { color: colors.muted }]}>Это ваше объявление</Text> : null}
+              {owner ? <Text style={[type.footnote, { color: colors.muted }]}>{t('ads.detailScreen.yourAd')}</Text> : null}
             </View>
 
             {view.type === 'rent' ? <HomeStats items={view.homeStats} /> : null}
@@ -112,19 +113,19 @@ export function AdDetailScreen({ ad, onBack }: { ad: Ad; onBack: () => void }) {
             <SpecList specs={view.specs} />
 
             {view.amenities.length > 0 ? (
-              <Section title="Удобства">
+              <Section title={t('ads.filterSheet.amenities')}>
                 <AmenityGrid items={view.amenities} />
               </Section>
             ) : null}
 
             {view.address ? (
-              <Section title="Адрес">
+              <Section title={t('ads.address.label')}>
                 <Text style={[type.body, { color: colors.textPrimary }]}>{view.address}</Text>
               </Section>
             ) : null}
 
             {ad.description.trim() !== '' ? (
-              <Section title="Описание">
+              <Section title={t('ads.form.description')}>
                 <ExpandableText text={ad.description} />
               </Section>
             ) : null}
@@ -141,7 +142,7 @@ export function AdDetailScreen({ ad, onBack }: { ad: Ad; onBack: () => void }) {
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth, opacity: barOpacity }]} />
         {hasPhotos ? <TopShade opacity={barOpacity} /> : null}
         <View pointerEvents="box-none" style={[styles.headerRow, { paddingTop: insets.top }]}>
-          <HeaderButton label="Назад" onPress={onBack} shadow={onPhoto}>
+          <HeaderButton label={t('common.back')} onPress={onBack} shadow={onPhoto}>
             <BackIcon color={iconColor} />
           </HeaderButton>
           <Animated.Text numberOfLines={1} style={[type.headline, styles.headerTitle, { color: colors.textPrimary, opacity: titleOpacity }]}>
@@ -149,11 +150,11 @@ export function AdDetailScreen({ ad, onBack }: { ad: Ad; onBack: () => void }) {
           </Animated.Text>
           {canReact ? (
             <View style={onPhoto ? styles.shadow : undefined}>
-              <LikeButton liked={favorite} onPress={() => toggleFavorite(ad.adId)} size={24} idleColor={iconColor} label={favorite ? 'Убрать из избранного' : 'В избранное'} />
+              <LikeButton liked={favorite} onPress={() => toggleFavorite(ad.adId)} size={24} idleColor={iconColor} label={favorite ? t('ads.detailScreen.unfavorite') : t('ads.detailScreen.favorite')} />
             </View>
           ) : null}
           <View ref={moreAnchor.ref} collapsable={false}>
-            <HeaderButton label="Ещё" onPress={() => moreAnchor.measure(setMoreAt)} shadow={onPhoto}>
+            <HeaderButton label={t('ads.detailScreen.more')} onPress={() => moreAnchor.measure(setMoreAt)} shadow={onPhoto}>
               <DotsIcon color={iconColor} />
             </HeaderButton>
           </View>
@@ -167,16 +168,16 @@ export function AdDetailScreen({ ad, onBack }: { ad: Ad; onBack: () => void }) {
           phone={ad.phone}
           messengers={ad.messengers}
           bottomInset={insets.bottom}
-          onAction={() => showToast('Личные сообщения скоро появятся')}
-          onEdit={() => showToast('Редактирование объявления скоро появится')}
-          onStats={() => showToast('Статистика скоро появится')}
+          onAction={() => showToast(t('ads.detailScreen.messagesSoon'))}
+          onEdit={() => showToast(t('ads.detailScreen.editSoon'))}
+          onStats={() => showToast(t('ads.detailScreen.statsSoon'))}
         />
       ) : null}
 
       <Popover visible={moreAt !== null} anchor={moreAt} onClose={() => setMoreAt(null)}>
         <PopoverItem
           first
-          title="Поделиться"
+          title={t('common.share')}
           icon={<ShareIcon color={colors.textPrimary} size={22} />}
           onPress={() => {
             setMoreAt(null);
@@ -185,11 +186,11 @@ export function AdDetailScreen({ ad, onBack }: { ad: Ad; onBack: () => void }) {
         />
         {owner ? (
           <>
-            <PopoverItem title="Редактировать" icon={<PencilIcon color={colors.textPrimary} size={22} />} onPress={() => (setMoreAt(null), showToast('Редактирование объявления скоро появится'))} />
-            <PopoverItem title="Снять с публикации" icon={<BlockIcon color={colors.textPrimary} />} onPress={() => (setMoreAt(null), showToast('Снятие с публикации скоро появится'))} />
+            <PopoverItem title={t('common.edit')} icon={<PencilIcon color={colors.textPrimary} size={22} />} onPress={() => (setMoreAt(null), showToast(t('ads.detailScreen.editSoon')))} />
+            <PopoverItem title={t('ads.detailScreen.unpublish')} icon={<BlockIcon color={colors.textPrimary} />} onPress={() => (setMoreAt(null), showToast(t('ads.detailScreen.unpublishSoon')))} />
             <PopoverItem
               danger
-              title="Удалить"
+              title={t('common.delete')}
               icon={<TrashIcon color={colors.danger} />}
               onPress={() => {
                 setMoreAt(null);
@@ -198,19 +199,19 @@ export function AdDetailScreen({ ad, onBack }: { ad: Ad; onBack: () => void }) {
             />
           </>
         ) : (
-          <PopoverItem danger title="Пожаловаться" icon={<FlagIcon color={colors.danger} />} onPress={() => (setMoreAt(null), showToast('Спасибо, жалоба отправлена'))} />
+          <PopoverItem danger title={t('common.report')} icon={<FlagIcon color={colors.danger} />} onPress={() => (setMoreAt(null), showToast(t('ads.detailScreen.reportThanks')))} />
         )}
       </Popover>
       <ConfirmDialog
         visible={confirmDelete}
-        title="Удалить объявление?"
-        message="Его не будет видно в списке. Вернуть будет нельзя"
-        confirmTitle="Удалить"
+        title={t('ads.detailScreen.deleteTitle')}
+        message={t('ads.detailScreen.deleteMessage')}
+        confirmTitle={t('common.delete')}
         danger
         onConfirm={() => {
           setConfirmDelete(false);
           removeAd(ad.adId);
-          showToast('Объявление удалено');
+          showToast(t('ads.detailScreen.deleted'));
           onBack();
         }}
         onCancel={() => setConfirmDelete(false)}

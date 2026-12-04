@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { BackIcon } from './icons';
 import { useColors } from './theme';
+import { t } from '../i18n';
 
 // Кнопка «назад» в шапке экрана: только тонкий знак «<», без фона и рамки.
 // Область нажатия 44 px, при нажатии значок слегка бледнеет.
@@ -10,7 +11,7 @@ export function BackButton({ onPress, inline = false }: { onPress: () => void; i
   const button = (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Назад"
+      accessibilityLabel={t('common.back')}
       hitSlop={{ top: 0, bottom: 0, left: 4, right: 4 }}
       onPress={onPress}
       style={({ pressed }) => [styles.button, { opacity: pressed ? 0.4 : 1 }]}

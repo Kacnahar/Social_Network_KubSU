@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { authorSchema, postPhotoSchema } from '../posts/posts';
+import { authorSchema } from '../core/author';
+import { postPhotoSchema } from '../posts/posts';
 
 export const STORY_CAPTION_MAX = 200;
 export const STORY_TTL_HOURS = 24;

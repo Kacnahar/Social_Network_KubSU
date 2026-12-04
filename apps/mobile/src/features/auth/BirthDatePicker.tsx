@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type NativeScroll
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type, useColors } from '../../ui/theme';
 import { MONTHS, daysInMonth } from './signupForm';
+import { t } from '../../i18n';
 
 // Выбор даты рождения на чистом JS (без нативных модулей): окно с тремя колёсиками «день · месяц · год».
 // Колёсико — ScrollView со «щёлканьем» по строкам (snapToInterval 44), выбранная строка стоит по центру на полоске.
@@ -12,7 +13,6 @@ export type Ymd = { day: number; month: number; year: number };
 const ROW = 44;
 const VISIBLE = 5; // строк в колёсике; выбранная — посередине
 const MIN_YEAR = 1940;
-const MONTH_NAMES = MONTHS.map((name) => name.toLowerCase());
 
 const dateOf = (v: Ymd) => new Date(v.year, v.month - 1, v.day);
 
@@ -22,6 +22,7 @@ export function BirthDatePicker({ visible, value, minAge, onCancel, onDone }: Pr
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const today = new Date();
+  const MONTH_NAMES = MONTHS.map((name) => name.toLowerCase());
   const latest: Ymd = { day: today.getDate(), month: today.getMonth() + 1, year: today.getFullYear() - minAge };
   const START: Ymd = { day: 1, month: 1, year: 2005 };
   const [draft, setDraft] = useState<Ymd>(value ?? START);
@@ -54,31 +55,31 @@ export function BirthDatePicker({ visible, value, minAge, onCancel, onDone }: Pr
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
       <View style={styles.overlay}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Закрыть" style={StyleSheet.absoluteFill} onPress={onCancel} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} style={StyleSheet.absoluteFill} onPress={onCancel} />
         <View style={[styles.sheet, { backgroundColor: colors.card, borderColor: colors.border, paddingBottom: insets.bottom + 12 }]}>
           <View style={styles.bar}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Отмена" hitSlop={10} onPress={onCancel}>
-              <Text style={[type.body, { color: colors.muted }]}>Отмена</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('common.cancel')} hitSlop={10} onPress={onCancel}>
+              <Text style={[type.body, { color: colors.muted }]}>{t('common.cancel')}</Text>
             </Pressable>
-            <Text accessibilityRole="header" style={[type.headline, { color: colors.text }]}>Дата рождения</Text>
+            <Text accessibilityRole="header" style={[type.headline, { color: colors.text }]}>{t('auth.birth.title')}</Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Готово"
+              accessibilityLabel={t('common.done')}
               hitSlop={10}
               onPress={() => {
                 onDone(draft);
               }}
             >
-              <Text style={[type.body, { color: colors.text, fontWeight: '700' }]}>Готово</Text>
+              <Text style={[type.body, { color: colors.text, fontWeight: '700' }]}>{t('common.done')}</Text>
             </Pressable>
           </View>
 
           <View style={styles.wheels}>
             {/* Полоска выбранной строки лежит под колёсиками и не ловит касания */}
             <View pointerEvents="none" style={[styles.band, { backgroundColor: colors.fill }]} />
-            <Wheel label="День" items={days} index={draft.day - 1} flex={1} onSelect={(i) => change({ day: i + 1 })} />
-            <Wheel label="Месяц" items={MONTH_NAMES} index={draft.month - 1} flex={2} onSelect={(i) => change({ month: i + 1 })} />
-            <Wheel label="Год" items={years} index={draft.year - MIN_YEAR} flex={1.3} onSelect={(i) => change({ year: MIN_YEAR + i })} />
+            <Wheel kind="day" label={t('auth.birth.day')} items={days} index={draft.day - 1} flex={1} onSelect={(i) => change({ day: i + 1 })} />
+            <Wheel kind="month" label={t('auth.birth.month')} items={MONTH_NAMES} index={draft.month - 1} flex={2} onSelect={(i) => change({ month: i + 1 })} />
+            <Wheel kind="year" label={t('auth.birth.year')} items={years} index={draft.year - MIN_YEAR} flex={1.3} onSelect={(i) => change({ year: MIN_YEAR + i })} />
           </View>
         </View>
       </View>
@@ -86,9 +87,9 @@ export function BirthDatePicker({ visible, value, minAge, onCancel, onDone }: Pr
   );
 }
 
-type WheelProps = { label: string; items: readonly string[]; index: number; flex: number; onSelect: (index: number) => void };
+type WheelProps = { kind: 'day' | 'month' | 'year'; label: string; items: readonly string[]; index: number; flex: number; onSelect: (index: number) => void };
 
-function Wheel({ label, items, index, flex, onSelect }: WheelProps) {
+function Wheel({ kind, label, items, index, flex, onSelect }: WheelProps) {
   const colors = useColors();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -137,7 +138,7 @@ function Wheel({ label, items, index, flex, onSelect }: WheelProps) {
       >
         {items.map((item, i) => (
           <Pressable key={item} accessibilityRole="button" accessibilityLabel={`${label}: ${item}`} onPress={() => { scroller.current?.scrollTo({ y: i * ROW, animated: true }); onSelect(i); }} style={styles.row}>
-            <Text style={[type.title, { color: colors.text, fontWeight: i === index ? '700' : '400', opacity: i === index ? 1 : 0.45, textTransform: label === 'Месяц' ? 'capitalize' : 'none' }]}>{item}</Text>
+            <Text style={[type.title, { color: colors.text, fontWeight: i === index ? '700' : '400', opacity: i === index ? 1 : 0.45, textTransform: kind === 'month' ? 'capitalize' : 'none' }]}>{item}</Text>
           </Pressable>
         ))}
       </ScrollView>

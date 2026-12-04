@@ -1,12 +1,12 @@
-import { LOGIN_CODE_LENGTH } from '@app/shared';
+import { LOGIN_CODE_LENGTH, TEST_LOGIN_CODE, isTestLoginEmail } from '@app/shared';
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { getSignupDraft, setSignupDraft } from '../features/auth/registration';
-import { authStart, authVerify, updateProfile } from '../lib/api';
+import { authStart, authVerify } from '../lib/api';
 import { useSession } from '../lib/session';
 import { CodeField } from '../ui/CodeField';
 import { Body, Button } from '../ui/components';
 import { StepScreen } from '../ui/StepScreen';
+import { t } from '../i18n';
 
 // Сколько секунд ждать, прежде чем можно запросить код ещё раз
 const RESEND_WAIT = 60;
@@ -29,30 +29,25 @@ export default function VerifyScreen() {
 
   if (!pendingLogin) return <Redirect href="/welcome" />;
 
-  // Код приглашения в черновике входа есть только при регистрации — тогда показываем шаги
-  const isSignup = Boolean(pendingLogin.inviteCode);
-  const codeIsComplete = code.length === LOGIN_CODE_LENGTH;
+  // Анкета (или код приглашения) в черновике входа есть только при регистрации — тогда показываем шаги
+  const isSignup = Boolean(pendingLogin.signup ?? pendingLogin.inviteCode);
+  // Только при разработке: тестовые аккаунты входят по короткому коду. Боевой сервер его не принимает
+  const isTestCode = __DEV__ && isTestLoginEmail(pendingLogin.email) && code === TEST_LOGIN_CODE;
+  const codeIsComplete = code.length === LOGIN_CODE_LENGTH || isTestCode;
 
   const submit = async () => {
     if (!codeIsComplete) {
-      setError(`Введите ${LOGIN_CODE_LENGTH} цифр из письма`);
+      setError(t('auth.verify.enterCode', { count: LOGIN_CODE_LENGTH }));
       return;
     }
     setError(null);
     setNotice(null);
     setLoading('verify');
     try {
-      const token = await authVerify(pendingLogin.email, code);
-      // После регистрации сразу создаём профиль из анкеты, чтобы человек попал прямо в ленту.
-      // Не получилось — не страшно: приложение само откроет экран заполнения профиля.
-      const draft = getSignupDraft(pendingLogin.email);
-      if (draft) {
-        await updateProfile(token, { displayName: draft.displayName }).catch(() => undefined);
-        setSignupDraft(null);
-      }
-      await signIn(token);
+      // Профиль из анкеты сервер создаёт сам — человек попадает прямо в ленту
+      await signIn(await authVerify(pendingLogin.email, code));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Что-то пошло не так');
+      setError(caught instanceof Error ? caught.message : t('common.somethingWrong'));
       setLoading(null);
     }
   };
@@ -62,13 +57,13 @@ export default function VerifyScreen() {
     setNotice(null);
     setLoading('resend');
     try {
-      const response = await authStart({ email: pendingLogin.email, inviteCode: pendingLogin.inviteCode, password: pendingLogin.password, isGraduate: pendingLogin.isGraduate });
+      const response = await authStart({ email: pendingLogin.email, inviteCode: pendingLogin.inviteCode, signup: pendingLogin.signup, password: pendingLogin.password, isGraduate: pendingLogin.isGraduate });
       setPendingLogin({ ...pendingLogin, devCode: response.devCode });
       setCode('');
-      setNotice('Отправили новый код');
+      setNotice(t('auth.verify.newCodeSent'));
       setWait(RESEND_WAIT);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Что-то пошло не так');
+      setError(caught instanceof Error ? caught.message : t('common.somethingWrong'));
     } finally {
       setLoading(null);
     }
@@ -83,11 +78,11 @@ export default function VerifyScreen() {
 
   return (
     <StepScreen
-      title="Подтвердите почту"
-      subtitle={`Мы отправили код на ${pendingLogin.email}. Он действует 10 минут`}
+      title={t('auth.verify.title')}
+      subtitle={t('auth.verify.subtitle', { email: pendingLogin.email })}
       onBack={changeEmail}
       primary={{
-        title: isSignup ? 'Готово' : 'Войти',
+        title: isSignup ? t('common.done') : t('auth.login'),
         onPress: () => void submit(),
         loading: loading === 'verify',
         disabled: loading === 'resend' || !codeIsComplete,
@@ -96,17 +91,17 @@ export default function VerifyScreen() {
         <>
           <Button
             variant="plain"
-            title={wait > 0 ? `Отправить ещё раз через ${wait} с` : 'Отправить ещё раз'}
+            title={wait > 0 ? t('auth.verify.resendIn', { count: wait }) : t('auth.verify.resend')}
             onPress={() => void resend()}
             loading={loading === 'resend'}
             disabled={loading === 'verify' || wait > 0}
           />
-          <Button variant="plain" title="Изменить почту" onPress={changeEmail} disabled={loading !== null} />
+          <Button variant="plain" title={t('auth.verify.changeEmail')} onPress={changeEmail} disabled={loading !== null} />
         </>
       }
     >
       <CodeField
-        label="Код из письма"
+        label={t('auth.verify.codeLabel')}
         length={LOGIN_CODE_LENGTH}
         value={code}
         onChange={(next) => {
@@ -114,7 +109,7 @@ export default function VerifyScreen() {
           setError(null);
         }}
         error={error}
-        hint={pendingLogin.devCode ? `Режим разработки: письма не отправляются. Ваш код — ${pendingLogin.devCode}` : undefined}
+        hint={pendingLogin.devCode ? t('auth.verify.devHint', { code: pendingLogin.devCode }) : undefined}
       />
       {notice ? <Body muted>{notice}</Body> : null}
     </StepScreen>

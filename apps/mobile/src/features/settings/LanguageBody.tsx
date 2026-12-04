@@ -1,29 +1,29 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { setLanguage, t, useLanguage } from '../../i18n';
+import { LANGUAGES } from '../../i18n/languages';
 import { CheckIcon } from '../../ui/icons';
 import { showToast } from '../../ui/toastStore';
 import { type, useColors } from '../../ui/theme';
-import { LANGUAGE_SOON_HINT, UI_LANGUAGES } from './settingsContent';
 
-// «Язык»: пока доступен только русский; остальные серые с подписью «Скоро», по нажатию — подсказка
+// «Язык»: названия языков — на самих языках. Готовые переключаются сразу; остальные серые с подписью «Скоро»
 export function LanguageBody() {
   const colors = useColors();
+  const current = useLanguage();
   return (
     <View accessibilityRole="radiogroup" style={styles.list}>
-      {UI_LANGUAGES.map((item, index) => {
-        const selected = item.code === 'ru';
+      {LANGUAGES.map((item, index) => {
+        const selected = item.code === current;
         return (
           <Pressable
             key={item.code}
             accessibilityRole="radio"
-            accessibilityLabel={item.available ? item.name : `${item.name}. Скоро`}
-            accessibilityState={{ selected, checked: selected, disabled: !item.available }}
-            onPress={() => {
-              if (!item.available) showToast(LANGUAGE_SOON_HINT);
-            }}
-            style={({ pressed }) => [styles.row, index < UI_LANGUAGES.length - 1 && { borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth }, { opacity: item.available ? (pressed ? 0.6 : 1) : 0.45 }]}
+            accessibilityLabel={item.ready ? item.name : `${item.name}. ${t('common.soon')}`}
+            accessibilityState={{ selected, checked: selected, disabled: !item.ready }}
+            onPress={() => (item.ready ? setLanguage(item.code) : showToast(t('settings.languageSoon')))}
+            style={({ pressed }) => [styles.row, index < LANGUAGES.length - 1 && { borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth }, { opacity: item.ready ? (pressed ? 0.6 : 1) : 0.7 }]}
           >
             <Text style={[type.body, styles.name, { color: colors.text }]}>{item.name}</Text>
-            {!item.available ? <Text style={[type.footnote, { color: colors.muted }]}>Скоро</Text> : null}
+            {!item.ready ? <Text style={[type.footnote, { color: colors.muted }]}>{t('common.soon')}</Text> : null}
             {selected ? <CheckIcon color={colors.accent} /> : null}
           </Pressable>
         );

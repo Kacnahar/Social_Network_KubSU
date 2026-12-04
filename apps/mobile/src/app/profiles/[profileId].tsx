@@ -1,13 +1,22 @@
-import { can, type Profile } from '@app/shared';
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { t } from '../../i18n';
+import { can, type Friendship, type Profile } from '@app/shared';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Share, StyleSheet, Text, View } from 'react-native';
+import { rememberProfile } from '../../features/profile/profileCache';
 import { ApiError, getProfileById } from '../../lib/api';
 import { isMockProfileId, mockProfile } from '../../mocks/messages';
 import { useSession, useSignedIn } from '../../lib/session';
+import { useFail } from '../../lib/useFail';
+import { addFriend, removeFriend } from '../../features/friends/api';
+import { unblockUser } from '../../features/blocks/api';
+import { markUnblocked } from '../../features/blocks/store';
+import { useBlockAction } from '../../features/blocks/useBlockAction';
+import { ConfirmDialog } from '../../ui/ConfirmDialog';
+import { showToast } from '../../ui/toastStore';
 import { Body, Button, LoadingScreen, Screen, Title } from '../../ui/components';
 import { BackButton } from '../../ui/BackButton';
-import { FlagIcon, ShareIcon } from '../../ui/icons';
+import { BlockIcon, FlagIcon, ShareIcon } from '../../ui/icons';
 import { MoreButton } from '../../ui/MoreButton';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
 import { ProfileBody } from '../../ui/ProfileBody';
@@ -18,6 +27,92 @@ type LoadState =
   | { status: 'missing' }
   | { status: 'error'; message: string }
   | { status: 'ready'; profile: Profile };
+
+const FRIEND_TITLE: Record<Friendship, string> = {
+  self: '',
+  get none() { return t('profile.friendButton.none'); },
+  get outgoing() { return t('profile.friendButton.outgoing'); },
+  get incoming() { return t('profile.friendButton.incoming'); },
+  get friends() { return t('profile.friendButton.friends'); },
+};
+
+// Кнопка дружбы: добавить → заявка отправлена (нажатие отменяет) → в друзьях (нажатие спрашивает, удалить ли)
+function FriendButton({ profile, onChange }: { profile: Profile; onChange: (friendship: Friendship) => void }) {
+  const { token } = useSignedIn();
+  const fail = useFail();
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const run = async (work: () => Promise<Friendship>) => {
+    setBusy(true);
+    try {
+      onChange(await work());
+    } catch (caught) {
+      const message = await fail(caught);
+      if (message !== null) showToast(message);
+    } finally {
+      setBusy(false);
+      setConfirm(false);
+    }
+  };
+  const press = () => {
+    if (profile.friendship === 'friends') return setConfirm(true);
+    if (profile.friendship === 'outgoing') return void run(() => removeFriend(token, profile.profileId));
+    void run(() => addFriend(token, profile.profileId));
+  };
+  const active = profile.friendship === 'none' || profile.friendship === 'incoming';
+  return (
+    <>
+      <Button size="thin" variant={active ? 'primary' : 'secondary'} title={FRIEND_TITLE[profile.friendship]} loading={busy} onPress={press} />
+      <ConfirmDialog
+        visible={confirm}
+        title={t('profile.friends.removeTitle')}
+        message={profile.isPrivate ? t('profile.view.removePrivate') : t('profile.view.removePublic')}
+        confirmTitle={t('common.delete')}
+        danger
+        loading={busy}
+        onConfirm={() => void run(() => removeFriend(token, profile.profileId))}
+        onCancel={() => setConfirm(false)}
+      />
+    </>
+  );
+}
+
+// Я заблокировал этого человека: одна кнопка «Разблокировать» с вопросом
+function UnblockButton({ profile, onDone }: { profile: Profile; onDone: () => void }) {
+  const { token } = useSignedIn();
+  const fail = useFail();
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    try {
+      await unblockUser(token, profile.profileId);
+      markUnblocked(profile.profileId);
+      showToast(t('profile.view.unblocked'));
+      onDone();
+    } catch (caught) {
+      const message = await fail(caught);
+      if (message !== null) showToast(message);
+    } finally {
+      setBusy(false);
+      setConfirm(false);
+    }
+  };
+  return (
+    <>
+      <Button size="thin" variant="secondary" title={t('profile.view.unblock')} onPress={() => setConfirm(true)} />
+      <ConfirmDialog
+        visible={confirm}
+        title={t('profile.view.unblockTitle', { name: profile.displayName })}
+        message={t('profile.view.unblockMessage')}
+        confirmTitle={t('profile.view.unblock')}
+        loading={busy}
+        onConfirm={() => void run()}
+        onCancel={() => setConfirm(false)}
+      />
+    </>
+  );
+}
 
 export default function ProfileByIdScreen() {
   const router = useRouter();
@@ -31,24 +126,37 @@ export default function ProfileByIdScreen() {
   const [menuAt, setMenuAt] = useState<Rect | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const isMine = mine !== null && mine.profileId === profileId;
+  const block = useBlockAction(() => void load(true));
 
-  const load = useCallback(async () => {
-    setState({ status: 'loading' });
+  // silent — тихо обновить уже открытый профиль, без экрана загрузки
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setState({ status: 'loading' });
     try {
       // Люди из макета личных сообщений (mocks/messages.ts) — без запроса к серверу
       const fake = isMockProfileId(profileId) ? mockProfile(profileId) : null;
       if (isMockProfileId(profileId) && !fake) return setState({ status: 'missing' });
-      setState({ status: 'ready', profile: fake ?? (await getProfileById(token, profileId)) });
+      const profile = fake ?? (await getProfileById(token, profileId));
+      // Никнейм, ссылки и дату рождения шапка профиля читает из хранилища на устройстве
+      if (!fake) rememberProfile(profile, null);
+      setState({ status: 'ready', profile });
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === 'unauthorized') await forgetSession();
       else if (caught instanceof ApiError && caught.code === 'not_found') setState({ status: 'missing' });
-      else setState({ status: 'error', message: caught instanceof Error ? caught.message : 'Что-то пошло не так' });
+      else setState({ status: 'error', message: caught instanceof Error ? caught.message : t('common.somethingWrong') });
     }
   }, [token, profileId, forgetSession]);
 
   useEffect(() => {
     if (!isMine) void load();
   }, [isMine, load]);
+  const shown = useRef(false);
+  // Дружбу, закрытость и статус могли поменять, пока экран был скрыт
+  useFocusEffect(
+    useCallback(() => {
+      if (!isMine && shown.current) void load(true);
+      shown.current = true;
+    }, [isMine, load]),
+  );
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -63,9 +171,9 @@ export default function ProfileByIdScreen() {
     const share = async () => {
       setNote(null);
       try {
-        await Share.share({ message: `Профиль в студенческой соцсети: ${profile.displayName}` });
+        await Share.share({ message: t('profile.view.shareMessage', { name: profile.displayName }) });
       } catch {
-        setNote('Поделиться с этого устройства пока нельзя');
+        setNote(t('profile.shareUnavailable'));
       }
     };
 
@@ -73,12 +181,12 @@ export default function ProfileByIdScreen() {
       <Screen align="top">
         <View style={styles.bar}>
           <BackButton inline onPress={back} />
-          <MoreButton label="Ещё действия" anchorRef={menuAnchor.ref} onPress={() => menuAnchor.measure(setMenuAt)} />
+          <MoreButton label={t('profile.view.moreActions')} anchorRef={menuAnchor.ref} onPress={() => menuAnchor.measure(setMenuAt)} />
         </View>
         <Popover visible={menuAt !== null} anchor={menuAt} onClose={() => setMenuAt(null)}>
           <PopoverItem
             first
-            title="Поделиться"
+            title={t('common.share')}
             icon={<ShareIcon color={colors.textPrimary} />}
             onPress={() => {
               setMenuAt(null);
@@ -87,27 +195,45 @@ export default function ProfileByIdScreen() {
           />
           <PopoverItem
             danger
-            title="Пожаловаться"
+            title={t('common.report')}
             icon={<FlagIcon color={colors.danger} />}
             onPress={() => {
               setMenuAt(null);
-              setNote('Жалобы на профиль скоро появятся. Пока можно пожаловаться на пост — через «…» у поста');
+              setNote(t('profile.view.reportSoon'));
             }}
           />
+          {canAct && !profile.blockedByMe ? (
+            <PopoverItem
+              danger
+              title={t('profile.block.confirm')}
+              icon={<BlockIcon color={colors.danger} />}
+              onPress={() => {
+                setMenuAt(null);
+                block.ask({ profileId: profile.profileId, displayName: profile.displayName });
+              }}
+            />
+          ) : null}
         </Popover>
+        {block.dialog}
 
         <ProfileBody
           profile={profile}
           isMine={false}
           actions={
             <View style={styles.actionsWrap}>
-              {canAct ? (
+              {canAct && profile.blockedByMe ? (
                 <View style={styles.actions}>
                   <View style={styles.action}>
-                    <Button size="thin" title="Добавить в друзья" onPress={() => setNote('Друзья скоро появятся')} />
+                    <UnblockButton profile={profile} onDone={() => void load(true)} />
+                  </View>
+                </View>
+              ) : canAct ? (
+                <View style={styles.actions}>
+                  <View style={styles.action}>
+                    <FriendButton profile={profile} onChange={(friendship) => (friendship === 'friends' || profile.friendship === 'friends' ? void load(true) : setState({ status: 'ready', profile: { ...profile, friendship } }))} />
                   </View>
                   <View style={styles.actionSmall}>
-                    <Button size="thin" variant="secondary" title="Написать" onPress={() => setNote('Личные сообщения скоро появятся')} />
+                    <Button size="thin" variant="secondary" title={t('profile.friends.write')} onPress={() => setNote(t('profile.view.messagesSoon'))} />
                   </View>
                 </View>
               ) : null}
@@ -124,10 +250,10 @@ export default function ProfileByIdScreen() {
   }
   return (
     <Screen>
-      <Title>{state.status === 'missing' ? 'Такого профиля нет' : 'Не получилось загрузить'}</Title>
+      <Title>{state.status === 'missing' ? t('profile.view.notFound') : t('profile.view.loadFailed')}</Title>
       {state.status === 'error' ? <Body muted>{state.message}</Body> : null}
-      {state.status === 'error' ? <Button title="Попробовать ещё раз" onPress={() => void load()} /> : null}
-      <Button variant={state.status === 'error' ? 'plain' : 'primary'} title="Назад" onPress={back} />
+      {state.status === 'error' ? <Button title={t('common.tryAgain')} onPress={() => void load()} /> : null}
+      <Button variant={state.status === 'error' ? 'plain' : 'primary'} title={t('common.back')} onPress={back} />
     </Screen>
   );
 }
@@ -136,6 +262,6 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: -4 },
   actionsWrap: { gap: 8 },
   actions: { flexDirection: 'row', gap: 10 },
-  action: { flex: 1 },
+  action: { flex: 2 },
   actionSmall: { flex: 1 },
 });

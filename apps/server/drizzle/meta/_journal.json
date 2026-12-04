@@ -57,6 +57,69 @@
       "when": 1796210640937,
       "tag": "0007_profile_public_id",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796222904102,
+      "tag": "0008_accounts_profile",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796224162885,
+      "tag": "0009_forum_likes",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796230249927,
+      "tag": "0010_privacy_friends",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796231118575,
+      "tag": "0011_friendships_pair",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796234225946,
+      "tag": "0012_profile_blocks",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796369895351,
+      "tag": "0013_email_change_codes",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796371003686,
+      "tag": "0014_account_codes",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796372846962,
+      "tag": "0015_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796373788356,
+      "tag": "0016_push_device_session",
+      "breakpoints": true
     }
   ]
 }

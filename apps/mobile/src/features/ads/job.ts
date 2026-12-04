@@ -1,6 +1,7 @@
 // Форма «Разместить вакансию»: сферы, варианты выбора и проверки. Сервера для объявлений пока нет — всё живёт в приложении.
 import type { Messenger } from './contact';
 import type { DistrictChoice } from './rent';
+import { t } from '../../i18n';
 
 export type SalaryUnit = 'month' | 'shift' | 'hour';
 export type Employment = 'full' | 'part' | 'side' | 'intern' | 'once';
@@ -14,59 +15,59 @@ const named = (items: readonly string[]): Named[] => items.map((label, index) =>
 
 // Сферы с подсферами; у «Другого» подсфер нет — оно выбирается сразу
 export const JOB_FIELDS: readonly { value: string; label: string; subs: readonly Named[] }[] = [
-  { value: 'food', label: 'Общепит', subs: named(['Бариста', 'Официант', 'Повар', 'Кассир']) },
-  { value: 'retail', label: 'Торговля', subs: named(['Продавец', 'Кассир', 'Мерчандайзер']) },
-  { value: 'office', label: 'Офис и администрирование', subs: named(['Администратор', 'Оператор', 'Секретарь']) },
-  { value: 'it', label: 'IT', subs: named(['Разработка', 'Дизайн', 'Поддержка', 'Тестирование']) },
-  { value: 'education', label: 'Образование', subs: named(['Репетитор', 'Вожатый', 'Ассистент']) },
-  { value: 'delivery', label: 'Курьеры и доставка', subs: named(['Пеший', 'На авто', 'На велосипеде']) },
-  { value: 'promo', label: 'Промо и мероприятия', subs: named(['Промоутер', 'Хостес', 'Волонтёр']) },
-  { value: 'beauty', label: 'Красота', subs: named(['Мастер', 'Администратор салона']) },
-  { value: 'other', label: 'Другое', subs: [] },
+  { value: 'food', get label() { return t('ads.job.fields.food.label'); }, get subs() { return named([t('ads.job.fields.food.subs.0'), t('ads.job.fields.food.subs.1'), t('ads.job.fields.food.subs.2'), t('ads.job.fields.food.subs.3')]); } },
+  { value: 'retail', get label() { return t('ads.job.fields.retail.label'); }, get subs() { return named([t('ads.job.fields.retail.subs.0'), t('ads.job.fields.retail.subs.1'), t('ads.job.fields.retail.subs.2')]); } },
+  { value: 'office', get label() { return t('ads.job.fields.office.label'); }, get subs() { return named([t('ads.job.fields.office.subs.0'), t('ads.job.fields.office.subs.1'), t('ads.job.fields.office.subs.2')]); } },
+  { value: 'it', get label() { return t('ads.job.fields.it.label'); }, get subs() { return named([t('ads.job.fields.it.subs.0'), t('ads.job.fields.it.subs.1'), t('ads.job.fields.it.subs.2'), t('ads.job.fields.it.subs.3')]); } },
+  { value: 'education', get label() { return t('ads.job.fields.education.label'); }, get subs() { return named([t('ads.job.fields.education.subs.0'), t('ads.job.fields.education.subs.1'), t('ads.job.fields.education.subs.2')]); } },
+  { value: 'delivery', get label() { return t('ads.job.fields.delivery.label'); }, get subs() { return named([t('ads.job.fields.delivery.subs.0'), t('ads.job.fields.delivery.subs.1'), t('ads.job.fields.delivery.subs.2')]); } },
+  { value: 'promo', get label() { return t('ads.job.fields.promo.label'); }, get subs() { return named([t('ads.job.fields.promo.subs.0'), t('ads.job.fields.promo.subs.1'), t('ads.job.fields.promo.subs.2')]); } },
+  { value: 'beauty', get label() { return t('ads.job.fields.beauty.label'); }, get subs() { return named([t('ads.job.fields.beauty.subs.0'), t('ads.job.fields.beauty.subs.1')]); } },
+  { value: 'other', get label() { return t('ads.common.other'); }, subs: [] },
 ];
 
 export const SALARY_UNITS: readonly { value: SalaryUnit; label: string }[] = [
-  { value: 'month', label: 'в месяц' },
-  { value: 'shift', label: 'за смену' },
-  { value: 'hour', label: 'в час' },
+  { value: 'month', get label() { return t('ads.job.units.month'); } },
+  { value: 'shift', get label() { return t('ads.job.units.shift'); } },
+  { value: 'hour', get label() { return t('ads.job.units.hour'); } },
 ];
 
 export const EMPLOYMENTS: readonly { value: Employment; label: string }[] = [
-  { value: 'full', label: 'Полная' },
-  { value: 'part', label: 'Частичная' },
-  { value: 'side', label: 'Подработка' },
-  { value: 'intern', label: 'Стажировка' },
-  { value: 'once', label: 'Разовая' },
+  { value: 'full', get label() { return t('ads.job.employment.full'); } },
+  { value: 'part', get label() { return t('ads.job.employment.part'); } },
+  { value: 'side', get label() { return t('ads.job.employment.side'); } },
+  { value: 'intern', get label() { return t('ads.job.employment.intern'); } },
+  { value: 'once', get label() { return t('ads.job.employment.once'); } },
 ];
 
 // График: три группы (между группами в окне тонкая линия); «Не указать» снимает остальные галочки и наоборот
 export const SCHEDULES: readonly { value: JobSchedule; label: string; group: number }[] = [
-  { value: 'weekdays', label: 'Будни', group: 0 },
-  { value: 'weekend', label: 'Выходные', group: 0 },
-  { value: 'day', label: 'День', group: 1 },
-  { value: 'evening', label: 'Вечер', group: 1 },
-  { value: 'night', label: 'Ночь', group: 1 },
-  { value: 'flexible', label: 'Гибкий', group: 2 },
-  { value: 'skip', label: 'Не указать', group: 2 },
+  { value: 'weekdays', get label() { return t('ads.job.schedule.weekdays'); }, group: 0 },
+  { value: 'weekend', get label() { return t('ads.job.schedule.weekend'); }, group: 0 },
+  { value: 'day', get label() { return t('ads.job.schedule.day'); }, group: 1 },
+  { value: 'evening', get label() { return t('ads.job.schedule.evening'); }, group: 1 },
+  { value: 'night', get label() { return t('ads.job.schedule.night'); }, group: 1 },
+  { value: 'flexible', get label() { return t('ads.job.schedule.flexible'); }, group: 2 },
+  { value: 'skip', get label() { return t('ads.common.skip'); }, group: 2 },
 ];
 
 export const WORK_FORMATS: readonly { value: WorkFormat; label: string }[] = [
-  { value: 'office', label: 'В офисе' },
-  { value: 'remote', label: 'Удалённо' },
-  { value: 'hybrid', label: 'Гибрид' },
+  { value: 'office', get label() { return t('ads.job.format.office'); } },
+  { value: 'remote', get label() { return t('ads.job.format.remote'); } },
+  { value: 'hybrid', get label() { return t('ads.job.format.hybrid'); } },
 ];
 
 export const JOB_EXPERIENCES: readonly { value: JobExperience; label: string }[] = [
-  { value: 'none', label: 'Без опыта' },
-  { value: 'under1', label: 'До 1 года' },
-  { value: 'y1to3', label: '1–3 года' },
-  { value: 'over3', label: 'Больше 3 лет' },
+  { value: 'none', get label() { return t('ads.job.experience.none'); } },
+  { value: 'under1', get label() { return t('ads.job.experience.under1'); } },
+  { value: 'y1to3', get label() { return t('ads.job.experience.y1to3'); } },
+  { value: 'over3', get label() { return t('ads.job.experience.over3'); } },
 ];
 
 export const REGISTRATIONS: readonly { value: Registration; label: string }[] = [
-  { value: 'official', label: 'Официально' },
-  { value: 'unofficial', label: 'Неофициально' },
-  { value: 'skip', label: 'Не указать' },
+  { value: 'official', get label() { return t('ads.job.registration.official'); } },
+  { value: 'unofficial', get label() { return t('ads.job.registration.unofficial'); } },
+  { value: 'skip', get label() { return t('ads.common.skip'); } },
 ];
 
 export const JOB_TITLE_MAX = 60;
@@ -186,11 +187,15 @@ export function toJobDetails(draft: JobDraft): JobDetails {
 }
 
 const money = (value: number) => `${String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}`;
-const UNIT_SHORT: Record<SalaryUnit, string> = { month: 'мес.', shift: 'смена', hour: 'час' };
+const UNIT_SHORT: Record<SalaryUnit, () => string> = {
+  month: () => t('ads.job.unitShort.month'),
+  shift: () => t('ads.job.unitShort.shift'),
+  hour: () => t('ads.job.unitShort.hour'),
+};
 
 // «от 30 000 ₽ / мес.», «до 50 000 ₽ / смена», «30 000–50 000 ₽ / час»; null — «По договорённости» или зарплаты нет
 export function formatSalary(from: number | null, to: number | null, unit: SalaryUnit | null | undefined): string | null {
   if (from === null && to === null) return null;
-  const range = from !== null && to !== null ? (from === to ? money(from) : `${money(from)}–${money(to)}`) : from !== null ? `от ${money(from)}` : `до ${money(to as number)}`;
-  return `${range} ₽${unit ? ` / ${UNIT_SHORT[unit]}` : ''}`;
+  const range = from !== null && to !== null ? (from === to ? money(from) : `${money(from)}–${money(to)}`) : from !== null ? t('ads.job.salaryFrom', { amount: money(from) }) : t('ads.job.salaryTo', { amount: money(to as number) });
+  return `${range} ₽${unit ? ` / ${UNIT_SHORT[unit]()}` : ''}`;
 }

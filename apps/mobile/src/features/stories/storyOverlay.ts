@@ -56,6 +56,7 @@ let counter = 0;
 export const newItemId = (): string => `i${Date.now().toString(36)}${(counter += 1).toString(36)}`;
 
 // Пока тестовые треки (TODO backend / лицензии: настоящие треки подключим позже, воспроизведения нет)
+// i18n:off — тестовые данные, не переводятся
 export const TEST_TRACKS: readonly { id: string; title: string; artist: string }[] = [
   { id: 't1', title: 'Утренний кофе', artist: 'Тестовый исполнитель' },
   { id: 't2', title: 'Ночная библиотека', artist: 'Студенческий оркестр' },
@@ -63,3 +64,4 @@ export const TEST_TRACKS: readonly { id: string; title: string; artist: string }
   { id: 't4', title: 'Сессия близко', artist: 'Лаборатория' },
   { id: 't5', title: 'Каникулы', artist: 'Летний хор' },
 ];
+// i18n:on

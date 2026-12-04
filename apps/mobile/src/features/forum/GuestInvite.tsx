@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { t } from '../../i18n';
 import { useSession } from '../../lib/session';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 
@@ -12,10 +13,10 @@ export function useGuestInvite() {
   const dialog = (
     <ConfirmDialog
       visible={open}
-      title="Станьте частью соцсети"
-      message="Зарегистрируйтесь, чтобы создавать темы, отвечать и ставить лайки"
-      confirmTitle="Регистрация"
-      cancelTitle="Позже"
+      title={t('catalog.forum.guest.title')}
+      message={t('catalog.forum.guest.message')}
+      confirmTitle={t('catalog.forum.guest.register')}
+      cancelTitle={t('catalog.forum.guest.later')}
       onCancel={() => setOpen(false)}
       onConfirm={async () => {
         setOpen(false);

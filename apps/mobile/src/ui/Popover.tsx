@@ -3,6 +3,7 @@ import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, Text, Vibrati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CheckIcon } from './icons';
 import { type, useColors, useReduceMotion, useScheme } from './theme';
+import { t } from '../i18n';
 
 // Всплывающее меню рядом с кнопкой (как контекстные меню iOS). Открывается от нажатой кнопки: под ней, а если снизу
 // мало места — над ней; не вылезает за края экрана. «Вырастает» из кнопки пружинкой и закрывается обратно в неё.
@@ -109,7 +110,7 @@ export function Popover({ visible, anchor, onClose, size = 'menu', children }: P
     <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={onClose}>
       <View style={StyleSheet.absoluteFill}>
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim, opacity: Animated.multiply(opacity, 0.55) }]} />
-        <Pressable accessibilityRole="button" accessibilityLabel="Закрыть меню" style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t('ui.popover.close')} style={StyleSheet.absoluteFill} onPress={onClose} />
         <Animated.View
           accessibilityViewIsModal
           pointerEvents={box ? 'auto' : 'none'}

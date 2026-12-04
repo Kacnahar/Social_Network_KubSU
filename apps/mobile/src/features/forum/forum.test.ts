@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { filterTopics, hasNew, popularToday, repliesLabel, sectionTopics, topicsLabel, type Reply, type Topic } from './forum';
+import { t } from '../../i18n';
+import { filterTopics, hasNew, popularToday, sectionTopics, type Reply, type Topic } from './forum';
 import { buildChat, dayLabel, participantsLine, timeLabel } from './chat';
 
 const topic = (patch: Partial<Topic>): Topic => ({
@@ -19,8 +20,8 @@ describe('форум', () => {
   });
 
   it('склоняет «ответ» и «тема»', () => {
-    expect([0, 1, 2, 5, 11, 12, 21, 24, 111].map(repliesLabel)).toEqual(['0 ответов', '1 ответ', '2 ответа', '5 ответов', '11 ответов', '12 ответов', '21 ответ', '24 ответа', '111 ответов']);
-    expect([1, 2, 5, 11, 248].map(topicsLabel)).toEqual(['1 тема', '2 темы', '5 тем', '11 тем', '248 тем']);
+    expect([0, 1, 2, 5, 11, 12, 21, 24, 111].map((count) => t('catalog.forum.replies', { count }))).toEqual(['0 ответов', '1 ответ', '2 ответа', '5 ответов', '11 ответов', '12 ответов', '21 ответ', '24 ответа', '111 ответов']);
+    expect([1, 2, 5, 11, 248].map((count) => t('catalog.forum.topics', { count }))).toEqual(['1 тема', '2 темы', '5 тем', '11 тем', '248 тем']);
   });
 
   it('в разделе закреплённые сверху, фильтры «Без ответа» и «Решённые» отбирают темы', () => {

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { type, useColors, useReduceMotion } from '../../ui/theme';
 
 const native = Platform.OS !== 'web';
@@ -18,8 +19,8 @@ export function TypingIndicator({ name }: { name: string }) {
     return () => loops.forEach((loop) => loop.stop());
   }, [dots, reduceMotion]);
   return (
-    <View accessibilityLiveRegion="polite" accessibilityLabel={`${name} печатает`} style={styles.row}>
-      <Text style={[type.footnote, { color: colors.textSecondary }]}>{name} печатает</Text>
+    <View accessibilityLiveRegion="polite" accessibilityLabel={t('catalog.forum.typing', { name })} style={styles.row}>
+      <Text style={[type.footnote, { color: colors.textSecondary }]}>{t('catalog.forum.typing', { name })}</Text>
       <View style={styles.dots}>
         {dots.map((dot, index) => (
           <Animated.View key={index} style={[styles.dot, { backgroundColor: colors.textSecondary, opacity: reduceMotion ? 0.6 : dot }]} />

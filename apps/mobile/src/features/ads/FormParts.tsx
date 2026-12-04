@@ -15,6 +15,7 @@ import { PhotoRow, photoTouch } from './PhotoRow';
 import { toggleChoice } from './choices';
 import { summarize } from './rent';
 import { SELL_PHOTOS_MAX } from './sell';
+import { t } from '../../i18n';
 
 // Общие части форм объявлений («Продать вещь», «Сдать жильё»…): шапка, блок фото, строки выбора с всплывающими окнами,
 // большое поле описания. Формы собираются из них, поэтому выглядят и ведут себя одинаково.
@@ -46,7 +47,7 @@ export function FormScreen({ title, ready, touched, onPublish, children }: { tit
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.bar} onLayout={(event) => setBarWidth(event.nativeEvent.layout.width)}>
           <View style={styles.barSide}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Закрыть" onPress={askLeave} style={({ pressed }) => [styles.close, { opacity: pressed ? 0.4 : 1 }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={askLeave} style={({ pressed }) => [styles.close, { opacity: pressed ? 0.4 : 1 }]}>
               <CloseIcon color={colors.textPrimary} size={20} />
             </Pressable>
           </View>
@@ -64,7 +65,7 @@ export function FormScreen({ title, ready, touched, onPublish, children }: { tit
               onPress={onPublish}
               style={({ pressed }) => [styles.publish, { opacity: pressed ? 0.5 : 1 }]}
             >
-              <Text style={[type.subhead, { fontWeight: '600', color: ready ? colors.textPrimary : colors.muted }]}>Опубликовать</Text>
+              <Text style={[type.subhead, { fontWeight: '600', color: ready ? colors.textPrimary : colors.muted }]}>{t('common.publish')}</Text>
             </Pressable>
           </View>
         </View>
@@ -84,7 +85,7 @@ export function FormScreen({ title, ready, touched, onPublish, children }: { tit
           <HideSignal.Provider value={hideSignal}>{children}</HideSignal.Provider>
         </ScrollView>
       </KeyboardAvoidingView>
-      <ConfirmDialog visible={leaving} title="Выйти без сохранения?" message="Всё, что вы ввели, пропадёт" confirmTitle="Выйти" cancelTitle="Остаться" danger onConfirm={leave} onCancel={() => setLeaving(false)} />
+      <ConfirmDialog visible={leaving} title={t('ads.form.leaveTitle')} message={t('ads.form.leaveMessage')} confirmTitle={t('ads.form.leave')} cancelTitle={t('ads.form.stay')} danger onConfirm={leave} onCancel={() => setLeaving(false)} />
     </ListScreen>
   );
 }
@@ -110,7 +111,7 @@ export function PhotoSection({ photos, onChange, caption, max = SELL_PHOTOS_MAX 
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: max - photos.length, quality: 0.85 });
       if (!result.canceled) add(result.assets.map((asset) => asset.uri));
     } catch {
-      setError('Не получилось выбрать фото. Попробуйте ещё раз');
+      setError(t('ads.photos.pickFailed'));
     }
   };
 
@@ -119,13 +120,13 @@ export function PhotoSection({ photos, onChange, caption, max = SELL_PHOTOS_MAX 
     try {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!permission.granted) {
-        setError('Нет доступа к камере. Разрешите его в настройках телефона');
+        setError(t('ads.photos.noCameraAccess'));
         return;
       }
       const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.85 });
       if (!result.canceled) add(result.assets.map((asset) => asset.uri));
     } catch {
-      setError('Камера на этом устройстве недоступна. Выберите фото из галереи');
+      setError(t('ads.photos.cameraUnavailable'));
     }
   };
 
@@ -142,7 +143,7 @@ export function PhotoSection({ photos, onChange, caption, max = SELL_PHOTOS_MAX 
       <Popover visible={menuAt !== null} anchor={menuAt} onClose={() => setMenuAt(null)}>
         <PopoverItem
           first
-          title="Галерея"
+          title={t('ads.photos.gallery')}
           icon={<GalleryIcon color={colors.textPrimary} />}
           onPress={() => {
             setMenuAt(null);
@@ -150,7 +151,7 @@ export function PhotoSection({ photos, onChange, caption, max = SELL_PHOTOS_MAX 
           }}
         />
         <PopoverItem
-          title="Камера"
+          title={t('ads.photos.camera')}
           icon={<CameraIcon color={colors.textPrimary} />}
           onPress={() => {
             setMenuAt(null);
@@ -158,7 +159,7 @@ export function PhotoSection({ photos, onChange, caption, max = SELL_PHOTOS_MAX 
           }}
         />
       </Popover>
-      {crop ? <AvatarCropper key={crop} uri={crop} shape="square" title="Обрезка фото" onCancel={() => setCrop(null)} onDone={cropDone} /> : null}
+      {crop ? <AvatarCropper key={crop} uri={crop} shape="square" title={t('ads.photos.cropTitle')} onCancel={() => setCrop(null)} onDone={cropDone} /> : null}
     </View>
   );
 }
@@ -285,10 +286,10 @@ export function DescriptionField({ value, onChange, placeholder, max }: { value:
   const [height, setHeight] = useState(DESCRIPTION_MIN);
   return (
     <View style={styles.descGroup}>
-      <Text style={[type.subhead, styles.fieldName, { color: colors.textPrimary }]}>Описание</Text>
+      <Text style={[type.subhead, styles.fieldName, { color: colors.textPrimary }]}>{t('ads.form.description')}</Text>
       <View style={[styles.descBox, { backgroundColor: colors.fill }]}>
         <TextInput
-          accessibilityLabel="Описание"
+          accessibilityLabel={t('ads.form.description')}
           value={value}
           onChangeText={onChange}
           onContentSizeChange={(event) => setHeight(Math.max(DESCRIPTION_MIN, Math.ceil(event.nativeEvent.contentSize.height)))}

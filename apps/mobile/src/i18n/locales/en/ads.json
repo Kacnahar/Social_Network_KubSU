@@ -1,0 +1,671 @@
+{
+  "sections": {
+    "ads": {
+      "label": "Listings",
+      "caption": "Buy, sell, rentals",
+      "newTitle": "New listing"
+    },
+    "books": {
+      "label": "Books",
+      "caption": "Textbooks: sell, give away, swap",
+      "newTitle": "New book"
+    },
+    "services": {
+      "label": "Services",
+      "caption": "Tutoring, study help",
+      "newTitle": "New service"
+    },
+    "jobs": {
+      "label": "Jobs",
+      "caption": "Part-time work and internships",
+      "newTitle": "New job"
+    }
+  },
+  "kinds": {
+    "buy": "Buy",
+    "sell": "Sell",
+    "rent": "Housing",
+    "give": "Give away",
+    "swap": "Swap"
+  },
+  "rentTerms": {
+    "monthly": "Monthly",
+    "daily": "Daily"
+  },
+  "newTitle": {
+    "buy": "Wanted",
+    "sell": "Sell an item",
+    "rent": "Rent out a place",
+    "services": "Offer a service",
+    "jobs": "Post a job"
+  },
+  "filters": {
+    "all": "All",
+    "things": "Items",
+    "housing": "Housing",
+    "timeToUni": {
+      "m15": "Up to 15 min",
+      "m30": "Up to 30 min",
+      "m60": "Up to 60 min"
+    },
+    "showCount_one": "Show {{count}} listing",
+    "showCount_other": "Show {{count}} listings",
+    "selected": "Selected: {{count}}"
+  },
+  "sorts": {
+    "new": "Date: newest first",
+    "old": "Date: oldest first",
+    "cheap": "Price: low to high",
+    "expensive": "Price: high to low",
+    "az": "Name: A–Z",
+    "za": "Name: Z–A"
+  },
+  "price": {
+    "byAgreement": "Negotiable",
+    "vacancy": "Job",
+    "service": "Service",
+    "negotiable": "Negotiable",
+    "free": "Free",
+    "perDay": "night",
+    "perMonth": "mo"
+  },
+  "draft": {
+    "chooseKind": "Choose a type",
+    "enterTitle": "Enter a title",
+    "maxLength": "No more than {{max}} characters",
+    "enterDescription": "Add a description",
+    "enterDistrict": "Choose a district",
+    "enterPrice": "Enter a price",
+    "enterPriceOrNegotiable": "Enter a price or check “Negotiable”",
+    "digitsOnly": "Numbers only",
+    "priceAboveZero": "Price must be greater than zero",
+    "priceTooBig": "Price is too high"
+  },
+  "common": {
+    "other": "Other",
+    "skip": "Not specified"
+  },
+  "itemCategories": {
+    "books": {
+      "label": "Textbooks and books",
+      "subs": {
+        "0": "Textbooks",
+        "1": "Notes and study guides",
+        "2": "Fiction",
+        "3": "Dictionaries and reference"
+      }
+    },
+    "stationery": {
+      "label": "Stationery and school supplies",
+      "subs": {
+        "0": "Notebooks",
+        "1": "Pens and pencils",
+        "2": "Calculators",
+        "3": "Drawing supplies",
+        "4": "Backpacks and pencil cases"
+      }
+    },
+    "electronics": {
+      "label": "Electronics",
+      "subs": {
+        "0": "Headphones and speakers",
+        "1": "Tablets and e-readers",
+        "2": "Photo and video",
+        "3": "Smartwatches and fitness bands"
+      }
+    },
+    "computers": {
+      "label": "Computers and parts",
+      "subs": {
+        "0": "Laptops",
+        "1": "Monitors",
+        "2": "Keyboards and mice",
+        "3": "Components",
+        "4": "Cables and adapters"
+      }
+    },
+    "phones": {
+      "label": "Phones and accessories",
+      "subs": {
+        "0": "Smartphones",
+        "1": "Cases and screen protectors",
+        "2": "Chargers and cables",
+        "3": "Power banks"
+      }
+    },
+    "clothes": {
+      "label": "Clothing and shoes",
+      "subs": {
+        "0": "Outerwear",
+        "1": "Tops and T-shirts",
+        "2": "Pants and jeans",
+        "3": "Shoes",
+        "4": "Sportswear"
+      }
+    },
+    "accessories": {
+      "label": "Accessories and bags",
+      "subs": {
+        "0": "Bags and backpacks",
+        "1": "Watches",
+        "2": "Jewelry",
+        "3": "Scarves and hats",
+        "4": "Glasses"
+      }
+    },
+    "home": {
+      "label": "Home and dorm",
+      "subs": {
+        "0": "Furniture",
+        "1": "Dishes",
+        "2": "Bedding",
+        "3": "Lighting",
+        "4": "Storage and organization"
+      }
+    },
+    "appliances": {
+      "label": "Appliances",
+      "subs": {
+        "0": "Fridges",
+        "1": "Kettles and microwaves",
+        "2": "Washing machines",
+        "3": "Heaters and fans"
+      }
+    },
+    "sport": {
+      "label": "Sports and outdoors",
+      "subs": {
+        "0": "Bikes and scooters",
+        "1": "Exercise equipment",
+        "2": "Team sports",
+        "3": "Hiking and camping"
+      }
+    },
+    "beauty": {
+      "label": "Beauty and health",
+      "subs": {
+        "0": "Skincare",
+        "1": "Makeup",
+        "2": "Fragrances",
+        "3": "Beauty devices"
+      }
+    },
+    "hobby": {
+      "label": "Hobbies and crafts",
+      "subs": {
+        "0": "Board games",
+        "1": "Needlework",
+        "2": "Art supplies",
+        "3": "Building sets"
+      }
+    },
+    "music": {
+      "label": "Musical instruments",
+      "subs": {
+        "0": "Guitars",
+        "1": "Keyboards",
+        "2": "Drums",
+        "3": "Accessories"
+      }
+    },
+    "tickets": {
+      "label": "Tickets and events",
+      "subs": {
+        "0": "Concerts",
+        "1": "Theater and movies",
+        "2": "Sports events",
+        "3": "Parties"
+      }
+    }
+  },
+  "sell": {
+    "conditionNew": "New",
+    "conditionUsed": "Used",
+    "placeCampus": "University",
+    "placeDorm": "Dorm {{number}}",
+    "descriptionPlaceholder": "Add details: condition, what's included, why you're selling"
+  },
+  "rent": {
+    "housing": {
+      "flat": "Apartment",
+      "room": "Room",
+      "bed": "Shared room",
+      "house": "House"
+    },
+    "timeToUni": {
+      "m10": "Under 10 min",
+      "m20": "10–20 min",
+      "m40": "20–40 min",
+      "m40plus": "Over 40 min"
+    },
+    "term": {
+      "long": "Long-term",
+      "semester": "One semester"
+    },
+    "rooms": {
+      "studio": "Studio"
+    },
+    "utilities": {
+      "included": "Included in rent",
+      "separate": "Paid separately"
+    },
+    "audience": {
+      "one": "Single tenant",
+      "roommate": "Looking for a roommate",
+      "girls": "Women only",
+      "boys": "Men only",
+      "any": "Anyone"
+    },
+    "amenities": {
+      "furniture": "Furniture",
+      "wifi": "Wi-Fi",
+      "washer": "Washing machine",
+      "fridge": "Fridge",
+      "ac": "Air conditioning"
+    },
+    "priceLabelDaily": "Price per night",
+    "priceLabelMonthly": "Price per month",
+    "roomsTitle": {
+      "studio": "studio",
+      "r1": "1-room",
+      "r2": "2-room",
+      "r3": "3-room",
+      "r4plus": "4+ rooms"
+    },
+    "housingFallback": "Housing",
+    "areaShort": "{{area}} m²"
+  },
+  "service": {
+    "categories": {
+      "study": {
+        "label": "Studies",
+        "subs": {
+          "0": "Tutoring",
+          "1": "Help with term papers",
+          "2": "Translation",
+          "3": "Exam prep"
+        }
+      },
+      "beauty": {
+        "label": "Beauty",
+        "subs": {
+          "0": "Manicure",
+          "1": "Haircuts",
+          "2": "Makeup",
+          "3": "Brows and lashes"
+        }
+      },
+      "it": {
+        "label": "IT and design",
+        "subs": {
+          "0": "Websites",
+          "1": "Programming",
+          "2": "Design",
+          "3": "Computer setup"
+        }
+      },
+      "media": {
+        "label": "Photo and video",
+        "subs": {
+          "0": "Photography",
+          "1": "Videography",
+          "2": "Video editing"
+        }
+      },
+      "repair": {
+        "label": "Device repair",
+        "subs": {
+          "0": "Phones",
+          "1": "Laptops"
+        }
+      },
+      "moving": {
+        "label": "Cleaning and moving",
+        "subs": {
+          "0": "Cleaning",
+          "1": "Moving help",
+          "2": "Movers"
+        }
+      },
+      "sport": {
+        "label": "Sports",
+        "subs": {
+          "0": "Training",
+          "1": "Yoga",
+          "2": "Martial arts"
+        }
+      }
+    },
+    "units": {
+      "hour": "per hour",
+      "lesson": "per lesson",
+      "job": "per job",
+      "from": "from"
+    },
+    "formats": {
+      "online": "Online",
+      "home": "At my place",
+      "visit": "At the client's place",
+      "campus": "At the university"
+    },
+    "experience": {
+      "under1": "Under 1 year",
+      "y1to3": "1–3 years",
+      "over3": "Over 3 years"
+    },
+    "times": {
+      "weekdays": "Weekdays",
+      "weekend": "Weekends",
+      "day": "Daytime",
+      "evening": "Evenings",
+      "agree": "Flexible"
+    },
+    "audience": {
+      "boys": "For men",
+      "girls": "For women",
+      "all": "For everyone"
+    },
+    "priceFrom": "from {{amount}}",
+    "priceHour": "{{amount}} / hour",
+    "priceLesson": "{{amount}} / lesson",
+    "priceJob": "{{amount}} / job"
+  },
+  "job": {
+    "fields": {
+      "food": {
+        "label": "Food service",
+        "subs": {
+          "0": "Barista",
+          "1": "Waiter",
+          "2": "Cook",
+          "3": "Cashier"
+        }
+      },
+      "retail": {
+        "label": "Retail",
+        "subs": {
+          "0": "Sales associate",
+          "1": "Cashier",
+          "2": "Merchandiser"
+        }
+      },
+      "office": {
+        "label": "Office and admin",
+        "subs": {
+          "0": "Administrator",
+          "1": "Operator",
+          "2": "Secretary"
+        }
+      },
+      "it": {
+        "label": "IT",
+        "subs": {
+          "0": "Development",
+          "1": "Design",
+          "2": "Support",
+          "3": "Testing"
+        }
+      },
+      "education": {
+        "label": "Education",
+        "subs": {
+          "0": "Tutor",
+          "1": "Camp counselor",
+          "2": "Assistant"
+        }
+      },
+      "delivery": {
+        "label": "Couriers and delivery",
+        "subs": {
+          "0": "On foot",
+          "1": "By car",
+          "2": "By bike"
+        }
+      },
+      "promo": {
+        "label": "Promo and events",
+        "subs": {
+          "0": "Promoter",
+          "1": "Host",
+          "2": "Volunteer"
+        }
+      },
+      "beauty": {
+        "label": "Beauty",
+        "subs": {
+          "0": "Beautician",
+          "1": "Salon receptionist"
+        }
+      }
+    },
+    "units": {
+      "month": "per month",
+      "shift": "per shift",
+      "hour": "per hour"
+    },
+    "employment": {
+      "full": "Full-time",
+      "part": "Part-time",
+      "side": "Side job",
+      "intern": "Internship",
+      "once": "One-time"
+    },
+    "schedule": {
+      "weekdays": "Weekdays",
+      "weekend": "Weekends",
+      "day": "Day",
+      "evening": "Evening",
+      "night": "Night",
+      "flexible": "Flexible"
+    },
+    "format": {
+      "office": "On-site",
+      "remote": "Remote",
+      "hybrid": "Hybrid"
+    },
+    "experience": {
+      "none": "No experience",
+      "under1": "Under 1 year",
+      "y1to3": "1–3 years",
+      "over3": "Over 3 years"
+    },
+    "registration": {
+      "official": "Official",
+      "unofficial": "Unofficial"
+    },
+    "unitShort": {
+      "month": "mo",
+      "shift": "shift",
+      "hour": "hr"
+    },
+    "salaryFrom": "from {{amount}}",
+    "salaryTo": "up to {{amount}}"
+  },
+  "detail": {
+    "allowed": "Allowed",
+    "notAllowed": "Not allowed",
+    "bargain": "Open to offers",
+    "swap": "Swap",
+    "specs": {
+      "category": "Category",
+      "condition": "Condition",
+      "meetingPlace": "Meeting place",
+      "type": "Type",
+      "term": "Lease term",
+      "deposit": "Deposit",
+      "utilities": "Utilities",
+      "audience": "Who it's for",
+      "pets": "Pets",
+      "smoking": "Smoking",
+      "timeToUni": "Time to university",
+      "forWhom": "Who it's for",
+      "format": "Format",
+      "district": "District",
+      "experience": "Experience",
+      "whenConvenient": "Availability",
+      "field": "Industry",
+      "schedule": "Schedule",
+      "registration": "Contract"
+    },
+    "roomsCount": "{{rooms}}-room",
+    "floorOf": "floor {{floor}}/{{floors}}",
+    "floor": "floor {{floor}}",
+    "noDeposit": "No deposit",
+    "studyFriendly": "Fits around classes",
+    "respond": "Apply",
+    "write": "Message",
+    "sinceText": "Member since {{month}} {{year}}",
+    "adsCount_one": "{{count}} listing",
+    "adsCount_other": "{{count}} listings"
+  },
+  "filterSheet": {
+    "title": "Filters",
+    "reset": "Reset",
+    "categories": "Categories",
+    "general": "General",
+    "priceFrom": "Price from",
+    "priceTo": "Price to",
+    "district": "District",
+    "anyM": "Any",
+    "anyN": "Any",
+    "anyF": "Any",
+    "anyP": "Any",
+    "withPhoto": "With photos only",
+    "category": "Category",
+    "condition": "Condition",
+    "housingType": "Property type",
+    "term": "Lease term",
+    "rooms": "Rooms",
+    "areaFrom": "Area from",
+    "areaTo": "to",
+    "areaUnit": "m²",
+    "audience": "Who it's for",
+    "timeToUni": "Time to university",
+    "amenities": "Amenities",
+    "utilitiesIncluded": "Utilities included",
+    "pets": "Pets allowed",
+    "employment": "Employment",
+    "salaryFrom": "Salary from",
+    "currency": "₽",
+    "selectAll": "{{name}}: select all"
+  },
+  "photos": {
+    "add": "Add photo",
+    "photoOf": "Photo {{index}} of {{count}}",
+    "cover": "Cover",
+    "remove": "Remove photo {{index}}",
+    "crop": "Crop photo {{index}}",
+    "pickFailed": "Couldn't select the photo. Try again",
+    "noCameraAccess": "No camera access. Allow it in your phone settings",
+    "cameraUnavailable": "Camera isn't available on this device. Choose a photo from your gallery",
+    "gallery": "Gallery",
+    "camera": "Camera",
+    "cropTitle": "Crop photo",
+    "photoOfAd": "Photo: {{title}}"
+  },
+  "form": {
+    "leaveTitle": "Discard changes?",
+    "leaveMessage": "Everything you entered will be lost",
+    "leave": "Discard",
+    "stay": "Keep editing",
+    "description": "Description",
+    "name": "Title",
+    "price": "Price",
+    "specify": "Add",
+    "parameters": "Details"
+  },
+  "adForm": {
+    "priceDay": "Price per night, ₽",
+    "priceMonth": "Price per month, ₽",
+    "price": "Price, ₽",
+    "photosHeader": "Photos · {{count}} of {{max}}",
+    "counter": "{{count}} of {{max}}"
+  },
+  "rentForm": {
+    "term": "Lease term",
+    "area": "Area",
+    "floor": "Floor",
+    "floors": "Total floors",
+    "smoking": "Smoking allowed",
+    "descriptionPlaceholder": "Add details: what's nearby, house rules, move-in terms"
+  },
+  "serviceForm": {
+    "photoCaption": "Examples of your work. Optional",
+    "name": "Service name",
+    "nameHint": "E.g. calculus tutor",
+    "priceUnit": "Price unit",
+    "descriptionPlaceholder": "Add details: what's included, experience, terms"
+  },
+  "jobForm": {
+    "photoCaption": "Logo or photo of the workplace. Optional",
+    "position": "Job title",
+    "positionHint": "E.g. barista",
+    "company": "Company or employer",
+    "salaryUnit": "Pay period",
+    "descriptionPlaceholder": "Responsibilities, requirements, conditions"
+  },
+  "phone": {
+    "label": "Contact phone",
+    "available": "Available on this number"
+  },
+  "screen": {
+    "add": "Add listing",
+    "searchPlaceholder": "Search listings",
+    "sort": "Sort",
+    "sortChanged": "Sort: custom",
+    "filtersActive": "Filters: {{count}} active",
+    "resetFilters": "Reset filters",
+    "sortTitle": "Sort by"
+  },
+  "address": {
+    "label": "Address"
+  },
+  "card": {
+    "campus": "Campus"
+  },
+  "detailScreen": {
+    "collapse": "Show less",
+    "showFull": "Show more",
+    "openProfile": "{{name}}. Open profile",
+    "stats": "Stats",
+    "call": "Call",
+    "writeIn": "Message on {{name}}",
+    "numberCopied": "Number copied. Open MAX and paste it into search",
+    "profileSoon": "Seller profiles will open once the server is ready",
+    "seller": "Seller",
+    "landlord": "Landlord",
+    "performer": "Provider",
+    "vacancyAuthor": "Posted by",
+    "yourAd": "This is your listing",
+    "more": "More",
+    "unfavorite": "Remove from saved",
+    "favorite": "Save",
+    "messagesSoon": "Direct messages are coming soon",
+    "editSoon": "Editing listings is coming soon",
+    "statsSoon": "Stats are coming soon",
+    "unpublish": "Unpublish",
+    "unpublishSoon": "Unpublishing is coming soon",
+    "reportThanks": "Thanks, your report was sent",
+    "deleteTitle": "Delete listing?",
+    "deleteMessage": "It will be removed from the list. This can't be undone",
+    "deleted": "Listing deleted",
+    "photoFullscreen": "Photo {{index}} of {{count}}. Open full screen",
+    "doubleTapZoom": "Double-tap to zoom"
+  },
+  "notFound": {
+    "title": "Listing not found",
+    "text": "It may have been taken down",
+    "toCatalog": "Go to Catalog"
+  },
+  "chooser": {
+    "sellCaption": "Electronics, clothes, books…",
+    "rentCaption": "Room, apartment, shared housing",
+    "servicesCaption": "Tutoring, repairs, photography…",
+    "jobsCaption": "Jobs and side gigs",
+    "title": "What do you want to post?"
+  },
+  "list": {
+    "nothingFound": "No results. Try different keywords",
+    "empty": "Nothing here yet"
+  }
+}

@@ -1,5 +1,6 @@
 import type { EventItem } from '@app/shared';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { darkColors, radius, type } from '../../ui/theme';
 import { coverUri } from './EventCover';
 import { EVENT_CATEGORY_LABEL, eventLine } from './eventsView';
@@ -12,7 +13,7 @@ export function EventCard({ event, onOpen }: { event: EventItem; onOpen: () => v
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${event.title}. ${eventLine(event)}. Посмотреть`}
+      accessibilityLabel={t('catalog.events.cardLabel', { title: event.title, line: eventLine(event) })}
       onPress={onOpen}
       style={({ pressed }) => [styles.card, { backgroundColor: D.surfaceSecondary, opacity: pressed ? 0.92 : 1 }]}
     >
@@ -31,7 +32,7 @@ export function EventCard({ event, onOpen }: { event: EventItem; onOpen: () => v
           </Text>
         </View>
         <View style={[styles.button, { backgroundColor: D.textPrimary }]}>
-          <Text style={[type.footnote, styles.buttonText, { color: D.background }]}>Посмотреть</Text>
+          <Text style={[type.footnote, styles.buttonText, { color: D.background }]}>{t('catalog.events.view')}</Text>
         </View>
       </View>
     </Pressable>

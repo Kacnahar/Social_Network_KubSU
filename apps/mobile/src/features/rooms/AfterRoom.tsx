@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { Button, Screen } from '../../ui/components';
 import { type, useColors } from '../../ui/theme';
 
@@ -23,10 +24,10 @@ export function AfterRoom({ nicknames, onDone }: AfterRoomProps) {
     return (
       <Screen>
         <Text accessibilityRole="header" style={[type.largeTitle, { color: colors.text }]}>
-          Комната закончилась
+          {t('rooms.after.ended')}
         </Text>
-        <Text style={[type.body, { color: colors.muted }]}>Спасибо, что были с нами. Загляните в следующий раз.</Text>
-        <Button title="К комнатам" onPress={onDone} />
+        <Text style={[type.body, { color: colors.muted }]}>{t('rooms.after.thanks')}</Text>
+        <Button title={t('rooms.toRooms')} onPress={onDone} />
       </Screen>
     );
   }
@@ -35,9 +36,9 @@ export function AfterRoom({ nicknames, onDone }: AfterRoomProps) {
     <Screen align="top">
       <View style={styles.heading}>
         <Text accessibilityRole="header" style={[type.largeTitle, { color: colors.text }]}>
-          Хотите пообщаться ещё?
+          {t('rooms.after.title')}
         </Text>
-        <Text style={[type.body, { color: colors.muted }]}>Отметьте тех, с кем было интересно</Text>
+        <Text style={[type.body, { color: colors.muted }]}>{t('rooms.after.subtitle')}</Text>
       </View>
 
       <View>
@@ -50,7 +51,7 @@ export function AfterRoom({ nicknames, onDone }: AfterRoomProps) {
               {nickname}
             </Text>
             <Switch
-              accessibilityLabel={`Пообщаться ещё: ${nickname}`}
+              accessibilityLabel={t('rooms.after.switchLabel', { nickname })}
               value={marked[nickname] ?? false}
               onValueChange={(value) => setMarked((current) => ({ ...current, [nickname]: value }))}
               trackColor={{ false: colors.fill, true: colors.accent }}
@@ -61,15 +62,15 @@ export function AfterRoom({ nicknames, onDone }: AfterRoomProps) {
       </View>
 
       <View style={[styles.note, { backgroundColor: colors.fill }]}>
-        <Text style={[type.subhead, styles.noteTitle, { color: colors.text }]}>Никто не узнает, если не взаимно</Text>
+        <Text style={[type.subhead, styles.noteTitle, { color: colors.text }]}>{t('rooms.after.noteTitle')}</Text>
         <Text style={[type.footnote, { color: colors.muted }]}>
-          Человек увидит вашу отметку, только если тоже отметит вас. Отметить можно в течение 24 часов после комнаты.
+          {t('rooms.after.noteText')}
         </Text>
       </View>
 
-      <Button title={count > 0 ? `Готово · отмечено ${count}` : 'Готово'} onPress={onDone} />
+      <Button title={count > 0 ? t('rooms.after.doneMarked', { count }) : t('common.done')} onPress={onDone} />
       <Text style={[type.footnote, styles.stub, { color: colors.muted }]}>
-        Раздел в разработке: отметки пока не сохраняются
+        {t('rooms.after.stub')}
       </Text>
     </Screen>
   );

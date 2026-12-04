@@ -6,6 +6,7 @@ import { SearchField } from '../../ui/SearchField';
 import { radius, type, useColors, useReduceMotion, useScheme } from '../../ui/theme';
 import { fetchGifs, hasGiphy } from './giphy';
 import { searchTestGifs, splitColumns, type Gif } from './gifs';
+import { t } from '../../i18n';
 
 const COLUMNS = 2;
 const GAP = 8;
@@ -56,17 +57,17 @@ export function GifBrowser({ active, onPick, headerRight }: { active: boolean; o
     <View style={styles.fill}>
       <View style={styles.bar}>
         <View style={styles.search}>
-          <SearchField value={query} onChangeText={setQuery} placeholder="Поиск GIF" />
+          <SearchField value={query} onChangeText={setQuery} placeholder={t('feed.gif.search')} />
         </View>
         {headerRight}
       </View>
 
       <ScrollView style={styles.fill} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <Text style={[type.footnote, { color: colors.textSecondary }]}>{query.trim() ? 'Результаты поиска' : 'Популярные'}</Text>
-        {__DEV__ && !hasGiphy ? <Text style={[type.caption, { color: colors.muted }]}>Тестовые плитки: ключа GIPHY пока нет</Text> : null}
+        <Text style={[type.footnote, { color: colors.textSecondary }]}>{query.trim() ? t('feed.gif.results') : t('feed.gif.popular')}</Text>
+        {__DEV__ && !hasGiphy ? <Text style={[type.caption, { color: colors.muted }]}>{t('feed.gif.testTiles')}</Text> : null}
         {loading && gifs.length === 0 ? <ActivityIndicator color={colors.muted} style={styles.state} /> : null}
-        {failed ? <Text style={[type.body, styles.state, { color: colors.muted }]}>Не получилось загрузить GIF. Проверьте интернет</Text> : null}
-        {!loading && !failed && gifs.length === 0 ? <Text style={[type.body, styles.state, { color: colors.muted }]}>Ничего не нашлось. Попробуйте другие слова</Text> : null}
+        {failed ? <Text style={[type.body, styles.state, { color: colors.muted }]}>{t('feed.gif.failed')}</Text> : null}
+        {!loading && !failed && gifs.length === 0 ? <Text style={[type.body, styles.state, { color: colors.muted }]}>{t('feed.gif.nothing')}</Text> : null}
         <View style={styles.grid} onLayout={(event) => setGridWidth(Math.floor(event.nativeEvent.layout.width))}>
           {columns.map((column, index) => (
             <View key={index} style={styles.column}>
@@ -96,8 +97,8 @@ export function GifPicker({ visible, onPick, onClose }: { visible: boolean; onPi
               active={visible}
               onPick={onPick}
               headerRight={
-                <Pressable accessibilityRole="button" accessibilityLabel="Закрыть" onPress={onClose} style={({ pressed }) => [styles.cancelHit, { opacity: pressed ? 0.4 : 1 }]}>
-                  <Text style={[type.body, styles.cancel, { color: colors.textPrimary }]}>Отмена</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={onClose} style={({ pressed }) => [styles.cancelHit, { opacity: pressed ? 0.4 : 1 }]}>
+                  <Text style={[type.body, styles.cancel, { color: colors.textPrimary }]}>{t('common.cancel')}</Text>
                 </Pressable>
               }
             />
@@ -110,7 +111,7 @@ export function GifPicker({ visible, onPick, onClose }: { visible: boolean; onPi
 
 // Окно снизу на полэкрана («Отправить GIF» в комментариях): общий `BottomSheet` с ручкой и заголовком; закрывается свайпом вниз
 // или нажатием на затемнённый фон; потянув вверх, окно раскрывается выше
-export function GifSheet({ visible, title = 'Отправить GIF', onPick, onClose }: { visible: boolean; title?: string; onPick: (gif: Gif) => void; onClose: () => void }) {
+export function GifSheet({ visible, title = t('feed.gif.send'), onPick, onClose }: { visible: boolean; title?: string; onPick: (gif: Gif) => void; onClose: () => void }) {
   return (
     <BottomSheet visible={visible} title={title} expandable onClose={onClose}>
       <GifBrowser active={visible} onPick={onPick} />
@@ -137,7 +138,7 @@ export function GifPreview({ gif, width, onFill = false }: { gif: Gif; width: nu
 
 function GifTile({ gif, width, onPress }: { gif: Gif; width: number; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Выбрать GIF: ${gif.title}`} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('feed.gif.pick', { title: gif.title })} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
       <GifPreview gif={gif} width={width} />
     </Pressable>
   );

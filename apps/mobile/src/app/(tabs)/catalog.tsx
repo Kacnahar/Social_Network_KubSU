@@ -8,8 +8,10 @@ import { ChatGlyph, TagGlyph, TicketGlyph } from '../../features/catalog/Catalog
 import { SectionRow } from '../../features/catalog/SectionRow';
 import { EventRow } from '../../features/events/EventRow';
 import { EVENTS, upcoming } from '../../features/events/events';
-import { filterTopics, useTopics } from '../../features/forum/forum';
+import { filterTopics } from '../../features/forum/forum';
+import { useTopics } from '../../features/forum/store';
 import { TopicRow } from '../../features/forum/TopicRow';
+import { t } from '../../i18n';
 import { Screen, Title } from '../../ui/components';
 import { SearchField } from '../../ui/SearchField';
 import { type, useColors } from '../../ui/theme';
@@ -33,23 +35,23 @@ export default function CatalogScreen() {
 
   return (
     <Screen align="top">
-      <Title>Каталог</Title>
-      <SearchField value={query} onChangeText={setQuery} placeholder="Поиск по всем разделам" />
+      <Title>{t('catalog.title')}</Title>
+      <SearchField value={query} onChangeText={setQuery} placeholder={t('catalog.searchAll')} />
 
       {searching ? (
         nothing ? (
-          <Text style={[type.body, styles.empty, { color: colors.muted }]}>Ничего не нашлось. Попробуйте другие слова</Text>
+          <Text style={[type.body, styles.empty, { color: colors.muted }]}>{t('catalog.nothingFound')}</Text>
         ) : (
           <View style={styles.results}>
-            {adsFound.length > 0 ? <Text style={[type.headline, { color: colors.text }]}>Объявления</Text> : null}
+            {adsFound.length > 0 ? <Text style={[type.headline, { color: colors.text }]}>{t('catalog.sections.ads')}</Text> : null}
             {adsFound.map((ad) => (
               <AdRow key={ad.adId} ad={ad} now={now} showSection onPress={() => openAd(ad)} />
             ))}
-            {topicsFound.length > 0 ? <Text style={[type.headline, { color: colors.text }]}>Форум</Text> : null}
+            {topicsFound.length > 0 ? <Text style={[type.headline, { color: colors.text }]}>{t('catalog.sections.forum')}</Text> : null}
             {topicsFound.map((topic) => (
               <TopicRow key={topic.topicId} topic={topic} now={now} onPress={() => router.push('/catalog/forum')} />
             ))}
-            {eventsFound.length > 0 ? <Text style={[type.headline, { color: colors.text }]}>Афиша</Text> : null}
+            {eventsFound.length > 0 ? <Text style={[type.headline, { color: colors.text }]}>{t('catalog.sections.events')}</Text> : null}
             {eventsFound.map((event) => (
               <EventRow key={event.eventId} event={event} onPress={() => router.push('/catalog/events')} />
             ))}
@@ -57,9 +59,9 @@ export default function CatalogScreen() {
         )
       ) : (
         <View style={styles.cards}>
-          <SectionRow index={0} title="Объявления" caption="Купить, продать, жильё, работа" icon={(color) => <TagGlyph color={color} size={24} />} onPress={() => router.push({ pathname: '/catalog/[section]', params: { section: 'ads' } })} />
-          <SectionRow index={1} title="Форум" caption="Вопросы и обсуждения" icon={(color) => <ChatGlyph color={color} size={24} />} onPress={() => router.push('/catalog/forum')} />
-          <SectionRow index={2} title="Афиша" caption="События университета" icon={(color) => <TicketGlyph color={color} size={24} />} onPress={() => router.push('/catalog/events')} />
+          <SectionRow index={0} title={t('catalog.sections.ads')} caption={t('catalog.sections.adsCaption')} icon={(color) => <TagGlyph color={color} size={24} />} onPress={() => router.push({ pathname: '/catalog/[section]', params: { section: 'ads' } })} />
+          <SectionRow index={1} title={t('catalog.sections.forum')} caption={t('catalog.sections.forumCaption')} icon={(color) => <ChatGlyph color={color} size={24} />} onPress={() => router.push('/catalog/forum')} />
+          <SectionRow index={2} title={t('catalog.sections.events')} caption={t('catalog.sections.eventsCaption')} icon={(color) => <TicketGlyph color={color} size={24} />} onPress={() => router.push('/catalog/events')} />
         </View>
       )}
     </Screen>

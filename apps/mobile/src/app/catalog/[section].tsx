@@ -14,6 +14,7 @@ import { IconButton } from '../../ui/IconButton';
 import { PlusButton } from '../../ui/PlusButton';
 import { SearchField } from '../../ui/SearchField';
 import { type, useColors } from '../../ui/theme';
+import { t } from '../../i18n';
 
 // Раздел каталога («Объявления» с категориями Купить, Продать, Аренда жилья, Услуги, Вакансии): «назад» и «+», заголовок, поиск, чипы типов и список
 export default function SectionScreen() {
@@ -48,13 +49,13 @@ function ListSection({ section, category: initialCategory }: { section: AdSectio
         <BackButton inline onPress={back} />
         {/* Гость объявления только смотрит: кнопки добавления у него нет */}
         {can(account.role, 'publish') ? (
-          <PlusButton label="Добавить объявление" onPress={() => router.push({ pathname: '/ad/new', params: merged && category && category !== 'buy' ? { category } : {} })} />
+          <PlusButton label={t('ads.screen.add')} onPress={() => router.push({ pathname: '/ad/new', params: merged && category && category !== 'buy' ? { category } : {} })} />
         ) : (
           <View style={styles.space} />
         )}
       </View>
-      <Title>{meta?.label ?? 'Каталог'}</Title>
-      <SearchField value={query} onChangeText={setQuery} placeholder="Поиск" />
+      <Title>{meta?.label ?? t('common.tabs.catalog')}</Title>
+      <SearchField value={query} onChangeText={setQuery} placeholder={t('common.search')} />
       {merged ? (
         <Chips scroll options={AD_CATEGORIES.map(({ value, label }) => ({ value, label }))} value={category} onChange={(value) => setCategory(isCategory(value) ? value : null)} />
       ) : kinds.length > 0 ? (
@@ -73,7 +74,7 @@ function ListSection({ section, category: initialCategory }: { section: AdSectio
         ListHeaderComponent={header}
         ListEmptyComponent={
           <Text style={[type.body, styles.empty, { color: colors.muted }]}>
-            {query.trim() ? 'Ничего не нашлось. Попробуйте другие слова' : 'Здесь пока пусто'}
+            {query.trim() ? t('ads.list.nothingFound') : t('ads.list.empty')}
           </Text>
         }
         contentContainerStyle={styles.content}

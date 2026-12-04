@@ -1,6 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
+import { EXAMPLES } from '../../features/rooms/testData';
 import { Button, Screen, Title } from '../../ui/components';
 import { BackButton } from '../../ui/BackButton';
 import { IconButton } from '../../ui/IconButton';
@@ -11,21 +13,6 @@ import { type, useColors } from '../../ui/theme';
 // ВАЖНО. Это макет на выдуманных данных: сервера для отметок и раскрытия нет, и до решения юриста
 // и управляющих его делать нельзя (см. docs/ROADMAP.md, часть 2.3). Здесь нет ни одного настоящего
 // человека и ни одного запроса к серверу — экран ничего не раскрывает и не связывает ник с профилем.
-
-type Pair = {
-  id: string;
-  nickname: string;
-  // 0 — совпало, ничего не открыто; 1 — факультет, курс, интересы; 2 — имя и соцсеть
-  step: 0 | 1 | 2;
-  facts: string;
-  identity: string;
-};
-
-const EXAMPLES: Pair[] = [
-  { id: 'e1', nickname: 'Тихий кит', step: 2, facts: 'Журналистика · 3 курс · кино, бег', identity: 'Даша · tg: @example_dasha' },
-  { id: 'e2', nickname: 'Северный ветер', step: 1, facts: 'Математика · 2 курс · шахматы, гитара', identity: 'Откроется на второй ступени' },
-  { id: 'e3', nickname: 'Мятный чай', step: 0, facts: 'Откроется на первой ступени', identity: 'Откроется на второй ступени' },
-];
 
 export default function VoiceFriendsScreen() {
   const router = useRouter();
@@ -45,13 +32,13 @@ export default function VoiceFriendsScreen() {
         <BackButton inline onPress={back} />
       </View>
       <View style={styles.heading}>
-        <Title>Знакомые</Title>
-        <Text style={[type.body, { color: colors.muted }]}>Люди, с которыми совпало «хочу пообщаться ещё»</Text>
+        <Title>{t('rooms.friends.title')}</Title>
+        <Text style={[type.body, { color: colors.muted }]}>{t('rooms.friends.subtitle')}</Text>
       </View>
 
       <View style={[styles.banner, { backgroundColor: colors.highlightTint }]}>
         <Text style={[type.footnote, styles.bannerText, { color: colors.live }]}>
-          Пример. Раздел ещё не работает: ниже выдуманные люди, чтобы показать, как это будет выглядеть
+          {t('rooms.friends.banner')}
         </Text>
       </View>
 
@@ -66,20 +53,20 @@ export default function VoiceFriendsScreen() {
                 <Text numberOfLines={1} style={[type.headline, { color: colors.text }]}>
                   {pair.nickname}
                 </Text>
-                <Text style={[type.footnote, { color: colors.muted }]}>Открыто ступеней: {pair.step} из 2</Text>
+                <Text style={[type.footnote, { color: colors.muted }]}>{t('rooms.friends.stepsOpen', { step: pair.step })}</Text>
               </View>
             </View>
 
-            <Step number={1} title="Факультет, курс, интересы" value={pair.facts} open={pair.step >= 1} />
-            <Step number={2} title="Имя и соцсеть" value={pair.identity} open={pair.step >= 2} />
+            <Step number={1} title={t('rooms.friends.step1')} value={pair.facts ?? t('rooms.friends.opensStep1')} open={pair.step >= 1} />
+            <Step number={2} title={t('rooms.friends.step2')} value={pair.identity ?? t('rooms.friends.opensStep2')} open={pair.step >= 2} />
 
             {pair.step < 2 ? (
-              <Button size="compact" variant="secondary" title="Открыть следующую ступень" onPress={() => openNext(pair.id)} />
+              <Button size="compact" variant="secondary" title={t('rooms.friends.openNext')} onPress={() => openNext(pair.id)} />
             ) : (
-              <Button size="compact" title="Написать" onPress={() => setNote('Чат появится позже')} />
+              <Button size="compact" title={t('rooms.friends.write')} onPress={() => setNote(t('rooms.friends.chatLater'))} />
             )}
             {pair.step < 2 ? (
-              <Text style={[type.footnote, { color: colors.muted }]}>Ступень откроется, когда согласятся оба</Text>
+              <Text style={[type.footnote, { color: colors.muted }]}>{t('rooms.friends.bothAgree')}</Text>
             ) : null}
           </View>
         ))}

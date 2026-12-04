@@ -3,6 +3,7 @@ import { formatPostTime } from '../../lib/relativeTime';
 import { radius, type, useColors } from '../../ui/theme';
 import { AdPhoto } from './AdPhoto';
 import { cardPrice, type Ad } from './ads';
+import { t } from '../../i18n';
 
 // Карточка сетки 2×2: фото сверху (4:3), жирная цена, название в одну строку, серым место · время.
 // Без рамок и теней; нет фото — плашка с иконкой.
@@ -10,7 +11,7 @@ export function AdCard({ ad, now, onPress }: { ad: Ad; now: Date; onPress: () =>
   const colors = useColors();
   const price = cardPrice(ad);
   // У вакансии из формы вместо места — компания
-  const meta = `${ad.jobDetails?.company ?? ad.district ?? 'Кампус'} · ${formatPostTime(new Date(ad.createdAt), now)}`;
+  const meta = `${ad.jobDetails?.company ?? ad.district ?? t('ads.card.campus')} · ${formatPostTime(new Date(ad.createdAt), now)}`;
   return (
     <Pressable
       accessibilityRole="button"

@@ -2,6 +2,7 @@ import { mediaPath, type STORY_TEXT_FONTS, type StoryOverlay, type StoryOverlayI
 import type { ReactNode } from 'react';
 import { Image, Platform, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { t } from '../../i18n';
 import { mediaUrl } from '../../lib/api';
 import { type } from '../../ui/theme';
 import { scaledFont, textBackground } from './storyOverlay';
@@ -65,7 +66,7 @@ export function OverlayItemBody({ item, width }: { item: OverlayObject; width: n
     const w = width * 0.62;
     const h = (w * item.height) / item.width;
     const src = (item as { uri?: string }).uri ?? mediaUrl(mediaPath(item.mediaId));
-    return src ? <Image source={{ uri: src }} accessibilityLabel="Фото" style={{ width: w, height: h, borderRadius: 8 }} /> : null;
+    return src ? <Image source={{ uri: src }} accessibilityLabel={t('stories.overlay.photo')} style={{ width: w, height: h, borderRadius: 8 }} /> : null;
   }
   if (item.type === 'tag') {
     return (

@@ -2,6 +2,7 @@ import type { EventItem } from '@app/shared';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { useSignedIn } from '../../lib/session';
 import { useFail } from '../../lib/useFail';
 import { Avatar } from '../../ui/Avatar';
@@ -52,7 +53,7 @@ export function EventSheet({ event, canAttend, onClose, onChanged }: { event: Ev
   const share = async () => {
     if (!item) return;
     try {
-      await Share.share({ message: `${item.title} — ${eventDay(item.startsAt)}, ${eventTime(item.startsAt)}, ${item.place}` });
+      await Share.share({ message: t('catalog.events.shareMessage', { title: item.title, day: eventDay(item.startsAt), time: eventTime(item.startsAt), place: item.place }) });
     } catch {
       // Закрыли меню «Поделиться» — ничего не делаем
     }
@@ -76,7 +77,7 @@ export function EventSheet({ event, canAttend, onClose, onChanged }: { event: Ev
             </View>
           </View>
 
-          {item.organizer ? <Text style={[type.footnote, { color: colors.muted }]}>Организатор: {item.organizer}</Text> : null}
+          {item.organizer ? <Text style={[type.footnote, { color: colors.muted }]}>{t('catalog.events.organizer', { name: item.organizer })}</Text> : null}
 
           {item.description ? (
             <View style={styles.block}>
@@ -85,14 +86,14 @@ export function EventSheet({ event, canAttend, onClose, onChanged }: { event: Ev
               </Text>
               {item.description.length > LONG_TEXT && !more ? (
                 <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setMore(true)} style={styles.moreLink}>
-                  <Text style={[type.subhead, styles.moreText, { color: colors.textSecondary }]}>Ещё</Text>
+                  <Text style={[type.subhead, styles.moreText, { color: colors.textSecondary }]}>{t('catalog.events.more')}</Text>
                 </Pressable>
               ) : null}
             </View>
           ) : null}
 
           <View style={styles.going}>
-            <Text style={[type.subhead, styles.goingText, { color: colors.text }]}>Идут: {item.attendeeCount}</Text>
+            <Text style={[type.subhead, styles.goingText, { color: colors.text }]}>{t('catalog.events.going', { count: item.attendeeCount })}</Text>
             <View style={styles.faces}>
               {item.attendees.map((person, index) => (
                 <View key={person.profileId} style={[styles.face, { borderColor: colors.card, marginLeft: index === 0 ? 0 : -8 }]}>
@@ -114,11 +115,11 @@ export function EventSheet({ event, canAttend, onClose, onChanged }: { event: Ev
                   { opacity: pressed ? 0.8 : 1 },
                 ]}
               >
-                <Text style={[type.subhead, styles.mainText, { color: item.goingByMe ? colors.text : colors.onPrimary }]}>{item.goingByMe ? 'Вы идёте' : 'Пойду'}</Text>
+                <Text style={[type.subhead, styles.mainText, { color: item.goingByMe ? colors.text : colors.onPrimary }]}>{item.goingByMe ? t('catalog.events.youGo') : t('catalog.events.iWillGo')}</Text>
               </Pressable>
             ) : (
               <Pressable accessibilityRole="button" onPress={invite.ask} style={({ pressed }) => [styles.main, { backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}>
-                <Text numberOfLines={1} style={[type.subhead, styles.mainText, { color: colors.onPrimary }]}>Войдите, чтобы отметиться</Text>
+                <Text numberOfLines={1} style={[type.subhead, styles.mainText, { color: colors.onPrimary }]}>{t('catalog.events.signIn')}</Text>
               </Pressable>
             )}
           </View>
@@ -131,12 +132,12 @@ export function EventSheet({ event, canAttend, onClose, onChanged }: { event: Ev
               }}
               style={({ pressed }) => [styles.small, { backgroundColor: colors.fill, opacity: pressed ? 0.7 : 1 }]}
             >
-              <Text style={[type.subhead, styles.smallText, { color: colors.text }]}>На карте</Text>
+              <Text style={[type.subhead, styles.smallText, { color: colors.text }]}>{t('catalog.events.onMap')}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => showToast('Напоминание скоро появится')} style={({ pressed }) => [styles.small, { backgroundColor: colors.fill, opacity: pressed ? 0.7 : 1 }]}>
-              <Text style={[type.subhead, styles.smallText, { color: colors.text }]}>Напомнить</Text>
+            <Pressable accessibilityRole="button" onPress={() => showToast(t('catalog.events.remindSoon'))} style={({ pressed }) => [styles.small, { backgroundColor: colors.fill, opacity: pressed ? 0.7 : 1 }]}>
+              <Text style={[type.subhead, styles.smallText, { color: colors.text }]}>{t('catalog.events.remind')}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Поделиться" onPress={() => void share()} style={({ pressed }) => [styles.icon, { backgroundColor: colors.fill, opacity: pressed ? 0.7 : 1 }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('common.share')} onPress={() => void share()} style={({ pressed }) => [styles.icon, { backgroundColor: colors.fill, opacity: pressed ? 0.7 : 1 }]}>
               <ShareIcon color={colors.textPrimary} size={20} />
             </Pressable>
           </View>

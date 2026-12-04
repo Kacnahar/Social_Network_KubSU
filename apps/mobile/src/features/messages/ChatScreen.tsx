@@ -15,6 +15,7 @@ import { ChatComposer } from './ChatComposer';
 import { MessageBubble } from './MessageBubble';
 import { MuteIcon } from './MessageIcons';
 import { buildThread } from './thread';
+import { t } from '../../i18n';
 
 // Экран переписки (макет): сообщения хранятся только в памяти экрана, на сервер ничего не уходит
 export function ChatScreen() {
@@ -40,7 +41,7 @@ export function ChatScreen() {
   const person = chat.personId ? PEOPLE[chat.personId] : undefined;
   const group = chat.kind === 'group';
   const back = () => (router.canGoBack() ? router.back() : router.replace('/messages'));
-  const status = group ? `${chat.members} участников` : chat.online ? 'в сети' : (chat.lastSeen ?? '');
+  const status = group ? t('messages.chat.members', { count: chat.members }) : chat.online ? t('messages.chat.online') : (chat.lastSeen ?? '');
 
   // Имя и статус ведут в профиль (в группе — в «Информацию о группе»); аватарка с кольцом открывает истории, без кольца — профиль
   const openHeaderTitle = () => (group ? router.push({ pathname: '/messages/group', params: { chatId: chat.id } }) : chat.personId ? openProfile(router, chat.personId) : undefined);
@@ -62,7 +63,7 @@ export function ChatScreen() {
           <View style={[styles.header, { borderBottomColor: colors.border }]}>
             <BackButton inline onPress={back} />
             <RingAvatar personId={chat.personId} name={chat.title} size={34} onPress={openHeaderAvatar} />
-            <Pressable accessibilityRole="link" accessibilityLabel={group ? `Информация о группе: ${chat.title}` : `Профиль: ${chat.title}`} onPress={openHeaderTitle} style={({ pressed }) => [styles.titleCol, { opacity: pressed ? 0.6 : 1 }]}>
+            <Pressable accessibilityRole="link" accessibilityLabel={group ? t('messages.chat.groupInfo', { title: chat.title }) : t('messages.chat.profile', { title: chat.title })} onPress={openHeaderTitle} style={({ pressed }) => [styles.titleCol, { opacity: pressed ? 0.6 : 1 }]}>
               <View style={styles.nameLine}>
                 <Text numberOfLines={1} style={[type.headline, styles.name, { color: colors.textPrimary }]}>
                   {chat.title}
@@ -74,7 +75,7 @@ export function ChatScreen() {
                 // «печатает…» только здесь, под именем, вместо «в сети»; три точки бегут
                 <View style={styles.typingLine}>
                   <Text numberOfLines={1} style={[type.footnote, { color: colors.text }]}>
-                    {chat.typingBy ? `${chat.typingBy} печатает` : 'печатает'}
+                    {chat.typingBy ? t('messages.chat.typingBy', { name: chat.typingBy }) : t('messages.chat.typing')}
                   </Text>
                   <TypingDots color={colors.text} />
                 </View>
@@ -85,7 +86,7 @@ export function ChatScreen() {
               )}
             </Pressable>
             <View ref={menu.ref} collapsable={false}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Меню чата" onPress={() => menu.measure(setMenuAt)} style={({ pressed }) => [styles.more, { opacity: pressed ? 0.4 : 1 }]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('messages.chat.menu')} onPress={() => menu.measure(setMenuAt)} style={({ pressed }) => [styles.more, { opacity: pressed ? 0.4 : 1 }]}>
                 <DotsIcon color={colors.textPrimary} />
               </Pressable>
             </View>
@@ -116,11 +117,11 @@ export function ChatScreen() {
       </SafeAreaView>
 
       <Popover visible={menuAt !== null} anchor={menuAt} onClose={() => setMenuAt(null)}>
-        <PopoverItem first title="Медиафайлы" icon={<GalleryIcon color={colors.textPrimary} />} onPress={() => { setMenuAt(null); router.push({ pathname: '/messages/media', params: { chatId: chat.id } }); }} />
-        <PopoverItem title="Поиск по чату" icon={<SearchIcon color={colors.textPrimary} />} onPress={() => { setMenuAt(null); showToast('Скоро появится'); }} />
-        <PopoverItem title="Без звука" icon={<MuteIcon color={colors.textPrimary} size={20} />} onPress={() => { setMenuAt(null); showToast('Скоро появится'); }} />
-        <PopoverItem title="Очистить историю" icon={<TrashIcon color={colors.textPrimary} />} onPress={() => { setMenuAt(null); showToast('Скоро появится'); }} />
-        <PopoverItem danger title="Заблокировать" icon={<BlockIcon color={colors.danger} />} onPress={() => { setMenuAt(null); showToast('Скоро появится'); }} />
+        <PopoverItem first title={t('messages.chat.media')} icon={<GalleryIcon color={colors.textPrimary} />} onPress={() => { setMenuAt(null); router.push({ pathname: '/messages/media', params: { chatId: chat.id } }); }} />
+        <PopoverItem title={t('messages.chat.search')} icon={<SearchIcon color={colors.textPrimary} />} onPress={() => { setMenuAt(null); showToast(t('messages.list.soon')); }} />
+        <PopoverItem title={t('messages.list.muted')} icon={<MuteIcon color={colors.textPrimary} size={20} />} onPress={() => { setMenuAt(null); showToast(t('messages.list.soon')); }} />
+        <PopoverItem title={t('messages.chat.clear')} icon={<TrashIcon color={colors.textPrimary} />} onPress={() => { setMenuAt(null); showToast(t('messages.list.soon')); }} />
+        <PopoverItem danger title={t('messages.chat.block')} icon={<BlockIcon color={colors.danger} />} onPress={() => { setMenuAt(null); showToast(t('messages.list.soon')); }} />
       </Popover>
     </View>
   );

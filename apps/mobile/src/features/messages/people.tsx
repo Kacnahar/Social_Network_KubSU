@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Avatar } from '../../ui/Avatar';
 import { useColors } from '../../ui/theme';
 import { mockProfileId, PEOPLE } from '../../mocks/messages';
+import { t } from '../../i18n';
 
 type Router = ReturnType<typeof useRouter>;
 
@@ -26,7 +27,7 @@ export function RingAvatar({ personId, name, size, onPress, label }: { personId?
   );
   if (!onPress) return body;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label ?? (story ? `История: ${name}` : `Профиль: ${name}`)} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label ?? (story ? t('messages.bubble.story', { name }) : t('messages.bubble.profile', { name }))} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
       {body}
     </Pressable>
   );

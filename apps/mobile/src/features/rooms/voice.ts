@@ -1,15 +1,17 @@
 // Заглушка для iOS и Android: звонки в приложении появятся позже, пока работает только веб
+import { t } from '../../i18n';
 import type { Call } from './voiceTypes';
 
 export const voiceSupported = false;
-
-const UNSUPPORTED = 'Звонки в приложении появятся позже. Пока откройте комнату в браузере';
 
 const noop = () => undefined;
 
 const call: Call = {
   status: 'error',
-  error: UNSUPPORTED,
+  // Геттер: текст берётся при чтении, а не при загрузке файла, чтобы учитывался язык
+  get error() {
+    return t('rooms.call.unsupported');
+  },
   participants: [],
   micEnabled: false,
   micBusy: false,

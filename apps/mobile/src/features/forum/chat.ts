@@ -1,4 +1,5 @@
-import { plural } from '../../ui/plural';
+import { t } from '../../i18n';
+import { dateFormat } from '../../i18n/format';
 import { attachmentsPreview } from './attachments';
 import type { Reply, Topic } from './forum';
 
@@ -15,14 +16,11 @@ export const GROUP_MINUTES = 5;
 const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 const dayStart = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 
-const monthFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
-const yearFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
-
 export function dayLabel(date: Date, now: Date): string {
-  if (sameDay(date, now)) return 'Сегодня';
+  if (sameDay(date, now)) return t('common.today');
   const diffDays = Math.round((dayStart(now) - dayStart(date)) / 86_400_000);
-  if (diffDays === 1) return 'Вчера';
-  return (date.getFullYear() === now.getFullYear() ? monthFormat : yearFormat).format(date);
+  if (diffDays === 1) return t('common.yesterdayTitle');
+  return dateFormat(date.getFullYear() === now.getFullYear() ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
 }
 
 export function timeLabel(date: Date): string {
@@ -57,10 +55,13 @@ export function participantsLine(topic: Topic, replies: readonly Reply[]): strin
   const people = new Set<string>([topic.authorId, ...replies.map((reply) => reply.authorId)]);
   const total = people.size;
   const online = Math.min(total, Math.max(1, Math.ceil(total / 4)));
-  return `${total} ${plural(total, 'участник', 'участника', 'участников')} · ${online} онлайн`;
+  return t('catalog.forum.participantsLine', { people: t('catalog.forum.participants', { count: total }), online });
 }
 
 // Короткий текст сообщения для цитаты: сам текст, а если одни вложения — «Фото», «Файл: Конспект.pdf»
+export const blockedMessage = (): string => t('catalog.forum.blockedMessage');
+
 export function replyPreview(reply: Reply): string {
+  if (reply.fromBlocked) return blockedMessage();
   return reply.text.trim() || attachmentsPreview(reply.attachments ?? []);
 }

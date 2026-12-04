@@ -2,6 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { t } from '../../i18n';
 import { breakWords } from '../../ui/breakWords';
 import { noOutline } from '../../ui/components';
 import { CameraIcon, CloseIcon, GalleryIcon, SendIcon } from '../../ui/icons';
@@ -60,32 +61,32 @@ export function ReplyComposer({
   // Добавляет вложения, но не больше десяти
   const add = (items: Attachment[]) => {
     const room = roomLeft(attachments);
-    if (items.length > room) showToast(`Можно прикрепить не больше ${ATTACHMENTS_MAX}`);
+    if (items.length > room) showToast(t('catalog.forum.composer.limit', { max: ATTACHMENTS_MAX }));
     if (room > 0) setAttachments((current) => [...current, ...items.slice(0, room)]);
   };
 
   const pickPhotos = async (camera: boolean) => {
-    if (roomLeft(attachments) === 0) return showToast(`Можно прикрепить не больше ${ATTACHMENTS_MAX}`);
+    if (roomLeft(attachments) === 0) return showToast(t('catalog.forum.composer.limit', { max: ATTACHMENTS_MAX }));
     try {
       const result = camera
         ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.85 })
         : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], allowsMultipleSelection: true, selectionLimit: roomLeft(attachments), quality: 0.85 });
       if (result.canceled) return;
       // Видео пока показываем карточкой файла, у фото — миниатюра
-      add(result.assets.map((asset) => (asset.type === 'video' ? fileAttachment({ uri: asset.uri, name: asset.fileName ?? 'Видео.mp4', size: asset.fileSize }) : imageAttachment(asset))));
+      add(result.assets.map((asset) => (asset.type === 'video' ? fileAttachment({ uri: asset.uri, name: asset.fileName ?? t('catalog.forum.videoFile'), size: asset.fileSize }) : imageAttachment(asset))));
     } catch {
-      showToast('Не получилось открыть фото');
+      showToast(t('catalog.forum.composer.photoFail'));
     }
   };
 
   const pickFiles = async () => {
-    if (roomLeft(attachments) === 0) return showToast(`Можно прикрепить не больше ${ATTACHMENTS_MAX}`);
+    if (roomLeft(attachments) === 0) return showToast(t('catalog.forum.composer.limit', { max: ATTACHMENTS_MAX }));
     try {
       const result = await DocumentPicker.getDocumentAsync({ multiple: true, copyToCacheDirectory: true });
       if (result.canceled) return;
       add(result.assets.map((asset) => fileAttachment({ uri: asset.uri, name: asset.name, size: asset.size })));
     } catch {
-      showToast('Не получилось выбрать файл');
+      showToast(t('catalog.forum.composer.fileFail'));
     }
   };
 
@@ -106,13 +107,13 @@ export function ReplyComposer({
           <View style={[styles.quoteBar, { backgroundColor: colors.primary }]} />
           <View style={styles.quoteText}>
             <Text numberOfLines={1} style={[type.footnote, styles.quoteName, { color: colors.textPrimary }]}>
-              Ответ для {replyTo.author}
+              {t('catalog.forum.composer.replyTo', { name: replyTo.author })}
             </Text>
             <Text numberOfLines={1} style={[type.footnote, { color: colors.textSecondary }]}>
               {replyPreview(replyTo)}
             </Text>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Отменить ответ" hitSlop={16} onPress={onCancelReply} style={styles.quoteClose}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('catalog.forum.composer.cancelReply')} hitSlop={16} onPress={onCancelReply} style={styles.quoteClose}>
             <CloseIcon color={colors.textSecondary} size={12} />
           </Pressable>
         </View>
@@ -123,7 +124,7 @@ export function ReplyComposer({
           <View ref={clip.ref} collapsable={false}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Прикрепить"
+              accessibilityLabel={t('catalog.forum.composer.attach')}
               hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
               onPress={() => clip.measure(setMenuAt)}
               style={({ pressed }) => [styles.clip, { opacity: pressed ? 0.5 : 1 }]}
@@ -134,10 +135,10 @@ export function ReplyComposer({
           <Animated.View style={[styles.inputWrap, { height: inputH }]}>
             <TextInput
               ref={input}
-              accessibilityLabel="Написать ответ"
+              accessibilityLabel={t('catalog.forum.composer.write')}
               value={draft}
               onChangeText={setDraft}
-              placeholder="Ответить…"
+              placeholder={t('catalog.forum.composer.placeholder')}
               placeholderTextColor={colors.muted}
               selectionColor={colors.accent}
               maxLength={REPLY_TEXT_MAX}
@@ -153,7 +154,7 @@ export function ReplyComposer({
           </Animated.View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Отправить"
+            accessibilityLabel={t('common.send')}
             accessibilityState={{ disabled: !canSend }}
             disabled={!canSend}
             onPress={send}
@@ -167,7 +168,7 @@ export function ReplyComposer({
         <PopoverItem
           compact
           first
-          title="Фото или видео"
+          title={t('catalog.forum.composer.photoOrVideo')}
           icon={<GalleryIcon color={colors.textPrimary} />}
           onPress={() => {
             closeMenu();
@@ -176,7 +177,7 @@ export function ReplyComposer({
         />
         <PopoverItem
           compact
-          title="Камера"
+          title={t('catalog.forum.composer.camera')}
           icon={<CameraIcon color={colors.textPrimary} />}
           onPress={() => {
             closeMenu();
@@ -185,7 +186,7 @@ export function ReplyComposer({
         />
         <PopoverItem
           compact
-          title="Файл"
+          title={t('catalog.forum.composer.file')}
           icon={<PaperclipIcon color={colors.textPrimary} size={20} />}
           onPress={() => {
             closeMenu();

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useFrameCallback, useSharedValue, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import { t } from '../../i18n';
 import { useColors, useReduceMotion } from '../../ui/theme';
 import { MicIcon } from '../messages/MessageIcons';
 
@@ -104,7 +105,7 @@ export function VoiceMic({ active, onPress, disabledLabel, onTap }: Props) {
       <Animated.View style={button}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={active ? 'Войти в комнату' : (disabledLabel ?? 'Войс закрыт')}
+          accessibilityLabel={active ? t('rooms.mic.joinLabel') : (disabledLabel ?? t('rooms.mic.closedLabel'))}
           accessibilityState={{ disabled: !active }}
           onPress={handlePress}
           style={[styles.button, { backgroundColor: colors.primary, opacity: active ? 1 : 0.3 }]}

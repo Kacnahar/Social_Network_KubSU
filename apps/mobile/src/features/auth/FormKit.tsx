@@ -7,6 +7,7 @@ import { BackButton } from '../../ui/BackButton';
 import { noOutline } from '../../ui/components';
 import { type, useColors } from '../../ui/theme';
 import { BirthDatePicker, type Ymd } from './BirthDatePicker';
+import { t } from '../../i18n';
 
 // Элементы анкеты в стиле «А»: подпись над каждым полем, поля одинаковые (высота 50, скругление 10, обводка 1 px),
 // при фокусе обводка primary 1,5 px, при ошибке — цвета ошибки и текст под полем
@@ -92,7 +93,7 @@ export function LabeledField({ label, error, right, hint, editable = true, input
 function EyeToggle({ shown, onPress }: { shown: boolean; onPress: () => void }) {
   const colors = useColors();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={shown ? 'Скрыть пароль' : 'Показать пароль'} hitSlop={8} onPress={onPress} style={styles.eye}>
+    <Pressable accessibilityRole="button" accessibilityLabel={shown ? t('auth.hidePassword') : t('auth.showPassword')} hitSlop={8} onPress={onPress} style={styles.eye}>
       <Svg width={22} height={22} viewBox="0 0 24 24">
         <Path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" stroke={colors.muted} strokeWidth={1.8} fill="none" strokeLinejoin="round" />
         <Path d="M12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6Z" stroke={colors.muted} strokeWidth={1.8} fill="none" />
@@ -127,15 +128,15 @@ export function StrengthMeter({ password }: { password: string }) {
   const colors = useColors();
   const level = passwordStrength(password);
   const tone = level <= 1 ? colors.danger : level === 2 ? colors.warning : colors.success;
-  const label = ['', 'Слабый пароль', 'Средний пароль', 'Хороший пароль', 'Надёжный пароль'][level] ?? '';
+  const label = [null, t('auth.strength.weak'), t('auth.strength.medium'), t('auth.strength.good'), t('auth.strength.strong')][level] ?? '';
   return (
     <View style={styles.strength}>
-      <View style={styles.segments} accessibilityLabel={label || 'Надёжность пароля'}>
+      <View style={styles.segments} accessibilityLabel={label || t('auth.strength.title')}>
         {[1, 2, 3, 4].map((n) => (
           <View key={n} style={[styles.segment, { backgroundColor: n <= level ? tone : colors.border }]} />
         ))}
       </View>
-      <Text style={[styles.hint, { color: colors.muted }]}>{label ? `${label}. Минимум 8 символов, буквы и цифры` : 'Минимум 8 символов, буквы и цифры'}</Text>
+      <Text style={[styles.hint, { color: colors.muted }]}>{label ? `${label}. ${t('auth.strength.hint')}` : t('auth.strength.hint')}</Text>
     </View>
   );
 }
@@ -214,11 +215,11 @@ export function BirthDateField({ label, value, onChange, error, minAge, onBlur }
       {/* Нажимается всё поле целиком; поверх него ничего не лежит. С клавиатуры дату не вводят — только через окно с колёсиками */}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={value ? `${label}: ${formatBirth(value)}. Изменить` : `${label}. Выбрать`}
+        accessibilityLabel={value ? t('auth.birth.change', { label, value: formatBirth(value) }) : t('auth.birth.choose', { label })}
         onPress={() => setOpen(true)}
         style={[styles.box, { borderColor: border, borderWidth: open || error ? 1.5 : 1, backgroundColor: colors.card }]}
       >
-        <Text style={[styles.input, styles.dateText, { color: value ? colors.text : colors.muted }]}>{value ? formatBirth(value) : 'ДД.ММ.ГГГГ'}</Text>
+        <Text style={[styles.input, styles.dateText, { color: value ? colors.text : colors.muted }]}>{value ? formatBirth(value) : t('auth.birth.placeholder')}</Text>
         <View pointerEvents="none" style={styles.eye}>
           <CalendarGlyph color={colors.muted} />
         </View>

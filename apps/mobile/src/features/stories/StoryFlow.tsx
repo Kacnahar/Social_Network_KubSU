@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { t } from '../../i18n';
 import { uploadMedia } from '../../lib/api';
 import { checkPhoto, readPhoto } from '../../lib/photo';
 import { useSignedIn } from '../../lib/session';
@@ -115,13 +116,13 @@ function VideoNotice({ seconds, onBack }: { seconds: number; onBack: () => void 
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.root, styles.notice]}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Назад к камере" hitSlop={8} onPress={onBack} style={[styles.back, { top: insets.top + 8 }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('stories.flow.backToCamera')} hitSlop={8} onPress={onBack} style={[styles.back, { top: insets.top + 8 }]}>
         <BackIcon color={D.textPrimary} size={22} />
       </Pressable>
-      <Text style={[type.title, styles.center, { color: D.textPrimary }]}>Видео записано · {seconds} с</Text>
-      <Text style={[type.subhead, styles.center, { color: D.textSecondary }]}>Видео-истории появятся позже: сервер пока принимает только фото и текст</Text>
+      <Text style={[type.title, styles.center, { color: D.textPrimary }]}>{t('stories.flow.videoRecorded', { seconds })}</Text>
+      <Text style={[type.subhead, styles.center, { color: D.textSecondary }]}>{t('stories.flow.videoLater')}</Text>
       <Pressable accessibilityRole="button" onPress={onBack} style={({ pressed }) => [styles.button, { borderColor: D.textPrimary, opacity: pressed ? 0.7 : 1 }]}>
-        <Text style={[type.headline, { color: D.textPrimary }]}>Назад к камере</Text>
+        <Text style={[type.headline, { color: D.textPrimary }]}>{t('stories.flow.backToCamera')}</Text>
       </Pressable>
     </View>
   );

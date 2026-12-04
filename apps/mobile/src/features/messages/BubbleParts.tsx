@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { CalendarIcon } from '../../ui/icons';
 import { type, useColors } from '../../ui/theme';
 import { FileIcon, PictureIcon, PlayIcon } from './MessageIcons';
+import { t } from '../../i18n';
 
 // Части пузыря сообщения: фото, GIF, голосовое, файл, ответ на историю, карточка события. Картинок нет — вместо них тонированные плитки
 
@@ -90,7 +91,7 @@ export function StoryReplyBlock({ caption, tint, mine, color, soft }: { caption:
         </Text>
       </View>
       <View style={{ flexShrink: 1 }}>
-        <Text style={[type.footnote, { color, fontWeight: '700' }]}>{mine ? 'Вы ответили на историю' : 'Ответ на вашу историю'}</Text>
+        <Text style={[type.footnote, { color, fontWeight: '700' }]}>{mine ? t('messages.bubble.storyMine') : t('messages.bubble.storyTheir')}</Text>
         <Text numberOfLines={2} style={[type.footnote, { color: soft }]}>
           {caption}
         </Text>
