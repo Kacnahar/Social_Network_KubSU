@@ -27,7 +27,6 @@
   },
   "common": {
     "account_banned": "You're temporarily unable to post, like or comment",
-    "badRequest": "Invalid request",
     "banned": "You're temporarily unable to post, like or comment",
     "bannedUntil": "You're unable to post, like or comment until {{date}}",
     "fileTooLarge": "File is too large",
@@ -44,6 +43,8 @@
     "nickname_required": "Choose a nickname first",
     "nickname_taken": "This nickname is taken",
     "not_found": "Not found",
+    "payloadTooLarge": "The request is too large",
+    "payload_too_large": "The request is too large",
     "private_account": "Private account",
     "profile_required": "Complete your profile first",
     "push_unavailable": "Reminders are temporarily unavailable",
@@ -79,7 +80,6 @@
   "media": {
     "invalid": "This doesn't look like a photo. Use JPEG, PNG or WebP",
     "notFound": "Photo not found",
-    "tooLarge": "Photo is larger than 10 MB",
     "uploadedManyNotFound": "Couldn't find the uploaded photos. Select them again",
     "uploadedNotFound": "Couldn't find the uploaded photo. Select it again"
   },
@@ -148,7 +148,8 @@
     "mailTaken": "This email is already in use",
     "sameMail": "This is your current email",
     "codeExpired": "The code has expired. Request a new one",
-    "passwordAlreadySet": "A password is already set — use “Change password”"
+    "passwordAlreadySet": "A password is already set — use “Change password”",
+    "registeredOnly": "Available only after signing up"
   },
   "messages": {
     "notFound": "This chat doesn't exist",

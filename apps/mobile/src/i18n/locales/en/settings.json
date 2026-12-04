@@ -271,7 +271,7 @@
     "pause8": "8 hours",
     "pause24": "24 hours",
     "pauseUntil": "until {{time}}",
-    "note": "A turned-off type sends no push but stays in the notifications list.",
+    "note": "A turned-off type doesn't arrive at all: no push and no new items in the notifications list. Older notifications stay.",
     "saveFailed": "Could not save",
     "groups": {
       "posts": "Posts",

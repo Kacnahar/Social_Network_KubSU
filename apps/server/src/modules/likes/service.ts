@@ -7,7 +7,7 @@ import { LIKES_PAGE_SIZE, LIKE_TEXT_MAX, mediaPath, type LikeTarget, type LikedI
 import { and, desc, eq, inArray, lt, or, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { ApiError } from '../../core/errors';
+import { ApiError, validationError } from '../../core/errors';
 import { notBlockedWith } from '../../core/blocks/service';
 import { visibleAuthor } from '../../core/friends/service';
 import { loadAuthors, type ProfileRef } from '../../core/profile/service';
@@ -24,7 +24,7 @@ const cursorSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z_[0-9a-f-]{36}
 function decodeCursor(raw: string | undefined): Cursor | null {
   if (raw === undefined) return null;
   const parsed = cursorSchema.safeParse(raw);
-  if (!parsed.success) throw new ApiError(400, 'validation_error', 'Некорректный запрос', 'common.badRequest');
+  if (!parsed.success) throw validationError();
   const [iso, id] = parsed.data.split('_') as [string, string];
   return { at: new Date(iso), id };
 }

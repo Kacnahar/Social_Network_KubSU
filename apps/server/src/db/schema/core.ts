@@ -96,33 +96,46 @@ export const accountCodes = pgTable(
   (table) => [primaryKey({ columns: [table.accountId, table.purpose] })],
 );
 
-export const sessions = pgTable('sessions', {
-  id: id(),
-  tokenHash: text('token_hash').notNull().unique(),
-  accountId: uuid('account_id')
-    .notNull()
-    .references(() => accounts.id, { onDelete: 'cascade' }),
-  expiresAt: time('expires_at').notNull(),
-  createdAt: time('created_at').notNull(),
-});
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: id(),
+    tokenHash: text('token_hash').notNull().unique(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    expiresAt: time('expires_at').notNull(),
+    createdAt: time('created_at').notNull(),
+  },
+  // «Завершить другие сеансы», смена пароля, удаление аккаунта
+  (table) => [index('sessions_account_idx').on(table.accountId)],
+);
 
 // Устройство для push-уведомлений. Привязано к аккаунту и сеансу, наружу не отдаётся.
 // webpush (браузер): endpoint — адрес push-сервиса браузера, p256dh и auth — ключи шифрования.
 // expo (iOS, Android): endpoint — токен Expo Push («ExponentPushToken[…]»), ключей нет.
-export const pushSubscriptions = pgTable('push_subscriptions', {
-  id: id(),
-  accountId: uuid('account_id')
-    .notNull()
-    .references(() => accounts.id, { onDelete: 'cascade' }),
-  // Сеанс, в котором устройство зарегистрировано: выход, «Завершить другие сеансы» и смена пароля удаляют и устройство
-  sessionId: uuid('session_id').references(() => sessions.id, { onDelete: 'cascade' }),
-  kind: text('kind', { enum: ['webpush', 'expo'] }).notNull(),
-  platform: text('platform', { enum: PUSH_PLATFORMS }).notNull().default('web'),
-  endpoint: text('endpoint').notNull().unique(),
-  p256dh: text('p256dh'),
-  auth: text('auth'),
-  createdAt: time('created_at').notNull(),
-});
+export const pushSubscriptions = pgTable(
+  'push_subscriptions',
+  {
+    id: id(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    // Сеанс, в котором устройство зарегистрировано: выход, «Завершить другие сеансы» и смена пароля удаляют и устройство
+    sessionId: uuid('session_id').references(() => sessions.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: ['webpush', 'expo'] }).notNull(),
+    platform: text('platform', { enum: PUSH_PLATFORMS }).notNull().default('web'),
+    endpoint: text('endpoint').notNull().unique(),
+    p256dh: text('p256dh'),
+    auth: text('auth'),
+    createdAt: time('created_at').notNull(),
+  },
+  (table) => [
+    // Устройства человека при отправке push; удаление вместе с сеансом
+    index('push_subscriptions_account_idx').on(table.accountId),
+    index('push_subscriptions_session_idx').on(table.sessionId),
+  ],
+);
 
 // ---------- Уведомления соцсети: список в приложении и push ----------
 
@@ -154,6 +167,8 @@ export const notifications = pgTable(
     index('notifications_recipient_updated_idx').on(table.recipientProfileId, table.updatedAt, table.id),
     index('notifications_target_idx').on(table.targetId),
     index('notifications_sub_idx').on(table.subId),
+    // Блокировка и удаление аккаунта убирают уведомления от этого человека
+    index('notifications_actor_idx').on(table.actorProfileId),
     // Одна непрочитанная строка на группу: два одновременных лайка не создадут две строки
     uniqueIndex('notifications_open_group_idx').on(table.recipientProfileId, table.groupKey).where(sql`${table.readAt} is null and ${table.groupKey} is not null`),
   ],
@@ -170,7 +185,7 @@ export const notificationActors = pgTable(
       .notNull()
       .references(() => profiles.id, { onDelete: 'cascade' }),
   },
-  (table) => [primaryKey({ columns: [table.notificationId, table.actorProfileId] })],
+  (table) => [primaryKey({ columns: [table.notificationId, table.actorProfileId] }), index('notification_actors_actor_idx').on(table.actorProfileId)],
 );
 
 // Настройки уведомлений. Строки нет — всё включено. disabled_types — типы, по которым push не приходит
@@ -201,7 +216,12 @@ export const pushJobs = pgTable(
     lockedUntil: time('locked_until'),
     createdAt: time('created_at').notNull(),
   },
-  (table) => [index('push_jobs_next_idx').on(table.nextAttemptAt)],
+  (table) => [
+    index('push_jobs_next_idx').on(table.nextAttemptAt),
+    // Удаление аккаунта и уведомления уносит его задания
+    index('push_jobs_account_idx').on(table.accountId),
+    index('push_jobs_notification_idx').on(table.notificationId),
+  ],
 );
 
 // ---------- Фото: аватары, позже — посты и истории ----------

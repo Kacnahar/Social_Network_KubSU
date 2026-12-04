@@ -87,15 +87,36 @@ describe('уведомления', () => {
     expect(await pushedTo(ANYA_BROWSER)).toEqual([]);
   });
 
-  it('выключенный тип: запись в списке есть, push нет', async () => {
-    await ok('PUT', '/v1/notifications/settings', anya, { types: { post_comment: false } });
+  it('выключенный тип: ни записи в списке, ни push; старые не удаляются; включил — снова приходят', async () => {
     const postId = await post(anya);
-    await comment(boris, postId, 'без push');
+    await comment(boris, postId, 'до выключения');
     expect(await list(anya)).toHaveLength(1);
-    expect(await pushedTo(ANYA_BROWSER)).toEqual([]);
+    const pushedBefore = (await pushedTo(ANYA_BROWSER)).length;
+
+    await ok('PUT', '/v1/notifications/settings', anya, { types: { post_comment: false } });
+    await comment(boris, postId, 'пока выключено');
+    const items = await list(anya);
+    expect(items).toHaveLength(1); // старая строка осталась, новой нет
+    expect(items[0]!.preview).toBe('до выключения');
+    expect(await pushedTo(ANYA_BROWSER)).toHaveLength(pushedBefore);
+    expect(await t.db.select().from(pushJobs)).toEqual([]);
+
     // Другой тип при этом приходит
     await ok('PUT', `/v1/posts/${postId}/like`, boris);
-    expect(await pushedTo(ANYA_BROWSER)).toHaveLength(1);
+    expect(await list(anya)).toHaveLength(2);
+
+    // Включил обратно — новые снова приходят
+    await ok('PUT', '/v1/notifications/settings', anya, { types: { post_comment: true } });
+    await comment(vera, postId, 'после включения');
+    expect((await list(anya)).some((n) => n.preview === 'после включения')).toBe(true);
+  });
+
+  it('общий выключатель push и пауза не прячут записи в списке', async () => {
+    const postId = await post(anya);
+    await ok('PUT', '/v1/notifications/settings', anya, { pushEnabled: false });
+    await comment(boris, postId, 'тихо');
+    expect(await list(anya)).toHaveLength(1);
+    expect(await pushedTo(ANYA_BROWSER)).toEqual([]);
   });
 
   it('общий выключатель и пауза глушат все push', async () => {
