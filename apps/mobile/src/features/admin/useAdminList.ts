@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../lib/api';
 import { useSession, useSignedIn } from '../../lib/session';
+import { t } from '../../i18n';
 
 export type AdminListState<T> =
   | { status: 'loading' }
@@ -25,7 +26,7 @@ export function useAdminList<T>(load: (token: string) => Promise<T[]>, key: stri
       } catch (caught) {
         if (caught instanceof ApiError && caught.code === 'unauthorized') await forgetSession();
         else if (caught instanceof ApiError && caught.code === 'forbidden') setState({ status: 'forbidden' });
-        else setState({ status: 'error', message: caught instanceof Error ? caught.message : 'Что-то пошло не так' });
+        else setState({ status: 'error', message: caught instanceof Error ? caught.message : t('common.somethingWrong') });
       }
     },
     [token, forgetSession],

@@ -1,9 +1,10 @@
 import { MEDIA_MAX_BYTES, MEDIA_TYPES } from '@app/shared';
+import { t } from '../i18n';
 
 // Проверка до отправки: серверу не нужно получать заведомо неподходящий файл
 export function checkPhoto(blob: Blob): string | null {
-  if (!(MEDIA_TYPES as readonly string[]).includes(blob.type)) return 'Подходят только JPEG, PNG и WebP';
-  if (blob.size > MEDIA_MAX_BYTES) return `Фото больше ${MEDIA_MAX_BYTES / (1024 * 1024)} МБ`;
+  if (!(MEDIA_TYPES as readonly string[]).includes(blob.type)) return t('ui.photo.onlyTypes');
+  if (blob.size > MEDIA_MAX_BYTES) return t('ui.photo.tooBig', { mb: MEDIA_MAX_BYTES / (1024 * 1024) });
   return null;
 }
 

@@ -1,17 +1,23 @@
 import type { Profile } from '@app/shared';
+import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { detectService, normalizeLink, SERVICE_LABEL } from '../features/profile/links';
 import { birthLine } from '../features/profile/birth';
 import { useExtras } from '../features/profile/profileExtrasStore';
 import { ServiceLogo } from '../features/profile/ServiceLogo';
-import { shortFaculty } from '../features/profile/faculties';
 import { useNickname } from './nicknameStore';
+import { t } from '../i18n';
 import { Avatar } from './Avatar';
-import { CakeIcon, PlusIcon } from './icons';
+import { CakeIcon, PlusBoldIcon } from './icons';
 import { copyText } from './copyText';
+import { friendsLabel } from './friendsCount';
+import { lastSeenLabel } from './lastSeen';
+import { showToast } from './toastStore';
 import { useAnchor, type Rect } from './Popover';
-import { RoleBadge } from './RoleBadge';
+import { PublicIdChip } from './PublicIdChip';
+import { RoleLabel } from './RoleLabel';
+import { verifiedLine, facultyBadgeFor } from './verification';
 import { type, useColors } from './theme';
 
 type ProfileViewProps = {
@@ -19,12 +25,17 @@ type ProfileViewProps = {
   // На своём профиле: маленький «+» у аватарки открывает меню (фото профиля, история)
   onPlus?: (rect: Rect) => void;
   photoBusy?: boolean;
+  // Свой профиль или чужой: от этого зависит, какой список друзей открывается
+  isMine: boolean;
 };
 
-// Шапка профиля — одна и та же для своего и чужого: слева имя, роль и факультет, справа аватар;
+// Шапка профиля — одна и та же для своего и чужого: слева имя, роль и публичный ID, справа аватар;
 // ниже «о себе» и цифры
-export function ProfileView({ profile, onPlus, photoBusy = false }: ProfileViewProps) {
+export function ProfileView({ profile, isMine, onPlus, photoBusy = false }: ProfileViewProps) {
   const colors = useColors();
+  const router = useRouter();
+  // У закрытого аккаунта не другу число друзей не приходит (null)
+  const friends = profile.friendCount ?? 0;
   const nickname = useNickname(profile.profileId);
   const plusAnchor = useAnchor();
   const extras = useExtras(profile.profileId);
@@ -35,7 +46,6 @@ export function ProfileView({ profile, onPlus, photoBusy = false }: ProfileViewP
     const timer = setTimeout(() => setCopied(false), 1600);
     return () => clearTimeout(timer);
   }, [copied]);
-  const meta = [profile.faculty ? shortFaculty(profile.faculty) : null, profile.course !== null ? `${profile.course} курс` : null].filter(Boolean).join(' · ');
 
   // Новое фото появляется плавно: при смене адреса фото аватарка коротко проявляется заново
   const fade = useRef(new Animated.Value(1)).current;
@@ -64,8 +74,8 @@ export function ProfileView({ profile, onPlus, photoBusy = false }: ProfileViewP
           {nickname ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Никнейм: ${nickname}`}
-              accessibilityHint="Долгое нажатие копирует никнейм"
+              accessibilityLabel={t('profile.nicknameLabel', { nickname })}
+              accessibilityHint={t('profile.nicknameHint')}
               delayLongPress={400}
               onLongPress={() => void copyText(`@${nickname}`).then(setCopied)}
               style={styles.nickRow}
@@ -73,22 +83,31 @@ export function ProfileView({ profile, onPlus, photoBusy = false }: ProfileViewP
               <Text style={[type.footnote, { color: colors.muted }]}>@{nickname}</Text>
               {copied ? (
                 <View accessibilityLiveRegion="polite" style={[styles.copied, { backgroundColor: colors.fill }]}>
-                  <Text style={[type.caption, { color: colors.text }]}>Скопировано</Text>
+                  <Text style={[type.caption, { color: colors.text }]}>{t('common.copied')}</Text>
                 </View>
               ) : null}
             </Pressable>
           ) : null}
-          {/* Бейдж роли и «Факультет · курс» на одной строке, через точку */}
+          {/* Статус «в сети» — только у чужого профиля; если человек его скрыл, сервер пришлёт «недавно» */}
+          {!isMine && profile.role !== 'guest' ? <Text style={[type.footnote, { color: colors.muted }]}>{lastSeenLabel(profile.lastSeen, new Date())}</Text> : null}
+          {/* «N друзей» (подписчиков в приложении нет); при нуле строки нет. Нажатие открывает список друзей */}
+          {friends > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('profile.friendsOpen', { friends: friendsLabel(friends) })}
+              hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+              onPress={() => (isMine ? router.push('/friends') : showToast(t('profile.friendsLater')))}
+              style={({ pressed }) => [styles.friendsLink, { opacity: pressed ? 0.6 : 1 }]}
+            >
+              <Text style={[type.footnote, { color: colors.muted }]}>{friendsLabel(friends)}</Text>
+            </Pressable>
+          ) : null}
+          {/* Подтверждённому — строка серым под никнеймом */}
+          {facultyBadgeFor(profile.displayName) ? <Text style={[type.footnote, { color: colors.textSecondary }]}>{verifiedLine()}</Text> : null}
+          {/* Роль и рядом публичный ID (гостю ID не показываем) */}
           <View style={styles.roleRow}>
-            <RoleBadge role={profile.role} />
-            {meta ? (
-              <>
-                <Text style={[type.footnote, { color: colors.muted }]}>·</Text>
-                <Text numberOfLines={1} style={[type.footnote, styles.meta, { color: colors.muted }]}>
-                  {meta}
-                </Text>
-              </>
-            ) : null}
+            <RoleLabel role={profile.role} displayName={profile.displayName} />
+            {profile.role !== 'guest' ? <PublicIdChip publicId={profile.publicId} /> : null}
           </View>
         </View>
 
@@ -97,13 +116,13 @@ export function ProfileView({ profile, onPlus, photoBusy = false }: ProfileViewP
             {avatar}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Фото профиля и история"
+              accessibilityLabel={t('profile.photoAndStory')}
               ref={plusAnchor.ref}
               hitSlop={10}
               onPress={() => plusAnchor.measure(onPlus)}
               style={({ pressed }) => [styles.plus, { backgroundColor: colors.highlight, borderColor: colors.background, opacity: pressed ? 0.7 : 1 }]}
             >
-              <PlusIcon color={colors.onHighlight} size={11} />
+              <PlusBoldIcon color={colors.onHighlight} size={12} />
             </Pressable>
           </View>
         ) : (
@@ -140,24 +159,21 @@ export function ProfileView({ profile, onPlus, photoBusy = false }: ProfileViewP
           ))}
         </View>
       ) : null}
-
-      {/* Друзей и подписчиков на сервере пока нет — показываем нули */}
-      <Text style={[type.footnote, { color: colors.muted }]}>0 подписчиков · 0 друзей</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { gap: 14 },
+  friendsLink: { alignSelf: 'flex-start', minHeight: 20, justifyContent: 'center' },
   birth: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: -6, marginLeft: -4 },
   links: { flexDirection: 'row', gap: 8 },
   linkChip: { width: 34, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   top: { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
   text: { flex: 1, gap: 8 },
   name: { fontSize: 28, lineHeight: 34 },
-  roleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  meta: { flexShrink: 1 },
+  roleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   nickRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -4, alignSelf: 'flex-start' },
   copied: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
-  plus: { position: 'absolute', right: -2, bottom: -2, width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  plus: { position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
 });

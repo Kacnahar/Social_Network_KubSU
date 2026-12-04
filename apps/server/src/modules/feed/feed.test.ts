@@ -76,7 +76,7 @@ describe('лента', () => {
     await t.app.inject({ method: 'DELETE', url: `/v1/posts/${created.json().postId}`, headers: t.authed(people.teacher.token) });
     expect((await feed(people.guest.token)).json().posts.map((post: { text: string }) => post.text)).not.toContain('на удаление');
 
-    await t.app.inject({ method: 'DELETE', url: '/v1/account', headers: t.authed(people.teacher.token) });
+    await t.deleteAccountOf(people.teacher.token);
     const roles = (await feed(people.guest.token)).json().posts.map((post: { author: { role: string } }) => post.author.role);
     expect(new Set(roles)).toEqual(new Set(['student']));
   });

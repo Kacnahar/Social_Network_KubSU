@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { dateOnlySchema } from './auth';
+import { audienceSchema, friendshipSchema, lastSeenSchema } from './friends';
 import { roleSchema } from './roles';
 
 export const PROFILE_NAME_MAX = 60;
 export const PROFILE_FACULTY_MAX = 100;
-export const PROFILE_ABOUT_MAX = 500;
+export const PROFILE_ABOUT_MAX = 150;
 export const PROFILE_COURSE_MAX = 6;
 export const PROFILE_DEPARTMENT_MAX = 100;
 export const PROFILE_LINKS_MAX = 3;
@@ -22,17 +23,24 @@ export const usernameSchema = z
 
 // Что видно другим в профиле
 export const profilePrivacySchema = z.object({
-  showFaculty: z.boolean(),
+  // Закрытый аккаунт: посты, фото, ответы и друзья видны только друзьям
+  isPrivate: z.boolean(),
+  // Кто может отмечать меня через @
+  mentions: audienceSchema,
+  // Кто видит, когда я в сети (взаимно: скрыл от кого-то — и сам не видишь его точное время)
+  lastSeen: audienceSchema,
   showBirth: z.boolean(),
   showFriends: z.boolean(),
   showOnline: z.boolean(),
 });
 export type ProfilePrivacy = z.infer<typeof profilePrivacySchema>;
-export const DEFAULT_PROFILE_PRIVACY: ProfilePrivacy = { showFaculty: true, showBirth: false, showFriends: true, showOnline: true };
+export const DEFAULT_PROFILE_PRIVACY: ProfilePrivacy = { isPrivate: false, mentions: 'friends', lastSeen: 'all', showBirth: false, showFriends: true, showOnline: true };
 
 // Открытый профиль соцсети. Здесь никогда не бывает ника комнат и personaId.
 export const profileSchema = z.object({
   profileId: z.string(),
+  // Публичный ID пользователя: 8 цифр, не начинается с нуля
+  publicId: z.string(),
   displayName: z.string(),
   // Путь к фото на сервере (начинается с /v1/media/) или null
   avatarUrl: z.string().nullable(),
@@ -46,6 +54,15 @@ export const profileSchema = z.object({
   links: z.array(z.string()),
   // Чужой профиль: только если хозяин включил «Показывать дату рождения». Свой — всегда
   birthDate: z.string().nullable(),
+  isPrivate: z.boolean(),
+  // Закрытый аккаунт и я не друг: публикации, фото, ответы и друзья мне недоступны
+  locked: z.boolean(),
+  // null — скрыто (закрытый аккаунт)
+  friendCount: z.number().int().nullable(),
+  friendship: friendshipSchema,
+  lastSeen: lastSeenSchema,
+  // Я заблокировал этого человека: вижу только шапку и кнопку «Разблокировать». (Если он заблокировал меня — профиль «не найден»)
+  blockedByMe: z.boolean(),
 });
 export type Profile = z.infer<typeof profileSchema>;
 
@@ -83,3 +100,8 @@ export type UpdateProfileRequest = z.infer<typeof updateProfileRequestSchema>;
 
 export const usernameAvailableResponseSchema = z.object({ available: z.boolean() });
 export type UsernameAvailableResponse = z.infer<typeof usernameAvailableResponseSchema>;
+
+export const updatePrivacyRequestSchema = profilePrivacySchema.partial();
+export type UpdatePrivacyRequest = z.infer<typeof updatePrivacyRequestSchema>;
+export const privacyResponseSchema = z.object({ privacy: profilePrivacySchema });
+export type PrivacyResponse = z.infer<typeof privacyResponseSchema>;

@@ -1,9 +1,10 @@
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { DateField } from '../features/auth/DateField';
-import { SIGNUP_STEPS, parseSignupRole, toSignup } from '../features/auth/registration';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRef, useState } from 'react';
+import { Keyboard, StyleSheet, Text, View } from 'react-native';
+import { AuthFormScreen, type InputHandle, BirthDateField, CheckLine, GenderSegments, LabeledField, PasswordField, StrengthMeter, SubmitButton } from '../features/auth/FormKit';
+import { parseSignupRole, toSignup, type SignupRole } from '../features/auth/registration';
 import {
+  MIN_AGE,
   TEACHER_ID_MAX,
   emptySignupValues,
   validateSignup,
@@ -13,39 +14,52 @@ import {
 } from '../features/auth/signupForm';
 import { authStart } from '../lib/api';
 import { useSession } from '../lib/session';
-import { Checkbox } from '../ui/Checkbox';
-import { ErrorText, Field } from '../ui/components';
-import { Segmented } from '../ui/Segmented';
-import { StepScreen } from '../ui/StepScreen';
 import { type, useColors } from '../ui/theme';
+import { t } from '../i18n';
 
 const GENDERS = [
-  { value: 'male', label: 'Мужской' },
-  { value: 'female', label: 'Женский' },
+  { value: 'male', get label() { return t('auth.gender.male'); } },
+  { value: 'female', get label() { return t('auth.gender.female'); } },
 ] as const;
 
-// Шаг 2 регистрации: анкета целиком — своя для студента и для преподавателя
+// Регистрация: сразу анкета студента (стиль «А»: подпись над каждым полем); внизу ссылка на анкету преподавателя
 export default function SignupScreen() {
   const router = useRouter();
   const colors = useColors();
   const { setPendingLogin } = useSession();
-  const role = parseSignupRole(useLocalSearchParams<{ role?: string }>().role);
+  const [role, setRole] = useState<SignupRole>(parseSignupRole(useLocalSearchParams<{ role?: string }>().role) ?? 'student');
   const [values, setValues] = useState<SignupValues>(emptySignupValues);
-  // Ошибку под полем показываем после того, как человек из него вышел, — не раньше
+  // Ошибку под полем показываем после того, как человек из него вышел; «пароли не совпадают» — сразу при вводе
   const [touched, setTouched] = useState<Partial<Record<SignupField, boolean>>>({});
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Анкета зависит от роли: без неё возвращаем к выбору
-  if (!role) return <Redirect href="/register" />;
+  // Порядок полей для кнопки «Далее» на клавиатуре; на последнем — «Готово»
+  const refs = useRef<Record<string, InputHandle | null>>({});
+  const order = ['lastName', 'firstName', ...(role === 'teacher' && !values.noPatronymic ? ['patronymic'] : []), 'email', ...(role === 'teacher' ? ['teacherId'] : []), 'password', 'passwordRepeat'];
+  const chain = (name: string) => {
+    const index = order.indexOf(name);
+    const last = index === order.length - 1;
+    return {
+      inputRef: (element: InputHandle | null) => {
+        refs.current[name] = element;
+      },
+      returnKeyType: last ? ('done' as const) : ('next' as const),
+      blurOnSubmit: last,
+      onSubmitEditing: () => (last ? Keyboard.dismiss() : refs.current[order[index + 1]!]?.focus()),
+    };
+  };
 
   const errors = validateSignup(role, values);
   const valid = Object.keys(errors).length === 0;
   const set = (patch: Partial<SignupValues>) => setValues((current) => ({ ...current, ...patch }));
   const touch = (field: SignupField) => setTouched((current) => ({ ...current, [field]: true }));
-  const shown = (field: SignupField) => (touched[field] ? errors[field] : undefined);
+  const shown = (field: SignupField) => (touched[field] || (field === 'passwordRepeat' && values.passwordRepeat !== '') ? errors[field] : undefined);
 
-  const thisYear = new Date().getFullYear();
+  const switchRole = (next: SignupRole) => {
+    setRole(next);
+    setError(null);
+  };
 
   const submit = async () => {
     if (!valid) return;
@@ -55,118 +69,79 @@ export default function SignupScreen() {
     setError(null);
     setLoading(true);
     try {
-      // Роль и анкета уходят на сервер вместе с почтой; аккаунт и профиль появятся после кода из письма
-      const response = await authStart({ email, signup });
-      setPendingLogin({ email, signup, devCode: response.devCode });
+      // Роль и анкета уходят на сервер вместе с почтой и паролем; аккаунт и профиль появятся после кода из письма
+      const isGraduate = role === 'student' && values.isGraduate;
+      const response = await authStart({ email, signup, password: values.password, isGraduate });
+      setPendingLogin({ email, signup, password: values.password, isGraduate, devCode: response.devCode });
       router.push('/verify');
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Что-то пошло не так');
+      setError(caught instanceof Error ? caught.message : t('common.somethingWrong'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <StepScreen
-      title={role === 'student' ? 'Анкета студента' : 'Анкета преподавателя'}
-      subtitle="Заполните все поля — это займёт минуту"
-      step={{ current: 2, total: SIGNUP_STEPS }}
-      onBack={() => (router.canGoBack() ? router.back() : router.replace('/register'))}
-      primary={{ title: 'Далее', onPress: () => void submit(), loading, disabled: !valid }}
-    >
-      <View style={styles.fields}>
-        <Field
-          label="Фамилия"
-          value={values.lastName}
-          onChangeText={(lastName) => set({ lastName })}
-          onBlur={() => touch('lastName')}
-          autoCapitalize="words"
-          autoComplete="family-name"
-          returnKeyType="next"
-          error={shown('lastName')}
-        />
-        <Field
-          label="Имя"
-          value={values.firstName}
-          onChangeText={(firstName) => set({ firstName })}
-          onBlur={() => touch('firstName')}
-          autoCapitalize="words"
-          autoComplete="given-name"
-          returnKeyType="next"
-          error={shown('firstName')}
-        />
-
-        {role === 'teacher' ? (
-          <View style={styles.group}>
-            <Field
-              label="Отчество"
-              value={values.noPatronymic ? '' : values.patronymic}
-              onChangeText={(patronymic) => set({ patronymic })}
-              onBlur={() => touch('patronymic')}
-              autoCapitalize="words"
-              autoComplete="additional-name"
-              returnKeyType="next"
-              editable={!values.noPatronymic}
-              style={values.noPatronymic ? styles.inactive : undefined}
-              error={values.noPatronymic ? undefined : shown('patronymic')}
-            />
-            <Checkbox label="Нет отчества" checked={values.noPatronymic} onChange={(noPatronymic) => set({ noPatronymic })} />
-          </View>
-        ) : null}
-
-        <Field
-          label="Почта"
-          value={values.email}
-          onChangeText={(email) => set({ email })}
-          onBlur={() => touch('email')}
-          keyboardType="email-address"
-          autoComplete="email"
-          inputMode="email"
-          placeholder="name@mail.ru"
-          hint="Пришлём код для входа. Другие пользователи почту не увидят"
-          error={shown('email')}
-        />
-
-        {role === 'student' ? (
-          <>
-            <View style={styles.group}>
-              <Text style={[type.subhead, styles.label, { color: colors.muted }]}>Пол</Text>
-              {/* Пока ничего не выбрано, ни одна половина не подсвечена */}
-              <Segmented<Gender | ''> options={GENDERS} value={values.gender ?? ''} onChange={(gender) => set({ gender: gender || null })} />
-            </View>
-            <DateField
-              label="Дата рождения"
-              value={values.birthDate}
-              onChange={(birthDate) => {
-                set({ birthDate });
-                touch('birthDate');
-              }}
-              initial={{ day: 1, month: 1, year: thisYear - 18 }}
-              error={shown('birthDate')}
-            />
-          </>
-        ) : (
-          <Field
-            label="Идентификационный номер"
-            value={values.teacherId}
-            onChangeText={(teacherId) => set({ teacherId })}
-            onBlur={() => touch('teacherId')}
-            autoCapitalize="characters"
-            maxLength={TEACHER_ID_MAX}
-            hint="Номер преподавателя, который вам выдал вуз"
-            error={shown('teacherId')}
-          />
-        )}
-
-        <ErrorText>{error}</ErrorText>
+    <AuthFormScreen title={role === 'student' ? t('auth.studentForm') : t('auth.teacherForm')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))}>
+      <View style={styles.row}>
+        <View style={styles.half}>
+          <LabeledField label={t('auth.lastName')} value={values.lastName} onChangeText={(lastName) => set({ lastName })} onBlur={() => touch('lastName')} autoCapitalize="words" autoComplete="family-name" error={shown('lastName')} {...chain('lastName')} />
+        </View>
+        <View style={styles.half}>
+          <LabeledField label={t('auth.firstName')} value={values.firstName} onChangeText={(firstName) => set({ firstName })} onBlur={() => touch('firstName')} autoCapitalize="words" autoComplete="given-name" error={shown('firstName')} {...chain('firstName')} />
+        </View>
       </View>
-    </StepScreen>
+
+      {role === 'teacher' ? (
+        <View style={styles.group}>
+          <LabeledField
+            label={t('auth.patronymic')}
+            value={values.noPatronymic ? '' : values.patronymic}
+            onChangeText={(patronymic) => set({ patronymic })}
+            onBlur={() => touch('patronymic')}
+            autoCapitalize="words"
+            autoComplete="additional-name"
+            editable={!values.noPatronymic}
+            error={values.noPatronymic ? undefined : shown('patronymic')}
+            {...chain('patronymic')}
+          />
+          <CheckLine label={t('auth.noPatronymic')} checked={values.noPatronymic} onChange={(noPatronymic) => set({ noPatronymic })} />
+        </View>
+      ) : null}
+
+      <LabeledField label={t('auth.email')} value={values.email} onChangeText={(email) => set({ email })} onBlur={() => touch('email')} keyboardType="email-address" inputMode="email" autoCapitalize="none" autoComplete="email" placeholder="name@mail.ru" error={shown('email')} {...chain('email')} />
+
+      {role === 'teacher' ? (
+        <LabeledField label={t('auth.teacherId')} value={values.teacherId} onChangeText={(teacherId) => set({ teacherId })} onBlur={() => touch('teacherId')} autoCapitalize="characters" maxLength={TEACHER_ID_MAX} error={shown('teacherId')} {...chain('teacherId')} />
+      ) : null}
+
+      <PasswordField label={t('auth.password')} value={values.password} onChangeText={(password) => set({ password })} onBlur={() => touch('password')} error={shown('password')} hint={<StrengthMeter password={values.password} />} {...chain('password')} />
+      <PasswordField label={t('auth.repeatPassword')} value={values.passwordRepeat} onChangeText={(passwordRepeat) => set({ passwordRepeat })} onBlur={() => touch('passwordRepeat')} error={shown('passwordRepeat')} {...chain('passwordRepeat')} />
+
+      {role === 'student' ? (
+        <>
+          <GenderSegments<Gender> label={t('auth.genderLabel')} options={GENDERS} value={values.gender} onChange={(gender) => set({ gender })} />
+          <BirthDateField label={t('auth.birth.title')} value={values.birthDate} minAge={MIN_AGE} onChange={(birthDate) => { set({ birthDate }); touch('birthDate'); }} error={shown('birthDate')} />
+          <CheckLine label={t('auth.graduate')} checked={values.isGraduate} onChange={(isGraduate) => set({ isGraduate })} />
+        </>
+      ) : null}
+
+      {error ? <Text accessibilityRole="alert" style={[type.subhead, { color: colors.danger }]}>{error}</Text> : null}
+
+      <View style={styles.submit}>
+        <SubmitButton title={t('common.continue')} onPress={() => void submit()} loading={loading} disabled={!valid} />
+      </View>
+      <Text accessibilityRole="link" onPress={() => switchRole(role === 'student' ? 'teacher' : 'student')} style={[styles.link, { color: colors.muted }]}>
+        {role === 'student' ? t('auth.imTeacher') : t('auth.imStudent')}
+      </Text>
+    </AuthFormScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  fields: { gap: 18 },
+  row: { flexDirection: 'row', gap: 10 },
+  half: { flex: 1, minWidth: 0 },
   group: { gap: 8 },
-  label: { fontWeight: '500', marginLeft: 16 },
-  inactive: { opacity: 0.45 },
+  submit: { marginTop: 10 },
+  link: { fontSize: 14, lineHeight: 20, textAlign: 'center', paddingVertical: 12, marginVertical: -4 },
 });

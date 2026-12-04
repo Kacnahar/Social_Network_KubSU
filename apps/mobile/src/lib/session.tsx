@@ -4,6 +4,7 @@ import { rememberProfile } from '../features/profile/profileCache';
 import { ApiError, getAccount, getMyProfile, logout } from './api';
 import { disablePush } from './push';
 import { clearToken, loadToken, saveToken } from './tokenStorage';
+import { t } from '../i18n';
 
 type SessionState =
   | { status: 'loading' }
@@ -12,8 +13,8 @@ type SessionState =
   | { status: 'signedIn'; token: string; account: AccountResponse; profile: Profile | null };
 
 // Почта, на которую отправлен код: живёт только в памяти, между экранами входа
-// signup — анкета регистрации: нужна, чтобы отправить код ещё раз
-export type PendingLogin = { email: string; inviteCode?: string; signup?: Signup; devCode?: string };
+// signup, password и isGraduate живут только в памяти, пока идёт подтверждение почты: они нужны, чтобы отправить код ещё раз
+export type PendingLogin = { email: string; inviteCode?: string; signup?: Signup; password?: string; isGraduate?: boolean; devCode?: string };
 
 type SessionContextValue = {
   state: SessionState;
@@ -112,13 +113,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
 export function useSession(): SessionContextValue {
   const value = useContext(SessionContext);
-  if (!value) throw new Error('useSession вызван вне SessionProvider');
+  if (!value) throw new Error(t('ui.session.outsideProvider'));
   return value;
 }
 
 export function useSignedIn(): { token: string; account: AccountResponse; profile: Profile | null } {
   const { state } = useSession();
-  if (state.status !== 'signedIn') throw new Error('Экран доступен только после входа');
+  if (state.status !== 'signedIn') throw new Error(t('ui.session.signedInOnly'));
   return state;
 }
 

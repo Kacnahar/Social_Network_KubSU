@@ -1,0 +1,2 @@
+ALTER TABLE "profiles" ADD COLUMN "public_id" text DEFAULT (floor(random() * 90000000) + 10000000)::bigint::text NOT NULL;--> statement-breakpoint
+ALTER TABLE "profiles" ADD CONSTRAINT "profiles_public_id_unique" UNIQUE("public_id");

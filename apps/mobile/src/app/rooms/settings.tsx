@@ -1,77 +1,108 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useRef } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { usePersona } from '../../features/rooms/usePersona';
-import { useSession, useSignedIn } from '../../lib/session';
-import { Button, Screen, Title } from '../../ui/components';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { NickEditor } from '../../features/rooms/NickEditor';
+import { usePref } from '../../features/settings/prefs';
+import { t } from '../../i18n';
+import { Screen, Title } from '../../ui/components';
 import { BackButton } from '../../ui/BackButton';
-import { IconButton } from '../../ui/IconButton';
-import { PushCard } from '../../ui/PushCard';
-import { radius, type, useColors } from '../../ui/theme';
+import { IOSSwitch } from '../../ui/IOSSwitch';
+import { type, useColors } from '../../ui/theme';
+import { showToast } from '../../ui/toastStore';
+import { checkVoiceNick } from '../../mocks/voice';
+import type { InputHandle } from '../../features/auth/FormKit';
 
-const dateFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
+// Правила комнат — тестовый текст (макет, без сервера); функция, чтобы тексты брались при показе, а не при загрузке файла
+const rules = () => [
+  t('rooms.settings.ruleAnon'),
+  t('rooms.settings.ruleRespect'),
+  t('rooms.settings.ruleNoRecord'),
+  t('rooms.settings.ruleReport'),
+];
 
-// Настройки войса: свой ник в комнатах, его смена (раз в месяц) и напоминания.
-// Здесь только данные комнат: профиля соцсети на этом экране нет и быть не должно
+// Настройки Войса: ник (хранится на устройстве), микрофон по умолчанию выключен, звук входа, правила
 export default function VoiceSettingsScreen() {
   const router = useRouter();
   const colors = useColors();
-  const { forgetSession } = useSession();
-  const { token } = useSignedIn();
-  const { status, persona, reload } = usePersona(token, () => void forgetSession());
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const [nick, setNick] = usePref<string>('voice.nickname', '');
+  const [micOff, setMicOff] = usePref<boolean>('voice.micOffByDefault', true);
+  const [joinSound, setJoinSound] = usePref<boolean>('voice.joinSound', true);
+  const [draft, setDraft] = useState(nick);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const input = useRef<InputHandle>(null);
 
-  // После смены ника возвращаемся сюда — показываем новый
-  const firstFocus = useRef(true);
-  useFocusEffect(
-    useCallback(() => {
-      if (firstFocus.current) firstFocus.current = false;
-      else reload();
-    }, [reload]),
-  );
+  // Пришли «выбрать ник» с вкладки — ставим курсор в поле
+  useEffect(() => {
+    if (focus === 'nick') setTimeout(() => input.current?.focus(), 350);
+  }, [focus]);
 
+  const dirty = draft.trim() !== nick.trim();
+  const valid = checkVoiceNick(draft) === null;
+  const save = () => {
+    if (!valid) return;
+    setNick(draft.trim());
+    showToast(t('common.saved'));
+  };
   const back = () => (router.canGoBack() ? router.back() : router.replace('/voice'));
-  const changeAt = persona?.nicknameChangeAvailableAt ? new Date(persona.nicknameChangeAvailableAt) : null;
-  const hasNickname = persona !== null && persona.nickname !== null;
-  const canChange = hasNickname && (changeAt === null || changeAt.getTime() <= Date.now());
 
   return (
     <Screen align="top">
       <View style={styles.bar}>
         <BackButton inline onPress={back} />
       </View>
-      <Title>Настройки войса</Title>
+      <Title>{t('rooms.settings.title')}</Title>
 
-      <View style={[styles.card, { backgroundColor: colors.fill }]}>
-        <Text style={[type.footnote, styles.label, { color: colors.muted }]}>Ваш ник в комнатах</Text>
-        {status === 'loading' ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
-        {status === 'error' ? <Button variant="secondary" title="Не загрузилось. Повторить" onPress={reload} /> : null}
-        {persona ? (
-          <>
-            <Text style={[type.title, styles.nickname, { color: colors.text }]}>{persona.nickname ?? 'Ника пока нет'}</Text>
-            <Text style={[type.subhead, { color: colors.muted }]}>
-              В комнате вас видят только под ником. Имя, фото и профиль собеседники не узнают.
-            </Text>
-            {!hasNickname ? <Button title="Придумать ник" onPress={() => router.push('/rooms/nickname')} /> : null}
-            {canChange ? <Button variant="secondary" title="Сменить ник" onPress={() => router.push('/rooms/nickname')} /> : null}
-            {hasNickname && !canChange && changeAt ? (
-              <Text style={[type.footnote, { color: colors.muted }]}>
-                Ник можно менять раз в месяц. Следующая смена — {dateFormat.format(changeAt)}
-              </Text>
-            ) : null}
-            {canChange ? <Text style={[type.footnote, { color: colors.muted }]}>Ник можно менять раз в месяц</Text> : null}
-          </>
+      <View style={styles.section}>
+        <NickEditor value={draft} onChange={setDraft} inputRef={input} />
+        {dirty ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={t('rooms.settings.saveNick')} disabled={!valid} onPress={save} style={[styles.save, { backgroundColor: colors.primary, opacity: valid ? 1 : 0.4 }]}>
+            <Text style={[styles.saveText, { color: colors.onPrimary }]}>{t('common.save')}</Text>
+          </Pressable>
         ) : null}
+        <Text style={[type.footnote, { color: colors.muted }]}>{t('rooms.settings.seenByNick')}</Text>
       </View>
 
-      <PushCard token={token} />
+      <View style={[styles.list, { borderColor: colors.border }]}>
+        <View style={[styles.row, { borderBottomColor: colors.border }]}>
+          <View style={styles.rowText}>
+            <Text style={[type.body, { color: colors.text }]}>{t('rooms.settings.micOff')}</Text>
+            <Text style={[type.footnote, { color: colors.muted }]}>{t('rooms.settings.micOffHint')}</Text>
+          </View>
+          <IOSSwitch value={micOff} onValueChange={setMicOff} accessibilityLabel={t('rooms.settings.micOff')} />
+        </View>
+        <View style={[styles.row, { borderBottomColor: colors.border }]}>
+          <View style={styles.rowText}>
+            <Text style={[type.body, { color: colors.text }]}>{t('rooms.settings.joinSound')}</Text>
+            <Text style={[type.footnote, { color: colors.muted }]}>{t('rooms.settings.joinSoundHint')}</Text>
+          </View>
+          <IOSSwitch value={joinSound} onValueChange={setJoinSound} accessibilityLabel={t('rooms.settings.joinSound')} />
+        </View>
+
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: rulesOpen }} onPress={() => setRulesOpen((open) => !open)} style={[styles.row, { borderBottomColor: colors.border }]}>
+          <Text style={[type.body, styles.rowText, { color: colors.text }]}>{t('rooms.settings.rules')}</Text>
+          <Text style={[type.body, { color: colors.muted }]}>{rulesOpen ? '˄' : '˅'}</Text>
+        </Pressable>
+        {rulesOpen ? (
+          <View style={[styles.more, { borderBottomColor: colors.border }]}>
+            {rules().map((rule) => (
+              <Text key={rule} style={[type.subhead, { color: colors.muted }]}>• {rule}</Text>
+            ))}
+          </View>
+        ) : null}
+
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', marginBottom: -4 },
-  card: { borderRadius: radius.card, borderCurve: 'continuous', padding: 20, gap: 10 },
-  label: { fontWeight: '600' },
-  spinner: { alignSelf: 'flex-start' },
-  nickname: { fontSize: 26, lineHeight: 32 },
+  section: { gap: 10 },
+  save: { minHeight: 46, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  saveText: { fontSize: 16, fontWeight: '600' },
+  list: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  rowText: { flex: 1, gap: 2 },
+  more: { gap: 10, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
 });

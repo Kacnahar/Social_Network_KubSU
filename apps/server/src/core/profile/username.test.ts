@@ -69,18 +69,18 @@ describe('никнейм и дополнительные поля профиля
   });
 
   it('«что видно в профиле»: скрытое не отдаётся другим, но видно себе', async () => {
-    const saved = await save({ displayName: 'Аня', faculty: 'ФКТиПМ', course: 2, birthDate: '2005-03-14' }, anya);
+    // Факультет задаёт сам преподаватель; студенту его проставляет подтверждение статуса
+    const saved = await save({ displayName: 'Елена Викторовна', faculty: 'ФКТиПМ', birthDate: '1980-03-14' }, teacher);
     const profileId = saved.json().profile.profileId;
-    expect(saved.json().privacy).toEqual({ showFaculty: true, showBirth: false, showFriends: true, showOnline: true });
+    expect(saved.json().privacy).toEqual({ isPrivate: false, mentions: 'friends', lastSeen: 'all', showBirth: false, showFriends: true, showOnline: true });
 
-    // По умолчанию дата рождения скрыта, факультет виден
-    expect((await view(profileId, boris)).json()).toMatchObject({ faculty: 'ФКТиПМ', course: 2, birthDate: null });
-    expect((await view(profileId, anya)).json().birthDate).toBe('2005-03-14');
+    // По умолчанию дата рождения скрыта; факультет виден всегда
+    expect((await view(profileId, boris)).json()).toMatchObject({ faculty: 'ФКТиПМ', birthDate: null });
+    expect((await view(profileId, teacher)).json().birthDate).toBe('1980-03-14');
 
-    const changed = await save({ displayName: 'Аня', privacy: { showFaculty: false, showBirth: true } }, anya);
-    expect(changed.json().privacy).toEqual({ showFaculty: false, showBirth: true, showFriends: true, showOnline: true });
-    expect(changed.json().profile).toMatchObject({ faculty: 'ФКТиПМ', course: 2 });
-    expect((await view(profileId, boris)).json()).toMatchObject({ faculty: null, course: null, birthDate: '2005-03-14' });
+    const changed = await save({ displayName: 'Елена Викторовна', privacy: { showBirth: true, showOnline: false } }, teacher);
+    expect(changed.json().privacy).toEqual({ isPrivate: false, mentions: 'friends', lastSeen: 'all', showBirth: true, showFriends: true, showOnline: false });
+    expect((await view(profileId, boris)).json()).toMatchObject({ faculty: 'ФКТиПМ', birthDate: '1980-03-14' });
   });
 
   it('дата рождения: не из будущего и не младше 14 лет', async () => {

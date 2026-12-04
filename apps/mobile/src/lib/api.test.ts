@@ -18,6 +18,7 @@ import {
 
 const profile = {
   profileId: 'p1',
+  publicId: '48271953',
   displayName: 'Аня',
   avatarUrl: null,
   faculty: null,
@@ -28,8 +29,14 @@ const profile = {
   department: null,
   links: [],
   birthDate: null,
+  isPrivate: false,
+  locked: false,
+  blockedByMe: false,
+  friendCount: 0,
+  friendship: 'self',
+  lastSeen: { state: 'online', at: null },
 };
-const privacy = { showFaculty: true, showBirth: false, showFriends: true, showOnline: true };
+const privacy = { isPrivate: false, mentions: 'friends', lastSeen: 'all', showBirth: false, showFriends: true, showOnline: true };
 
 function mockFetch(status: number, body: unknown) {
   const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify(body), { status }));
@@ -66,6 +73,18 @@ describe('клиент API', () => {
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).code).toBe('invalid_code');
     expect((error as ApiError).message).toBe('Код не подошёл или устарел');
+  });
+
+  it('берёт текст ошибки по ключу и подставляет значения', async () => {
+    mockFetch(409, { error: { code: 'nickname_change_too_soon', message: 'старый текст', key: 'rooms.nicknameChangeTooSoon', params: { days: 7 } } });
+    const error = await authVerify('a@b.ru', '123456').catch((caught: unknown) => caught);
+    expect((error as ApiError).message).toBe('Ник можно менять раз в 7 дней');
+  });
+
+  it('нет перевода для ключа — берёт русский текст сервера', async () => {
+    mockFetch(400, { error: { code: 'invalid_code', message: 'Текст сервера', key: 'auth.noSuchKey' } });
+    const error = await authVerify('a@b.ru', '123456').catch((caught: unknown) => caught);
+    expect((error as ApiError).message).toBe('Текст сервера');
   });
 
   it('при непонятной ошибке сервера не падает, а даёт общий текст', async () => {

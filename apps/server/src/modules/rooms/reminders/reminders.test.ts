@@ -78,7 +78,7 @@ describe('напоминания', () => {
       await subscribe('a');
       const other = await t.register('other@example.com');
       await subscribe('a', other);
-      await t.app.inject({ method: 'DELETE', url: '/v1/account', headers: t.authed(token) });
+      await t.deleteAccountOf(token);
       expect(await t.db.select().from(pushSubscriptions)).toHaveLength(1);
     });
 
@@ -91,7 +91,7 @@ describe('напоминания', () => {
 
     it('удаляется вместе с аккаунтом', async () => {
       await subscribe('a');
-      await t.app.inject({ method: 'DELETE', url: '/v1/account', headers: t.authed(token) });
+      await t.deleteAccountOf(token);
       expect(await t.db.select().from(pushSubscriptions)).toHaveLength(0);
     });
 

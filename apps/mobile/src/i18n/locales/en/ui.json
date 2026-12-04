@@ -1,0 +1,61 @@
+{
+  "photo": {
+    "onlyTypes": "Only JPEG, PNG and WebP are supported",
+    "tooBig": "Photo is larger than {{mb}} MB"
+  },
+  "push": {
+    "subscribeFailed": "Your browser couldn't turn on notifications. Try again",
+    "unsupportedWeb": "This browser doesn't support notifications. On iPhone, add the site to your Home Screen",
+    "unsupportedApp": "In-app reminders are coming soon",
+    "title": "Reminders",
+    "on": "Reminders are on: 1 hour and 5 minutes before the room opens",
+    "turnOff": "Turn off",
+    "turnOn": "Turn on reminders",
+    "blocked": "Notifications are blocked in your browser settings. Allow them for this site and reload the page",
+    "unavailable": "Reminders are temporarily unavailable",
+    "askTitle": "Turn on notifications?",
+    "askMessage": "We will let you know about comments, likes, friend requests and replies to your posts. You can turn them off in settings.",
+    "askEnable": "Turn on",
+    "askLater": "Not now",
+    "blockedTitle": "Notifications are off",
+    "blockedApp": "Allow notifications for the app in your phone settings.",
+    "blockedWeb": "Click the lock icon in the address bar, allow notifications for this site and reload the page.",
+    "openSettings": "Open settings",
+    "gotIt": "Got it"
+  },
+  "session": {
+    "outsideProvider": "useSession was called outside SessionProvider",
+    "signedInOnly": "Log in to see this screen"
+  },
+  "ban": {
+    "paused": "Posting paused",
+    "pausedUntil": "Posting paused until {{date}}",
+    "body": "You're temporarily unable to post, like or comment. You can still view the feed and stories.",
+    "bodyUntil": "You're unable to post, like or comment until {{date}}. You can still view the feed and stories."
+  },
+  "sheet": {
+    "dragToClose": "Swipe down to close"
+  },
+  "popover": {
+    "close": "Close menu"
+  },
+  "actions": {
+    "like": "Like",
+    "likeCount": "Likes: {{count}}",
+    "comments": "Comments",
+    "commentsCount": "Comments: {{count}}"
+  },
+  "emblem": {
+    "label": "Students around a shared center"
+  },
+  "theme": {
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "step": "Step {{current}} of {{total}}",
+  "photoOf": "Photo: {{name}}",
+  "tabBar": {
+    "studentsOnlyBreak": "Students\nonly"
+  }
+}

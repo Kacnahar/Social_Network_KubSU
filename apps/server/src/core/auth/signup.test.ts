@@ -38,7 +38,7 @@ describe('регистрация с анкетой, гость и тестовы
       expect((await get('/v1/account', token)).json().role).toBe('student');
       const mine = (await get('/v1/profile', token)).json();
       expect(mine.profile).toMatchObject({ displayName: 'Иван Петров', role: 'student', birthDate: '2005-03-14', username: null });
-      expect(mine.privacy).toEqual({ showFaculty: true, showBirth: false, showFriends: true, showOnline: true });
+      expect(mine.privacy).toEqual({ isPrivate: false, mentions: 'friends', lastSeen: 'all', showBirth: false, showFriends: true, showOnline: true });
 
       const [account] = await t.db.select().from(accounts).where(eq(accounts.lastName, 'Петров'));
       expect(account).toMatchObject({ firstName: 'Иван', gender: 'male', inviteCodeId: null, staffId: null });
@@ -58,6 +58,20 @@ describe('регистрация с анкетой, гость и тестовы
       const [account] = await t.db.select().from(accounts).where(eq(accounts.staffId, 'T-0042'));
       expect(account).toMatchObject({ role: 'teacher', patronymic: 'Викторовна', gender: null });
       expect((await get('/v1/rooms/me', token)).statusCode).toBe(403);
+    });
+
+    it('анкета с паролем: после подтверждения почты можно входить по паролю, отметка «выпускник» сохраняется', async () => {
+      const email = 'password@example.com';
+      const password = 'Parol1234';
+      expect((await start({ email, signup: { ...STUDENT, lastName: 'Паролев' }, password, isGraduate: true })).statusCode).toBe(200);
+      expect((await verify(email, t.mailer.lastCodeFor(email))).statusCode).toBe(200);
+
+      const login = await t.app.inject({ method: 'POST', url: '/v1/auth/login', payload: { email, password } });
+      expect(login.statusCode, login.body).toBe(200);
+      const [account] = await t.db.select().from(accounts).where(eq(accounts.lastName, 'Паролев'));
+      expect(account!.isGraduate).toBe(true);
+      expect(account!.passwordHash).toMatch(/^scrypt\$/);
+      expect(JSON.stringify(account)).not.toContain(password);
     });
 
     it('преподаватель без отчества', async () => {

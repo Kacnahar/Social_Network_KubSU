@@ -1,11 +1,12 @@
 import { ROOM_REPORT_MAX, type VoteType } from '@app/shared';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { ApiError } from '../../lib/api';
 import { Button, ErrorText, Field } from '../../ui/components';
 import { type, useColors } from '../../ui/theme';
 import { reportToAdmins, setPersonalMute, startVote } from './api';
-import { VOTE_BUSY_HINT, kickButtonTitle, voteHint } from './moderation';
+import { voteBusyHint, kickButtonTitle, voteHint } from './moderation';
 import type { CallParticipant } from './voiceTypes';
 
 type Mode = 'idle' | 'confirm' | 'report' | 'reported';
@@ -40,7 +41,7 @@ export function ParticipantActions({ participant, roomId, token, total, voteActi
       onChanged();
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === 'unauthorized') onUnauthorized();
-      else setError(caught instanceof Error ? caught.message : 'Не получилось. Попробуйте ещё раз');
+      else setError(caught instanceof Error ? caught.message : t('rooms.actions.failed'));
     } finally {
       setBusy(false);
     }
@@ -77,9 +78,9 @@ export function ParticipantActions({ participant, roomId, token, total, voteActi
   if (mode === 'confirm' && pending) {
     return (
       <View style={styles.panel}>
-        <Text style={[type.headline, { color: colors.text }]}>Начать голосование?</Text>
-        <Button title="Да, начать" variant={pending === 'kick' ? 'danger' : 'secondary'} onPress={confirmVote} loading={busy} />
-        <Button title="Отмена" variant="plain" disabled={busy} onPress={() => setMode('idle')} />
+        <Text style={[type.headline, { color: colors.text }]}>{t('rooms.actions.startVote')}</Text>
+        <Button title={t('rooms.actions.yesStart')} variant={pending === 'kick' ? 'danger' : 'secondary'} onPress={confirmVote} loading={busy} />
+        <Button title={t('common.cancel')} variant="plain" disabled={busy} onPress={() => setMode('idle')} />
         <ErrorText>{error}</ErrorText>
       </View>
     );
@@ -89,7 +90,7 @@ export function ParticipantActions({ participant, roomId, token, total, voteActi
     return (
       <View style={styles.panel}>
         <Field
-          label="Что случилось"
+          label={t('rooms.actions.whatHappened')}
           value={text}
           onChangeText={setText}
           maxLength={ROOM_REPORT_MAX}
@@ -97,8 +98,8 @@ export function ParticipantActions({ participant, roomId, token, total, voteActi
           autoCapitalize="sentences"
           autoCorrect
         />
-        <Button title="Отправить" variant="secondary" onPress={sendReport} loading={busy} disabled={text.trim().length === 0} />
-        <Button title="Отмена" variant="plain" disabled={busy} onPress={() => setMode('idle')} />
+        <Button title={t('common.send')} variant="secondary" onPress={sendReport} loading={busy} disabled={text.trim().length === 0} />
+        <Button title={t('common.cancel')} variant="plain" disabled={busy} onPress={() => setMode('idle')} />
         <ErrorText>{error}</ErrorText>
       </View>
     );
@@ -110,28 +111,28 @@ export function ParticipantActions({ participant, roomId, token, total, voteActi
   return (
     <View style={styles.panel}>
       <Button
-        title={participant.isLocallyMuted ? 'Вернуть звук' : 'Заглушить для себя'}
+        title={participant.isLocallyMuted ? t('rooms.actions.unmute') : t('rooms.actions.muteForMe')}
         variant="secondary"
         onPress={toggleMute}
         loading={busy}
       />
 
       <View style={styles.group}>
-        <Button title="Выключить микрофон" variant="secondary" disabled={voteActive || !mute.possible || busy} onPress={() => askVote('mute')} />
-        <Text style={hintStyle}>{voteActive ? VOTE_BUSY_HINT : mute.text}</Text>
+        <Button title={t('rooms.actions.muteMic')} variant="secondary" disabled={voteActive || !mute.possible || busy} onPress={() => askVote('mute')} />
+        <Text style={hintStyle}>{voteActive ? voteBusyHint() : mute.text}</Text>
       </View>
 
       <View style={styles.group}>
         <Button title={kickButtonTitle()} variant="plainDanger" disabled={voteActive || !kick.possible || busy} onPress={() => askVote('kick')} />
-        <Text style={hintStyle}>{voteActive ? VOTE_BUSY_HINT : kick.text}</Text>
+        <Text style={hintStyle}>{voteActive ? voteBusyHint() : kick.text}</Text>
       </View>
 
       {mode === 'reported' ? (
         <Text accessibilityLiveRegion="polite" style={[type.subhead, { color: colors.success }]}>
-          Спасибо, мы посмотрим
+          {t('rooms.actions.thanks')}
         </Text>
       ) : (
-        <Button title="Пожаловаться админам" variant="plain" onPress={() => setMode('report')} />
+        <Button title={t('rooms.actions.reportAdmins')} variant="plain" onPress={() => setMode('report')} />
       )}
       <ErrorText>{error}</ErrorText>
     </View>

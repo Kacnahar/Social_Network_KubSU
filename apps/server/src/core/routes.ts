@@ -4,9 +4,17 @@ import {
   API_PREFIX,
   MEDIA_MAX_BYTES,
   MEDIA_TYPES,
+  authPasswordLoginRequestSchema,
   authStartRequestSchema,
   authVerifyRequestSchema,
+  mailChangeStartRequestSchema,
+  mailChangeVerifyRequestSchema,
+  passwordChangeRequestSchema,
+  passwordSetupRequestSchema,
+  accountDeleteRequestSchema,
+  accountDeleteStartRequestSchema,
   mediaPurposeSchema,
+  updatePrivacyRequestSchema,
   updateProfileRequestSchema,
   usernameSchema,
   pushSubscribeRequestSchema,
@@ -17,6 +25,11 @@ import {
   type HealthResponse,
   type MyProfileResponse,
   type OkResponse,
+  type OwnMailResponse,
+  type PasswordChangeResponse,
+  type EndSessionsResponse,
+  type LoginHistory,
+  type PrivacyResponse,
   type Profile,
   type PushConfigResponse,
   type UploadMediaResponse,
@@ -27,12 +40,26 @@ import type { Config } from '../config';
 import type { Db } from '../db/client';
 import { z } from 'zod';
 import { deleteAccount, getAccountStanding, isBanned } from './account';
-import { authenticate, endSession, isEmaillessGuest, startGuestSession, startLogin, verifyLogin, type AuthDeps } from './auth/service';
+import { authenticate, endOtherSessions, endSession, isEmaillessGuest, listLogins, loginWithPassword, startGuestSession, startLogin, verifyLogin, type AuthDeps } from './auth/service';
+import { perMinuteLimit } from './rateLimit';
+import {
+  changePassword,
+  confirmAccountDeletion,
+  finishPasswordSetup,
+  getOwnEmail,
+  startAccountDeletion,
+  startMailChange,
+  startPasswordSetup,
+  verifyMailChange,
+} from './auth/credentials';
 import { ApiError, unauthorized } from './errors';
 import type { Mailer } from './mailer';
 import { readMedia, uploadMedia } from './media/service';
 import type { MediaStorage } from './media/storage';
-import { getOwnProfile, getProfileById, isUsernameAvailable, saveOwnProfile } from './profile/service';
+import { getOwnProfile, getProfileById, isUsernameAvailable, saveOwnProfile, savePrivacy } from './profile/service';
+import { registerFriendsRoutes } from './friends/routes';
+import { registerBlocksRoutes } from './blocks/routes';
+import { registerNotificationsRoutes } from './notifications/routes';
 import { removeSubscription, saveSubscription, type PushGateway } from './push/service';
 
 const SERVICE_NAME = 'app-server';
@@ -68,9 +95,12 @@ export function registerCoreRoutes(app: FastifyInstance, { config, db, mailer, p
   });
 
   app.post(`${API_PREFIX}/auth/verify`, authLimit, async (request): Promise<AuthVerifyResponse> =>
-    verifyLogin(authDeps, authVerifyRequestSchema.parse(request.body)),
+    verifyLogin(authDeps, authVerifyRequestSchema.parse(request.body), { ip: request.ip, userAgent: request.headers['user-agent'] }),
   );
 
+  app.post(`${API_PREFIX}/auth/login`, authLimit, async (request): Promise<AuthVerifyResponse> =>
+    loginWithPassword(authDeps, authPasswordLoginRequestSchema.parse(request.body), { ip: request.ip, userAgent: request.headers['user-agent'] }),
+  );
   // Вход гостем без регистрации: только просмотр. Почты у такого аккаунта нет
   app.post(`${API_PREFIX}/auth/guest`, authLimit, async (): Promise<AuthVerifyResponse> => startGuestSession(db));
 
@@ -98,9 +128,15 @@ export function registerCoreRoutes(app: FastifyInstance, { config, db, mailer, p
     };
   });
 
-  app.delete(`${API_PREFIX}/account`, async (request): Promise<OkResponse> => {
+  // Удаление аккаунта: шаг 1 — пароль (если есть) и код на свою почту; шаг 2 — DELETE с кодом. Без верного кода — отказ
+  app.post(`${API_PREFIX}/account/delete/start`, authLimit, async (request): Promise<AuthStartResponse> => {
     const session = await authenticate(db, request.headers.authorization);
-    await deleteAccount(mediaDeps, session.accountId);
+    return { ok: true, ...(await startAccountDeletion(authDeps, session.accountId, accountDeleteStartRequestSchema.parse(request.body ?? {}))) };
+  });
+
+  app.delete(`${API_PREFIX}/account`, authLimit, async (request): Promise<OkResponse> => {
+    const session = await authenticate(db, request.headers.authorization);
+    await confirmAccountDeletion({ ...authDeps, ...mediaDeps }, session.accountId, accountDeleteRequestSchema.parse(request.body ?? {}));
     return { ok: true };
   });
 
@@ -125,6 +161,61 @@ export function registerCoreRoutes(app: FastifyInstance, { config, db, mailer, p
       return { available: await isUsernameAvailable(db, session.accountId, username) };
     },
   );
+
+  app.put(`${API_PREFIX}/profile/privacy`, async (request): Promise<PrivacyResponse> => {
+    const session = await authenticate(db, request.headers.authorization);
+    return { privacy: await savePrivacy(db, session.accountId, updatePrivacyRequestSchema.parse(request.body)) };
+  });
+
+  // История входов: последние 50, новые сверху
+  app.get(`${API_PREFIX}/account/logins`, async (request): Promise<LoginHistory> => {
+    const session = await authenticate(db, request.headers.authorization);
+    return { logins: await listLogins(db, session.accountId) };
+  });
+
+  // ---------- Смена почты и пароля ----------
+  // Единственный адрес, который отдаёт почту, — и только её владельцу (исключение из жёсткого правила 1, решение T118)
+  app.get(`${API_PREFIX}/account/email`, async (request): Promise<OwnMailResponse> => {
+    const session = await authenticate(db, request.headers.authorization);
+    return getOwnEmail(db, config, session.accountId);
+  });
+
+  app.post(`${API_PREFIX}/account/email/start`, authLimit, async (request): Promise<AuthStartResponse> => {
+    const session = await authenticate(db, request.headers.authorization);
+    const result = await startMailChange(authDeps, session.accountId, mailChangeStartRequestSchema.parse(request.body));
+    return { ok: true, ...result };
+  });
+
+  app.post(`${API_PREFIX}/account/email/verify`, authLimit, async (request): Promise<PasswordChangeResponse> => {
+    const session = await authenticate(db, request.headers.authorization);
+    return { ok: true, ended: await verifyMailChange(authDeps, session, mailChangeVerifyRequestSchema.parse(request.body)) };
+  });
+
+  app.put(`${API_PREFIX}/account/password`, authLimit, async (request): Promise<PasswordChangeResponse> => {
+    const session = await authenticate(db, request.headers.authorization);
+    return { ok: true, ended: await changePassword(db, session, passwordChangeRequestSchema.parse(request.body)) };
+  });
+
+  // «Задать пароль» для старого аккаунта без пароля: код на свою почту, затем код и новый пароль
+  app.post(`${API_PREFIX}/account/password/setup/start`, authLimit, async (request): Promise<AuthStartResponse> => {
+    const session = await authenticate(db, request.headers.authorization);
+    return { ok: true, ...(await startPasswordSetup(authDeps, session.accountId)) };
+  });
+
+  app.post(`${API_PREFIX}/account/password/setup`, authLimit, async (request): Promise<PasswordChangeResponse> => {
+    const session = await authenticate(db, request.headers.authorization);
+    return { ok: true, ended: await finishPasswordSetup(authDeps, session, passwordSetupRequestSchema.parse(request.body)) };
+  });
+
+  // Завершить все сеансы, кроме этого устройства
+  app.post(`${API_PREFIX}/account/sessions/end-others`, async (request): Promise<EndSessionsResponse> => {
+    const session = await authenticate(db, request.headers.authorization);
+    return { ended: await endOtherSessions(db, session) };
+  });
+
+  registerFriendsRoutes(app, { db });
+  registerBlocksRoutes(app, { db });
+  registerNotificationsRoutes(app, { db });
 
   app.get<{ Params: { profileId: string } }>(`${API_PREFIX}/profiles/:profileId`, async (request): Promise<Profile> => {
     const session = await authenticate(db, request.headers.authorization);
@@ -153,7 +244,7 @@ export function registerCoreRoutes(app: FastifyInstance, { config, db, mailer, p
   app.get<{ Params: { mediaId: string } }>(`${API_PREFIX}/media/:mediaId`, async (request, reply) => {
     const parsed = idParam.safeParse(request.params.mediaId);
     const file = parsed.success ? await readMedia(mediaDeps, parsed.data) : null;
-    if (!file) throw new ApiError(404, 'not_found', 'Такого фото нет');
+    if (!file) throw new ApiError(404, 'not_found', 'Такого фото нет', 'media.notFound');
     return reply
       .header('content-type', file.mime)
       .header('cache-control', 'private, max-age=31536000, immutable')
@@ -164,14 +255,16 @@ export function registerCoreRoutes(app: FastifyInstance, { config, db, mailer, p
 
   // ---------- Уведомления ----------
 
+  const pushRegisterLimit = perMinuteLimit(10);
   app.get(`${API_PREFIX}/push/config`, async (): Promise<PushConfigResponse> => ({
     vapidPublicKey: push?.publicKey ?? null,
   }));
 
   app.post(`${API_PREFIX}/push/subscriptions`, async (request): Promise<OkResponse> => {
     const session = await authenticate(db, request.headers.authorization);
-    if (!push) throw new ApiError(503, 'push_unavailable', 'Напоминания временно недоступны');
-    await saveSubscription(db, session.accountId, pushSubscribeRequestSchema.parse(request.body));
+    if (!push) throw new ApiError(503, 'push_unavailable', 'Напоминания временно недоступны', 'push.unavailable');
+    pushRegisterLimit(session.accountId);
+    await saveSubscription(db, session.accountId, session.sessionId, pushSubscribeRequestSchema.parse(request.body));
     return { ok: true };
   });
 

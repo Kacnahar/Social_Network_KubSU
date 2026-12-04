@@ -9,6 +9,7 @@ import { type, useColors } from '../../ui/theme';
 import { BanControl } from './BanControl';
 import { banFromRooms, closeRoomReport, liftRoomsBan } from './api';
 import { BAN_DAY_OPTIONS, blockedUntilText, roomReporterLabel, roomTargetLabel } from './format';
+import { t } from '../../i18n';
 
 type Props = { report: AdminRoomReport; now: Date; onDone: () => void };
 
@@ -38,7 +39,7 @@ export function RoomReportCard({ report, now, onDone }: Props) {
   return (
     <Card>
       <View style={styles.head}>
-        <CardTitle>Жалоба из комнаты</CardTitle>
+        <CardTitle>{t('admin.roomReport')}</CardTitle>
         <Text style={[type.footnote, { color: colors.muted }]}>{formatPostTime(new Date(report.createdAt), now)}</Text>
       </View>
       <Body>{report.text}</Body>
@@ -50,7 +51,7 @@ export function RoomReportCard({ report, now, onDone }: Props) {
           <Body>{blockedUntilText(target.blockedUntil)}</Body>
           <Button
             variant="secondary"
-            title="Открыть вход"
+            title={t('admin.openEntry')}
             onPress={() => void act('lift', () => liftRoomsBan(token, target.personaId))}
             loading={busy === 'lift'}
             disabled={busy !== null}
@@ -59,8 +60,8 @@ export function RoomReportCard({ report, now, onDone }: Props) {
       ) : target ? (
         <BanControl
           options={BAN_DAY_OPTIONS}
-          startTitle="Закрыть вход в комнаты"
-          confirmTitle="Закрыть вход"
+          startTitle={t('admin.closeEntryStart')}
+          confirmTitle={t('admin.closeEntry')}
           busy={busy === 'ban'}
           disabled={busy !== null}
           onConfirm={(days) => void act('ban', () => banFromRooms(token, target.personaId, days))}
@@ -70,7 +71,7 @@ export function RoomReportCard({ report, now, onDone }: Props) {
       {report.status === 'new' ? (
         <Button
           variant="secondary"
-          title="Закрыть жалобу"
+          title={t('admin.closeReport')}
           onPress={() => void act('close', () => closeRoomReport(token, report.reportId))}
           loading={busy === 'close'}
           disabled={busy !== null}

@@ -3,18 +3,21 @@
 
 import {
   API_PREFIX,
+  createStoryReplyRequestSchema,
   createStoryRequestSchema,
   type OkResponse,
   type StoriesResponse,
   type StoryViewersResponse,
 } from '@app/shared';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { authenticate } from '../../core/auth/service';
 import type { MediaStorage } from '../../core/media/storage';
 import { findProfileId, requireProfile } from '../../core/profile/service';
 import type { Db } from '../../db/client';
-import { createStory, deleteStory, listStories, listViewers, markViewed } from './service';
+import { accounts } from '../../db/schema';
+import { createStory, deleteStory, listStories, listViewers, markViewed, replyToStory } from './service';
 
 const idParam = z.uuid();
 
@@ -24,7 +27,11 @@ export function registerStoriesRoutes(app: FastifyInstance, { db, media }: { db:
 
   // Смотреть может любой вошедший, в том числе гость
   app.get(STORIES, async (request): Promise<StoriesResponse> =>
-    listStories(db, await findProfileId(db, await accountOf(request)), new Date()),
+    (async () => {
+      const accountId = await accountOf(request);
+      const [account] = await db.select({ role: accounts.role }).from(accounts).where(eq(accounts.id, accountId));
+      return listStories(db, { profileId: await findProfileId(db, accountId), role: account!.role }, new Date());
+    })(),
   );
 
   app.post(STORIES, async (request): Promise<OkResponse> => {
@@ -42,9 +49,20 @@ export function registerStoriesRoutes(app: FastifyInstance, { db, media }: { db:
     return { ok: true };
   });
 
-  app.get<{ Params: { storyId: string } }>(`${STORIES}/:storyId/viewers`, async (request): Promise<StoryViewersResponse> => {
-    const me = await requireProfile(db, await accountOf(request));
-    return listViewers(db, me, idParam.parse(request.params.storyId), new Date());
+  // Кто посмотрел и что ответил: только автор. `/views` — основной адрес, `/viewers` оставлен для совместимости
+  for (const path of ['views', 'viewers']) {
+    app.get<{ Params: { storyId: string } }>(`${STORIES}/:storyId/${path}`, async (request): Promise<StoryViewersResponse> => {
+      const me = await requireProfile(db, await accountOf(request));
+      return listViewers(db, me, idParam.parse(request.params.storyId), new Date());
+    });
+  }
+
+  // Ответ на историю: текст и/или GIF; студент и преподаватель (как лайк), гость — 403
+  app.post<{ Params: { storyId: string } }>(`${STORIES}/:storyId/replies`, async (request): Promise<OkResponse> => {
+    const me = await requireProfile(db, await accountOf(request), 'react', 'new');
+    const input = createStoryReplyRequestSchema.parse(request.body);
+    await replyToStory(db, me, idParam.parse(request.params.storyId), input, new Date());
+    return { ok: true };
   });
 
   app.delete<{ Params: { storyId: string } }>(`${STORIES}/:storyId`, async (request): Promise<OkResponse> => {

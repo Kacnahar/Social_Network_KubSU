@@ -22,8 +22,9 @@ self.addEventListener('push', (event) => {
   );
 });
 
-// Только пути внутри нашего сайта: всё остальное ведёт на главную
-const safeUrl = (url) => (typeof url === 'string' && url.startsWith('/') && !url.startsWith('//') ? url : '/');
+// Только пути внутри приложения: без «//», обратной косой черты и управляющих символов (их браузер понимает как чужой сайт)
+const safeUrl = (url) =>
+  typeof url === 'string' && url.length <= 500 && url.startsWith('/') && !url.startsWith('//') && !/[\\\u0000-\u001f\u007f]/.test(url) ? url : '/';
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();

@@ -17,7 +17,8 @@ import { Body, Button, ErrorText, Screen, Title, noOutline } from '../ui/compone
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { CameraIcon, CloseIcon, GalleryIcon, GifIcon, PollIcon } from '../ui/icons';
 import { showToast } from '../ui/toastStore';
-import { radius, type, useColors } from '../ui/theme';
+import { radius, type, useColors, useReduceMotion } from '../ui/theme';
+import { t } from '../i18n';
 
 // Свой предел короче серверного: пост — короткая заметка. Счётчик появляется ближе к пределу
 const TEXT_MAX = 500;
@@ -33,6 +34,7 @@ export default function ComposeScreen() {
   const router = useRouter();
   const colors = useColors();
   const fail = useFail();
+  const reduceMotion = useReduceMotion();
   const { token, account, profile } = useSignedIn();
   const [text, setText] = useState('');
   const [photos, setPhotos] = useState<Picked[]>([]);
@@ -64,8 +66,12 @@ export default function ComposeScreen() {
       inputH.setValue(targetH);
       return;
     }
+    if (reduceMotion) {
+      inputH.setValue(targetH);
+      return;
+    }
     Animated.timing(inputH, { toValue: targetH, duration: 150, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
-  }, [targetH, inputH]);
+  }, [targetH, inputH, reduceMotion]);
 
   // Гость публиковать не может: по прямому адресу возвращаем в ленту
   if (!can(account.role, 'publish')) return <Redirect href="/" />;
@@ -114,13 +120,13 @@ export default function ComposeScreen() {
     try {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!permission.granted) {
-        setPhotoError('Нет доступа к камере. Разрешите его в настройках телефона');
+        setPhotoError(t('feed.compose.noCamera'));
         return;
       }
       const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.85 });
       if (!result.canceled) await addAssets(result.assets);
     } catch {
-      setPhotoError('Камера на этом устройстве недоступна. Выберите фото из галереи');
+      setPhotoError(t('feed.compose.cameraUnavailable'));
     } finally {
       setPicking(false);
     }
@@ -136,17 +142,17 @@ export default function ComposeScreen() {
     setError(null);
     // Сервер пока не умеет хранить GIF: отправляем только текст и фото, а о GIF честно говорим
     if (gif && text.trim() === '' && photos.length === 0) {
-      showToast('GIF пока нельзя отправить: нужна поддержка сервера');
+      showToast(t('feed.compose.gifOnly'));
       return;
     }
-    if (gif) showToast('GIF пока не сохраняется: нужна поддержка сервера');
+    if (gif) showToast(t('feed.compose.gifNotSaved'));
     setPublishing(true);
     try {
       const ids: string[] = [];
       for (const [index, photo] of photos.entries()) {
         let mediaId = uploaded.current.get(photo.key);
         if (!mediaId) {
-          setProgress(`Загружаем фото ${index + 1} из ${photos.length}…`);
+          setProgress(t('feed.compose.uploading', { index: index + 1, total: photos.length }));
           mediaId = (await uploadMedia(token, 'post', photo.blob)).mediaId;
           uploaded.current.set(photo.key, mediaId);
         }
@@ -171,10 +177,10 @@ export default function ComposeScreen() {
   if (account.status === 'banned') {
     return (
       <Screen align="top">
-        <Title>Публикации на паузе</Title>
+        <Title>{t('feed.compose.pausedTitle')}</Title>
         <Body>{pausedBodyText(account.bannedUntil)}</Body>
-        <Body muted>Если считаете это ошибкой, напишите организаторам</Body>
-        <Button variant="secondary" title="Закрыть" onPress={close} />
+        <Body muted>{t('feed.compose.pausedText')}</Body>
+        <Button variant="secondary" title={t('common.close')} onPress={close} />
       </Screen>
     );
   }
@@ -184,31 +190,31 @@ export default function ComposeScreen() {
       <SafeAreaView style={styles.fill}>
         <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={[styles.column, styles.bar, { borderBottomColor: colors.border }]}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Отмена" hitSlop={10} disabled={publishing} onPress={cancel} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-              <Text style={[type.body, { color: colors.text }]}>Отмена</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('common.cancel')} hitSlop={10} disabled={publishing} onPress={cancel} style={({ pressed }) => [styles.barButton, { opacity: pressed ? 0.6 : 1 }]}>
+              <Text style={[type.headline, { color: colors.text }]}>{t('common.cancel')}</Text>
             </Pressable>
             {/* Заголовок занимает всё место между «Отмена» и кнопкой: на узком экране равные поля по бокам не помещаются */}
             <Text accessibilityRole="header" numberOfLines={1} style={[type.headline, styles.title, { color: colors.text }]}>
-              Новый пост
+              {t('feed.compose.title')}
             </Text>
             {/* «Опубликовать» — просто текст без фона; пока пост пустой, бледный и не нажимается */}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Опубликовать"
+              accessibilityLabel={t('common.publish')}
               hitSlop={10}
               disabled={empty || picking || publishing}
               onPress={() => void publish()}
-              style={({ pressed }) => ({ opacity: empty || picking ? 0.35 : publishing ? 0.5 : pressed ? 0.4 : 1 })}
+              style={({ pressed }) => [styles.barButton, { opacity: empty || picking ? 0.35 : publishing ? 0.5 : pressed ? 0.4 : 1 }]}
             >
-              <Text style={[type.headline, { color: colors.textPrimary }]}>{publishing ? 'Отправляем…' : 'Опубликовать'}</Text>
+              <Text style={[type.headline, { color: colors.textPrimary }]}>{publishing ? t('feed.compose.sending') : t('common.publish')}</Text>
             </Pressable>
           </View>
 
           <ConfirmDialog
             visible={confirmingDiscard}
-            title="Удалить черновик?"
-            confirmTitle="Удалить"
-            cancelTitle="Продолжить"
+            title={t('feed.compose.discardTitle')}
+            confirmTitle={t('common.delete')}
+            cancelTitle={t('feed.compose.keepWriting')}
             danger
             onConfirm={close}
             onCancel={() => setConfirmingDiscard(false)}
@@ -225,10 +231,10 @@ export default function ComposeScreen() {
                 </View>
                 <Animated.View style={{ height: inputH, overflow: 'hidden' }}>
                   <TextInput
-                    accessibilityLabel="Что нового?"
+                    accessibilityLabel={t('feed.compose.placeholder')}
                     value={text}
                     onChangeText={setText}
-                    placeholder="Что нового?"
+                    placeholder={t('feed.compose.placeholder')}
                     placeholderTextColor={colors.muted}
                     selectionColor={colors.accent}
                     maxLength={TEXT_MAX}
@@ -254,7 +260,7 @@ export default function ComposeScreen() {
                 <View onLayout={(event) => setBottomH(event.nativeEvent.layout.height)} style={styles.bottom}>
                 {text.length >= COUNTER_FROM ? (
                   <Text style={[type.footnote, styles.counter, { color: text.length >= TEXT_MAX ? colors.danger : colors.muted }]}>
-                    {text.length} из {TEXT_MAX}
+                    {t('feed.compose.counter', { count: text.length, max: TEXT_MAX })}
                   </Text>
                 ) : null}
 
@@ -262,11 +268,11 @@ export default function ComposeScreen() {
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos}>
                     {photos.map((photo, index) => (
                       <View key={photo.key}>
-                        <Image source={{ uri: photo.uri }} accessibilityLabel={`Фото ${index + 1} из ${photos.length}`} style={[styles.photo, { backgroundColor: colors.fill }]} />
+                        <Image source={{ uri: photo.uri }} accessibilityLabel={t('feed.compose.photoOf', { index: index + 1, total: photos.length })} style={[styles.photo, { backgroundColor: colors.fill }]} />
                         <Pressable
                           accessibilityRole="button"
-                          accessibilityLabel={`Убрать фото ${index + 1}`}
-                          hitSlop={8}
+                          accessibilityLabel={t('feed.compose.removePhoto', { index: index + 1 })}
+                          hitSlop={11}
                           disabled={publishing}
                           onPress={() => removePhoto(photo.key)}
                           style={[styles.remove, { backgroundColor: colors.card, shadowColor: colors.shadow }]}
@@ -283,8 +289,8 @@ export default function ComposeScreen() {
                     <GifPreview gif={gif} width={180} />
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel="Убрать GIF"
-                      hitSlop={8}
+                      accessibilityLabel={t('feed.comments.removeGif')}
+                      hitSlop={11}
                       disabled={publishing}
                       onPress={() => setGif(null)}
                       style={[styles.remove, { backgroundColor: colors.card, shadowColor: colors.shadow }]}
@@ -297,47 +303,47 @@ export default function ComposeScreen() {
                 <View style={styles.tools}>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Фото из галереи"
-                    hitSlop={8}
+                    accessibilityLabel={t('feed.compose.gallery')}
+                    hitSlop={11}
                     disabled={busy || room <= 0}
                     onPress={() => void pickFromGallery()}
-                    style={({ pressed }) => ({ opacity: busy || room <= 0 ? 0.35 : pressed ? 0.6 : 1 })}
+                    style={({ pressed }) => [styles.tool, { opacity: busy || room <= 0 ? 0.35 : pressed ? 0.6 : 1 }]}
                   >
                     <GalleryIcon color={colors.muted} />
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Снять на камеру"
-                    hitSlop={8}
+                    accessibilityLabel={t('feed.compose.camera')}
+                    hitSlop={11}
                     disabled={busy || room <= 0}
                     onPress={() => void takePhoto()}
-                    style={({ pressed }) => ({ opacity: busy || room <= 0 ? 0.35 : pressed ? 0.6 : 1 })}
+                    style={({ pressed }) => [styles.tool, { opacity: busy || room <= 0 ? 0.35 : pressed ? 0.6 : 1 }]}
                   >
                     <CameraIcon color={colors.muted} />
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="GIF"
-                    hitSlop={8}
+                    hitSlop={11}
                     disabled={busy || photos.length > 0}
                     onPress={() => setPickingGif(true)}
-                    style={({ pressed }) => ({ opacity: busy || photos.length > 0 ? 0.35 : pressed ? 0.6 : 1 })}
+                    style={({ pressed }) => [styles.tool, { opacity: busy || photos.length > 0 ? 0.35 : pressed ? 0.6 : 1 }]}
                   >
                     <GifIcon color={colors.muted} />
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Опрос"
-                    hitSlop={8}
+                    accessibilityLabel={t('feed.compose.poll')}
+                    hitSlop={11}
                     disabled={busy}
-                    onPress={() => showToast('Опросы скоро появятся')}
-                    style={({ pressed }) => ({ opacity: busy ? 0.35 : pressed ? 0.6 : 1 })}
+                    onPress={() => showToast(t('feed.compose.pollSoon'))}
+                    style={({ pressed }) => [styles.tool, { opacity: busy ? 0.35 : pressed ? 0.6 : 1 }]}
                   >
                     <PollIcon color={colors.muted} />
                   </Pressable>
                   {photos.length > 0 ? (
                     <Text style={[type.footnote, { color: colors.muted }]}>
-                      {photos.length} из {POST_PHOTOS_MAX}
+                      {t('feed.compose.photoCount', { count: photos.length, max: POST_PHOTOS_MAX })}
                     </Text>
                   ) : null}
                 </View>
@@ -385,6 +391,8 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 2,
   },
-  tools: { flexDirection: 'row', alignItems: 'center', gap: 20, paddingTop: 8, marginLeft: -2 },
+  tool: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  barButton: { minHeight: 44, justifyContent: 'center' },
+  tools: { flexDirection: 'row', alignItems: 'center', gap: 0, paddingTop: 0, marginLeft: -10 },
   gifBox: { alignSelf: 'flex-start', paddingTop: 8 },
 });

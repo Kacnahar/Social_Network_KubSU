@@ -13,6 +13,7 @@ import { useRoomState } from '../../features/rooms/useRoomState';
 import { VoteBanner } from '../../features/rooms/VoteBanner';
 import { usePersona } from '../../features/rooms/usePersona';
 import { useCall, voiceSupported } from '../../features/rooms/voice';
+import { t } from '../../i18n';
 import { ApiError } from '../../lib/api';
 import { useSession, useSignedIn } from '../../lib/session';
 import { Body, Button, ErrorText, LoadingScreen, Screen, Title } from '../../ui/components';
@@ -43,10 +44,10 @@ function NicknameGate({ slotId }: { slotId: string }) {
   if (status === 'error' || !persona) {
     return (
       <Screen>
-        <Title>Комната</Title>
-        <Body muted>Не получилось загрузить данные. Проверьте интернет и попробуйте ещё раз.</Body>
-        <Button title="Попробовать ещё раз" onPress={reload} />
-        <Button variant="plain" title="К комнатам" onPress={() => router.dismissTo('/voice')} />
+        <Title>{t('rooms.room')}</Title>
+        <Body muted>{t('rooms.call.loadFailed')}</Body>
+        <Button title={t('common.tryAgain')} onPress={reload} />
+        <Button variant="plain" title={t('rooms.toRooms')} onPress={() => router.dismissTo('/voice')} />
       </Screen>
     );
   }
@@ -59,9 +60,9 @@ function Unsupported() {
   const { error } = useCall(null);
   return (
     <Screen>
-      <Title>Комната</Title>
-      <Body muted>{error ?? 'Звонки в приложении появятся позже. Пока откройте комнату в браузере'}</Body>
-      <Button title="К комнатам" onPress={() => router.dismissTo('/voice')} />
+      <Title>{t('rooms.room')}</Title>
+      <Body muted>{error ?? t('rooms.call.unsupported')}</Body>
+      <Button title={t('rooms.toRooms')} onPress={() => router.dismissTo('/voice')} />
     </Screen>
   );
 }
@@ -98,7 +99,7 @@ function Room({ slotId }: { slotId: string }) {
         }
         setJoinState({
           status: 'failed',
-          message: error instanceof Error ? error.message : 'Не получилось войти в комнату',
+          message: error instanceof Error ? error.message : t('rooms.call.joinFailed'),
         });
       },
     );
@@ -227,10 +228,10 @@ function Room({ slotId }: { slotId: string }) {
   if (blockedUntil !== null) {
     return (
       <Screen>
-        <Title>Вас попросили выйти</Title>
-        <Body>Участники комнаты проголосовали за это. Вход в комнаты снова откроется {formatBlockedUntil(blockedUntil)}.</Body>
-        <Body muted>Если считаете это ошибкой, напишите организаторам</Body>
-        <Button title="На главную" onPress={() => router.dismissTo('/')} />
+        <Title>{t('rooms.call.kickedTitle')}</Title>
+        <Body>{t('rooms.call.kickedText', { until: formatBlockedUntil(blockedUntil) })}</Body>
+        <Body muted>{t('rooms.call.kickedHint')}</Body>
+        <Button title={t('rooms.call.toMain')} onPress={() => router.dismissTo('/')} />
       </Screen>
     );
   }
@@ -238,9 +239,9 @@ function Room({ slotId }: { slotId: string }) {
   if (joinState.status === 'failed') {
     return (
       <Screen>
-        <Title>Комната</Title>
+        <Title>{t('rooms.room')}</Title>
         <ErrorText>{joinState.message}</ErrorText>
-        <Button title="К комнатам" onPress={() => router.dismissTo('/voice')} />
+        <Button title={t('rooms.toRooms')} onPress={() => router.dismissTo('/voice')} />
       </Screen>
     );
   }
@@ -254,9 +255,9 @@ function Room({ slotId }: { slotId: string }) {
   if (call.status === 'error') {
     return (
       <Screen>
-        <Title>Комната</Title>
-        <ErrorText>{call.error ?? 'Связь с комнатой прервалась'}</ErrorText>
-        <Button title="К комнатам" onPress={() => router.dismissTo('/voice')} />
+        <Title>{t('rooms.room')}</Title>
+        <ErrorText>{call.error ?? t('rooms.call.connectionLost')}</ErrorText>
+        <Button title={t('rooms.toRooms')} onPress={() => router.dismissTo('/voice')} />
       </Screen>
     );
   }
@@ -266,7 +267,7 @@ function Room({ slotId }: { slotId: string }) {
       <Screen>
         <View style={styles.connecting}>
           <ActivityIndicator color={colors.accent} size="large" />
-          <Body muted>Подключаемся…</Body>
+          <Body muted>{t('rooms.call.connecting')}</Body>
         </View>
       </Screen>
     );
@@ -277,7 +278,7 @@ function Room({ slotId }: { slotId: string }) {
   const micBlocked = isInFuture(state?.mutedUntil ?? null, Date.now());
   const micNote =
     micBlocked && state?.mutedUntil
-      ? `Участники выключили вам микрофон. Он вернётся через ${Math.max(1, minutesLeft(state.mutedUntil, Date.now()))} мин`
+      ? t('rooms.call.mutedByOthers', { duration: t('rooms.time.minutesShort', { minutes: Math.max(1, minutesLeft(state.mutedUntil, Date.now())) }) })
       : null;
 
   return (
@@ -286,16 +287,16 @@ function Room({ slotId }: { slotId: string }) {
       <RoomFrame
         top={
           <View style={styles.header}>
-            <Title>Комната</Title>
+            <Title>{t('rooms.room')}</Title>
             <Body muted>
-              {call.participants.length} в комнате · до конца {formatMinutesLeft(new Date(join.endsAt), new Date(now))}
+              {t('rooms.call.inRoom', { count: call.participants.length, left: formatMinutesLeft(new Date(join.endsAt), new Date(now)) })}
             </Body>
           </View>
         }
         bottom={
           <View style={styles.bottom}>
             {/* При голосовании единственная primary-кнопка экрана — «Поддержать» */}
-            {call.needsAudioUnlock ? <Button variant={vote ? 'secondary' : 'primary'} title="Включить звук" onPress={call.unlockAudio} /> : null}
+            {call.needsAudioUnlock ? <Button variant={vote ? 'secondary' : 'primary'} title={t('rooms.call.unlockAudio')} onPress={call.unlockAudio} /> : null}
             <ErrorText>{call.micError}</ErrorText>
             <RoomControls
               micEnabled={call.micEnabled}
@@ -312,7 +313,7 @@ function Room({ slotId }: { slotId: string }) {
         }
       >
         {!vote && result ? <RoomNote tone="muted">{voteResultText(result, nameOf(result.targetPersonaId))}</RoomNote> : null}
-        {call.status === 'reconnecting' ? <RoomNote tone="danger">Связь пропала, подключаемся заново…</RoomNote> : null}
+        {call.status === 'reconnecting' ? <RoomNote tone="danger">{t('rooms.call.reconnecting')}</RoomNote> : null}
 
         {vote && roomId ? (
           <VoteBanner

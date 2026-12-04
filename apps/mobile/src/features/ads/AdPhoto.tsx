@@ -2,6 +2,7 @@ import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-n
 import { BagIcon, BookIcon, HomeIcon, JobIcon, ServiceIcon } from '../../ui/icons';
 import { useColors } from '../../ui/theme';
 import type { Ad } from './ads';
+import { t } from '../../i18n';
 
 function SectionIcon({ ad, color }: { ad: Pick<Ad, 'section' | 'kind'>; color: string }) {
   if (ad.kind === 'rent') return <HomeIcon color={color} />;
@@ -18,7 +19,7 @@ export function AdPhoto({ ad, style, iconScale = 1 }: { ad: Pick<Ad, 'photos' | 
   return (
     <View style={[styles.box, { backgroundColor: colors.accentTint }, style]}>
       {uri ? (
-        <Image source={{ uri }} accessibilityLabel={`Фото: ${ad.title}`} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <Image source={{ uri }} accessibilityLabel={t('ads.photos.photoOfAd', { title: ad.title })} style={StyleSheet.absoluteFill} resizeMode="cover" />
       ) : (
         <View style={{ transform: [{ scale: iconScale }] }}>
           <SectionIcon ad={ad} color={colors.accent} />

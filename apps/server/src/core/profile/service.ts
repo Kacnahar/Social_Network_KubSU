@@ -3,6 +3,10 @@ import {
   SIGNUP_MIN_AGE,
   ageOn,
   mediaPath,
+  type Author,
+  type Friendship,
+  type LastSeen,
+  type UpdatePrivacyRequest,
   type Capability,
   type MyProfileResponse,
   type Profile,
@@ -10,40 +14,73 @@ import {
   type Role,
   type UpdateProfileRequest,
 } from '@app/shared';
-import { and, eq, ne } from 'drizzle-orm';
+import { randomInt } from 'node:crypto';
+import { and, eq, inArray, ne } from 'drizzle-orm';
 import { isUniqueViolation, type Db, type DbOrTx, type Tx } from '../../db/client';
 import { accounts, profiles } from '../../db/schema';
 import { getAccountStanding, requireCapability, requireNotBanned } from '../account';
 import { ApiError, unauthorized } from '../errors';
 import { deleteMedia, findOwnMedia, type MediaDeps } from '../media/service';
+import { friendCountOf, friendshipOf, lastSeenFor } from '../friends/service';
+import { hasBlocked, userNotFound } from '../blocks/service';
 
 type ProfileRow = typeof profiles.$inferSelect;
 
 // Служебные имена отвечают как занятые
 const RESERVED_USERNAMES = new Set(['admin', 'administrator', 'support', 'moderator', 'help', 'system', 'root', 'kubsu', 'kubgu']);
 
-const usernameTaken = () => new ApiError(409, 'username_taken', 'Этот никнейм занят');
+const usernameTaken = () => new ApiError(409, 'username_taken', 'Этот никнейм занят', 'profile.usernameTaken');
 
-// own — человек смотрит свой профиль: видит всё. Остальным скрытое не отдаём
-function toProfile(row: ProfileRow, role: Role, own: boolean): Profile {
+// Что смотрящий знает о владельце профиля
+// blockedByMe — я заблокировал владельца: вижу только шапку, как у закрытого аккаунта
+type Viewing = { friendship: Friendship; friendCount: number; lastSeen: LastSeen; blockedByMe?: boolean };
+
+// Свой профиль виден целиком. Чужой закрытый не другу — только шапка: имя, аватар, никнейм, ID, роль, «о себе»
+function toProfile(row: ProfileRow, role: Role, view: Viewing): Profile {
+  const own = view.friendship === 'self';
+  const blockedByMe = !own && Boolean(view.blockedByMe);
+  const locked = blockedByMe || (row.isPrivate && !own && view.friendship !== 'friends');
   return {
     profileId: row.id,
+    publicId: row.publicId,
     displayName: row.displayName,
     avatarUrl: row.avatarMediaId ? mediaPath(row.avatarMediaId) : null,
-    faculty: own || row.showFaculty ? row.faculty : null,
+    faculty: locked ? null : row.faculty,
     // Курс есть только у студента, даже если роль поменяли позже
-    course: role === 'student' && (own || row.showFaculty) ? row.course : null,
+    course: role === 'student' && !locked ? row.course : null,
     about: row.about,
     role,
     username: row.username,
-    department: role === 'teacher' ? row.department : null,
-    links: row.links,
-    birthDate: own || row.showBirth ? row.birthDate : null,
+    department: role === 'teacher' && !locked ? row.department : null,
+    links: locked ? [] : row.links,
+    birthDate: !locked && (own || row.showBirth) ? row.birthDate : null,
+    isPrivate: row.isPrivate,
+    locked,
+    // Число друзей скрыто у закрытого аккаунта и при выключенном «Показывать список друзей»
+    friendCount: locked || (!own && !row.showFriends) ? null : view.friendCount,
+    friendship: view.friendship,
+    lastSeen: view.lastSeen,
+    blockedByMe,
   };
 }
 
+async function ownView(db: DbOrTx, row: ProfileRow): Promise<Viewing> {
+  return { friendship: 'self', friendCount: await friendCountOf(db, row.id), lastSeen: { state: 'online', at: null } };
+}
+
+// Случайный публичный ID из 8 цифр, первая не ноль. Занятый не берём; от одновременной выдачи защищает уникальность в базе
+async function freePublicId(db: DbOrTx): Promise<string> {
+  for (;;) {
+    const candidate = String(randomInt(10_000_000, 100_000_000));
+    const [taken] = await db.select({ id: profiles.id }).from(profiles).where(eq(profiles.publicId, candidate));
+    if (!taken) return candidate;
+  }
+}
+
 const toPrivacy = (row: ProfileRow): ProfilePrivacy => ({
-  showFaculty: row.showFaculty,
+  isPrivate: row.isPrivate,
+  mentions: row.mentionPolicy,
+  lastSeen: row.lastSeenPolicy,
   showBirth: row.showBirth,
   showFriends: row.showFriends,
   showOnline: row.showOnline,
@@ -53,7 +90,7 @@ export async function getOwnProfile(db: Db, accountId: string): Promise<MyProfil
   const account = await getAccountStanding(db, accountId);
   if (!account) throw unauthorized();
   const [row] = await db.select().from(profiles).where(eq(profiles.accountId, accountId));
-  return row ? { profile: toProfile(row, account.role, true), privacy: toPrivacy(row) } : { profile: null, privacy: null };
+  return row ? { profile: toProfile(row, account.role, await ownView(db, row)), privacy: toPrivacy(row) } : { profile: null, privacy: null };
 }
 
 export async function getProfileById(db: Db, profileId: string, viewerAccountId?: string): Promise<Profile> {
@@ -62,8 +99,21 @@ export async function getProfileById(db: Db, profileId: string, viewerAccountId?
     .from(profiles)
     .innerJoin(accounts, eq(accounts.id, profiles.accountId))
     .where(eq(profiles.id, profileId));
-  if (!found) throw new ApiError(404, 'not_found', 'Такого профиля нет');
-  return toProfile(found.profile, found.role, found.profile.accountId === viewerAccountId);
+  if (!found) throw userNotFound();
+  const [viewer] = viewerAccountId ? await db.select().from(profiles).where(eq(profiles.accountId, viewerAccountId)) : [];
+  if (viewer?.id === profileId) return toProfile(found.profile, found.role, await ownView(db, found.profile));
+  // Он заблокировал меня — для меня его нет. Ответ тот же, что для несуществующего профиля: о блокировке я не узнаю
+  if (viewer && (await hasBlocked(db, profileId, viewer.id))) throw userNotFound();
+  // Я заблокировал его — только шапка, без дружбы и статуса
+  if (viewer && (await hasBlocked(db, viewer.id, profileId))) {
+    return toProfile(found.profile, found.role, { friendship: 'none', friendCount: 0, lastSeen: { state: 'recently', at: null }, blockedByMe: true });
+  }
+  const friendship = await friendshipOf(db, viewer?.id ?? null, profileId);
+  return toProfile(found.profile, found.role, {
+    friendship,
+    friendCount: await friendCountOf(db, profileId),
+    lastSeen: lastSeenFor(found.profile, viewer ?? null, friendship, new Date()),
+  });
 }
 
 // Свободен ли никнейм для этого человека (свой нынешний никнейм считается свободным)
@@ -85,7 +135,7 @@ export async function createInitialProfile(
 ): Promise<void> {
   await tx
     .insert(profiles)
-    .values({ accountId, displayName: input.displayName, birthDate: input.birthDate, createdAt: now, updatedAt: now })
+    .values({ accountId, publicId: await freePublicId(tx), displayName: input.displayName, birthDate: input.birthDate, createdAt: now, updatedAt: now, lastSeenAt: now })
     .onConflictDoNothing({ target: profiles.accountId });
 }
 
@@ -95,10 +145,20 @@ export async function saveOwnProfile(deps: MediaDeps, accountId: string, input: 
   if (!account) throw unauthorized();
   const [existing] = await db.select().from(profiles).where(eq(profiles.accountId, accountId));
 
+  // Факультет и курс студента задаёт только подтверждение статуса (или админ): сам студент менять их не может.
+  // Те же значения, что уже сохранены, присылать можно (форма редактирования отправляет профиль целиком)
+  if (account.role === 'student') {
+    const facultyChanged = input.faculty !== undefined && (input.faculty ?? '') !== (existing?.faculty ?? '');
+    const courseChanged = input.course !== undefined && (input.course ?? null) !== (existing?.course ?? null);
+    if (facultyChanged || courseChanged) {
+      throw new ApiError(403, 'forbidden', 'Факультет и курс задаются при подтверждении статуса студента. Изменить их самостоятельно нельзя', 'profile.facultyLocked');
+    }
+  }
+
   let avatarMediaId = existing?.avatarMediaId ?? null;
   if (input.avatarMediaId !== undefined) {
     if (input.avatarMediaId !== null && !(await findOwnMedia(db, accountId, input.avatarMediaId, 'avatar'))) {
-      throw new ApiError(400, 'validation_error', 'Не получилось найти загруженное фото. Выберите его ещё раз');
+      throw new ApiError(400, 'validation_error', 'Не получилось найти загруженное фото. Выберите его ещё раз', 'media.uploadedNotFound');
     }
     avatarMediaId = input.avatarMediaId;
   }
@@ -107,7 +167,7 @@ export async function saveOwnProfile(deps: MediaDeps, accountId: string, input: 
     throw usernameTaken();
   }
   if (input.birthDate && (input.birthDate > isoDay(new Date()) || ageOn(input.birthDate, new Date()) < SIGNUP_MIN_AGE)) {
-    throw new ApiError(400, 'validation_error', `Дата рождения: не младше ${SIGNUP_MIN_AGE} лет`);
+    throw new ApiError(400, 'validation_error', `Дата рождения: не младше ${SIGNUP_MIN_AGE} лет`, 'profile.minAge', { age: SIGNUP_MIN_AGE });
   }
 
   const now = new Date();
@@ -123,7 +183,9 @@ export async function saveOwnProfile(deps: MediaDeps, accountId: string, input: 
     department: account.role !== 'teacher' ? null : keep(input.department, existing?.department ?? null),
     links: keep(input.links, existing?.links ?? []),
     birthDate: keep(input.birthDate, existing?.birthDate ?? null),
-    showFaculty: keep(input.privacy?.showFaculty, existing?.showFaculty ?? DEFAULT_PROFILE_PRIVACY.showFaculty),
+    isPrivate: keep(input.privacy?.isPrivate, existing?.isPrivate ?? DEFAULT_PROFILE_PRIVACY.isPrivate),
+    mentionPolicy: keep(input.privacy?.mentions, existing?.mentionPolicy ?? DEFAULT_PROFILE_PRIVACY.mentions),
+    lastSeenPolicy: keep(input.privacy?.lastSeen, existing?.lastSeenPolicy ?? DEFAULT_PROFILE_PRIVACY.lastSeen),
     showBirth: keep(input.privacy?.showBirth, existing?.showBirth ?? DEFAULT_PROFILE_PRIVACY.showBirth),
     showFriends: keep(input.privacy?.showFriends, existing?.showFriends ?? DEFAULT_PROFILE_PRIVACY.showFriends),
     showOnline: keep(input.privacy?.showOnline, existing?.showOnline ?? DEFAULT_PROFILE_PRIVACY.showOnline),
@@ -133,7 +195,8 @@ export async function saveOwnProfile(deps: MediaDeps, accountId: string, input: 
   try {
     [saved] = await db
       .insert(profiles)
-      .values({ accountId, createdAt: now, ...values })
+      // ID выдаётся один раз, при создании профиля: при изменении профиля он не меняется
+      .values({ accountId, createdAt: now, lastSeenAt: now, publicId: existing?.publicId ?? (await freePublicId(db)), ...values })
       .onConflictDoUpdate({ target: profiles.accountId, set: values })
       .returning();
   } catch (error) {
@@ -146,14 +209,14 @@ export async function saveOwnProfile(deps: MediaDeps, accountId: string, input: 
   if (existing?.avatarMediaId && existing.avatarMediaId !== avatarMediaId) {
     await deleteMedia(deps, existing.avatarMediaId);
   }
-  return { profile: toProfile(saved!, account.role, true), privacy: toPrivacy(saved!) };
+  return { profile: toProfile(saved!, account.role, await ownView(db, saved!)), privacy: toPrivacy(saved!) };
 }
 
 const isoDay = (date: Date): string => date.toISOString().slice(0, 10);
 
 export type ProfileRef = { profileId: string; role: Role };
 
-const profileRequired = () => new ApiError(409, 'profile_required', 'Сначала заполните профиль');
+const profileRequired = () => new ApiError(409, 'profile_required', 'Сначала заполните профиль', 'profile.required');
 
 // Для модулей соцсети: «кто я» в виде открытого профиля. Заодно проверяет право роли.
 // write: 'new' — запрос создаёт новое (пост, лайк, комментарий, историю): забаненному это запрещено.
@@ -164,6 +227,41 @@ export async function requireProfile(db: Db, accountId: string, capability?: Cap
   const [row] = await db.select({ id: profiles.id }).from(profiles).where(eq(profiles.accountId, accountId));
   if (!row) throw profileRequired();
   return { profileId: row.id, role: account.role };
+}
+
+// «Конфиденциальность»: закрытый аккаунт, кто отмечает, кто видит статус (и прочие «что видно»)
+export async function savePrivacy(db: Db, accountId: string, input: UpdatePrivacyRequest): Promise<ProfilePrivacy> {
+  const [row] = await db
+    .update(profiles)
+    .set({
+      ...(input.isPrivate === undefined ? {} : { isPrivate: input.isPrivate }),
+      ...(input.mentions === undefined ? {} : { mentionPolicy: input.mentions }),
+      ...(input.lastSeen === undefined ? {} : { lastSeenPolicy: input.lastSeen }),
+      ...(input.showBirth === undefined ? {} : { showBirth: input.showBirth }),
+      ...(input.showFriends === undefined ? {} : { showFriends: input.showFriends }),
+      ...(input.showOnline === undefined ? {} : { showOnline: input.showOnline }),
+      updatedAt: new Date(),
+    })
+    .where(eq(profiles.accountId, accountId))
+    .returning();
+  if (!row) throw profileRequired();
+  return toPrivacy(row);
+}
+
+// Открытые данные авторов для модулей соцсети (посты, форум, «Мне нравится»)
+export async function loadAuthors(db: Db, profileIds: string[]): Promise<Map<string, Author>> {
+  if (profileIds.length === 0) return new Map();
+  const rows = await db
+    .select({ id: profiles.id, displayName: profiles.displayName, avatarMediaId: profiles.avatarMediaId, role: accounts.role })
+    .from(profiles)
+    .innerJoin(accounts, eq(accounts.id, profiles.accountId))
+    .where(inArray(profiles.id, [...new Set(profileIds)]));
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      { profileId: row.id, displayName: row.displayName, avatarUrl: row.avatarMediaId ? mediaPath(row.avatarMediaId) : null, role: row.role },
+    ]),
+  );
 }
 
 // Для чтения: профиль может быть ещё не заполнен

@@ -35,6 +35,10 @@ const envSchema = z.object({
   VAPID_PUBLIC_KEY: z.string().optional(),
   VAPID_PRIVATE_KEY: z.string().optional(),
   VAPID_SUBJECT: z.string().default('mailto:admin@example.com'),
+  // Push на телефоны (Expo Push). Ключ доступа необязателен: нужен, если в аккаунте Expo включена «Enhanced security»
+  EXPO_ACCESS_TOKEN: z.string().optional(),
+  // false — не отправлять push на телефоны (например, на сервере без доступа к exp.host)
+  NATIVE_PUSH: z.enum(['true', 'false']).default('true'),
   // Сервер звука LiveKit: адрес для приложений (ws/wss) и ключи
   LIVEKIT_URL: z.string().optional(),
   LIVEKIT_API_URL: z.string().optional(),
@@ -79,6 +83,8 @@ export type Config = {
   // null — ключи не заданы: в разработке создаются автоматически, в продакшене напоминания выключены
   vapid: VapidConfig | null;
   vapidSubject: string;
+  // Push на телефоны через Expo Push; null — выключено
+  nativePush: { accessToken: string | null } | null;
   // null — хранить фото в памяти (тесты)
   mediaDir: string | null;
   // null — сервер звука не настроен, вход в комнаты выключен
@@ -164,6 +170,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
         ? { publicKey: parsed.VAPID_PUBLIC_KEY, privateKey: parsed.VAPID_PRIVATE_KEY, subject: parsed.VAPID_SUBJECT }
         : null,
     vapidSubject: parsed.VAPID_SUBJECT,
+    nativePush: parsed.NATIVE_PUSH === 'true' ? { accessToken: parsed.EXPO_ACCESS_TOKEN ?? null } : null,
     env: parsed.NODE_ENV,
     host: parsed.HOST,
     port: parsed.PORT,

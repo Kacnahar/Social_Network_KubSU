@@ -3,7 +3,7 @@
 
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
-import type { ErrorCode, ErrorResponse } from '@app/shared';
+import type { ErrorCode, ErrorParams, ErrorResponse } from '@app/shared';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
 import { registerAdminRoutes } from './admin/routes';
@@ -14,7 +14,10 @@ import type { MediaStorage } from './core/media/storage';
 import type { PushGateway } from './core/push/service';
 import { registerCoreRoutes } from './core/routes';
 import type { Db } from './db/client';
+import { registerEventsRoutes } from './modules/events/routes';
 import { registerFeedRoutes } from './modules/feed/routes';
+import { registerForumRoutes } from './modules/forum/routes';
+import { registerLikesRoutes } from './modules/likes/routes';
 import { registerPostsRoutes } from './modules/posts/routes';
 import { registerRoomsRoutes } from './modules/rooms/routes';
 import { registerStoriesRoutes } from './modules/stories/routes';
@@ -34,10 +37,18 @@ export type AppDeps = {
   onRoute?: (route: { method: string; url: string }) => void;
 };
 
-const errorBody = (code: ErrorCode, message: string): ErrorResponse => ({ error: { code, message } });
+const errorBody = (code: ErrorCode, message: string, key?: string, params?: ErrorParams): ErrorResponse => ({
+  error: { code, message, key: key ?? `common.${code}`, ...(params ? { params } : {}) },
+});
 
 export async function buildApp({ config, db, mailer, push, voice, media, onRoute }: AppDeps): Promise<FastifyInstance> {
-  const app = Fastify({ logger: config.env !== 'test' });
+  // В журнал не пишем адрес IP и строку запроса (там может быть личное): только метод и путь
+  const app = Fastify({
+    logger:
+      config.env === 'test'
+        ? false
+        : { serializers: { req: (request: { method: string; url: string }) => ({ method: request.method, url: request.url.split('?')[0] }) } },
+  });
 
   if (onRoute) {
     app.addHook('onRoute', (route) => {
@@ -56,30 +67,34 @@ export async function buildApp({ config, db, mailer, push, voice, media, onRoute
 
   app.setErrorHandler((error, _request, reply) => {
     if (error instanceof ApiError) {
-      return reply.status(error.statusCode).send(errorBody(error.code, error.message));
+      return reply.status(error.statusCode).send(errorBody(error.code, error.message, error.key, error.params));
     }
     if (error instanceof ZodError) {
-      return reply.status(400).send(errorBody('validation_error', 'Проверьте введённые данные'));
+      // Пароль, не прошедший правила, получает свой ключ; остальное — общий
+      const keyOf = (i: object) => (i as { params?: { key?: unknown } }).params?.key;
+      const issue = error.issues.find((i) => i.code === 'custom' && typeof keyOf(i) === 'string');
+      if (issue) return reply.status(400).send(errorBody('validation_error', issue.message, keyOf(issue) as string));
+      return reply.status(400).send(errorBody('validation_error', 'Проверьте введённые данные', 'common.validationError'));
     }
     const statusCode = (error as { statusCode?: number }).statusCode;
     if (statusCode === 413) {
-      return reply.status(413).send(errorBody('media_too_large', 'Файл слишком большой'));
+      return reply.status(413).send(errorBody('media_too_large', 'Файл слишком большой', 'common.fileTooLarge'));
     }
     if (statusCode === 415) {
-      return reply.status(415).send(errorBody('media_invalid', 'Такой тип файла не подходит'));
+      return reply.status(415).send(errorBody('media_invalid', 'Такой тип файла не подходит', 'common.fileTypeUnsupported'));
     }
     if (statusCode === 429) {
-      return reply.status(429).send(errorBody('too_many_requests', 'Слишком много запросов. Подождите минуту'));
+      return reply.status(429).send(errorBody('too_many_requests', 'Слишком много запросов. Подождите минуту', 'common.tooManyRequests'));
     }
     if (statusCode !== undefined && statusCode >= 400 && statusCode < 500) {
-      return reply.status(statusCode).send(errorBody('validation_error', 'Некорректный запрос'));
+      return reply.status(statusCode).send(errorBody('validation_error', 'Некорректный запрос', 'common.badRequest'));
     }
     app.log.error(error);
-    return reply.status(500).send(errorBody('internal_error', 'Что-то пошло не так. Попробуйте позже'));
+    return reply.status(500).send(errorBody('internal_error', 'Что-то пошло не так. Попробуйте позже', 'common.internalError'));
   });
 
   app.setNotFoundHandler((_request, reply) =>
-    reply.status(404).send(errorBody('not_found', 'Такого адреса нет')),
+    reply.status(404).send(errorBody('not_found', 'Такого адреса нет', 'common.routeNotFound')),
   );
 
   registerCoreRoutes(app, { config, db, mailer, push, media });
@@ -87,6 +102,9 @@ export async function buildApp({ config, db, mailer, push, voice, media, onRoute
   registerPostsRoutes(app, { db, media });
   registerFeedRoutes(app, { db });
   registerStoriesRoutes(app, { db, media });
+  registerEventsRoutes(app, { db, config });
+  registerForumRoutes(app, { db, config, media });
+  registerLikesRoutes(app, { db });
   registerAdminRoutes(app, { config, db, media, voice });
 
   return app;

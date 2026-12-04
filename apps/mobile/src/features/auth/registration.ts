@@ -2,10 +2,10 @@ import type { Signup } from '@app/shared';
 import { toIsoDate } from '../profile/isoDate';
 import type { SignupValues } from './signupForm';
 
-// Роли, которые человек выбирает сам на первом шаге регистрации
+// Роли анкеты: по умолчанию студент, внизу формы ссылка на анкету преподавателя
 export type SignupRole = 'student' | 'teacher';
 
-// Шаги регистрации: кто вы → анкета → код из письма
+// Номер последнего шага на экране заполнения профиля (нужен только аккаунтам, заведённым по коду приглашения)
 export const SIGNUP_STEPS = 3;
 
 export function parseSignupRole(value: unknown): SignupRole | null {

@@ -1,11 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { WelcomeCorner } from '../features/auth/WelcomeCorner';
 import { authGuest } from '../lib/api';
 import { useSession } from '../lib/session';
-import { Button, ErrorText, ListScreen } from '../ui/components';
+import { Button, ErrorText, ListScreen, RectButtons } from '../ui/components';
 import { Emblem } from '../ui/Emblem';
 import { type, useColors } from '../ui/theme';
+import { t } from '../i18n';
 
 // Стартовый экран до входа: знак и название сверху, действия — внизу, под большой палец
 export default function WelcomeScreen() {
@@ -22,35 +24,34 @@ export default function WelcomeScreen() {
     try {
       await signIn(await authGuest());
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Что-то пошло не так');
+      setError(caught instanceof Error ? caught.message : t('common.somethingWrong'));
       setGuestLoading(false);
     }
   };
 
   return (
     <ListScreen>
+      <RectButtons>
       <View style={styles.page}>
         <View style={styles.hero}>
           <Emblem />
           <Text accessibilityRole="header" style={[type.largeTitle, styles.center, { color: colors.text }]}>
-            Студенческая соцсеть
+            {t('auth.tagline')}
           </Text>
           <Text style={[type.body, styles.center, { color: colors.muted }]}>
-            Лента, истории и анонимные голосовые комнаты для своих
+            {t('auth.taglineText')}
           </Text>
         </View>
 
         <View style={styles.actions}>
           <ErrorText>{error}</ErrorText>
-          <Button title="Регистрация" onPress={() => router.push('/register')} />
-          <Button variant="secondary" title="Продолжить как гость" onPress={() => void enterAsGuest()} loading={guestLoading} />
-          <Button
-            variant="plain"
-            title="У меня уже есть аккаунт"
-            onPress={() => router.push('/login')}
-          />
+          <Button title={t('auth.signup')} onPress={() => router.push('/signup')} />
+          <Button variant="outline" title={t('auth.haveAccount')} onPress={() => router.push('/login')} />
+          <Button variant="plain" title={t('auth.continueAsGuest')} onPress={() => void enterAsGuest()} loading={guestLoading} />
         </View>
       </View>
+      </RectButtons>
+      <WelcomeCorner />
     </ListScreen>
   );
 }

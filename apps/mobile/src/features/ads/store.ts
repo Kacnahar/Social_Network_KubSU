@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { Ad } from './ads';
+import { testAdsForFilters, testAdsForPage } from './testAds';
 
 // Тестовые объявления и те, что человек добавил сам за этот запуск приложения.
 // Заменится запросами к серверу, когда сервер научится хранить объявления.
@@ -8,7 +9,10 @@ const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toI
 const author = (displayName: string) => ({ profileId: null, displayName, avatarUrl: null });
 const base: Pick<Ad, 'district' | 'rentTerm' | 'photos'> = { district: null, rentTerm: null, photos: [] };
 
+// i18n:off — тестовые данные, не переводятся
 let ads: Ad[] = [
+  ...testAdsForPage(),
+  ...testAdsForFilters(),
   { ...base, adId: 't1', section: 'ads', kind: 'sell', title: 'Велосипед городской', description: 'Катался один сезон, есть замок и фонари. Заберёте у главного корпуса.', price: 9500, author: author('Игорь Лебедев'), createdAt: hoursAgo(1) },
   { ...base, adId: 't2', section: 'ads', kind: 'buy', title: 'Куплю недорогой ноутбук для учёбы', description: 'Нужен лёгкий, хватит для текстов и презентаций. Бюджет до 25 тысяч.', price: 25000, author: author('Марк Соколов'), createdAt: hoursAgo(2) },
   { ...base, adId: 't3', section: 'ads', kind: 'rent', title: 'Комната в двухкомнатной, 10 минут до корпуса', description: 'Комната 14 метров, есть стиральная машина и интернет. Ищу соседку, въезд с декабря.', price: 14000, district: 'Центральный', rentTerm: 'monthly', photos: [], author: author('Мария Орлова'), createdAt: hoursAgo(4) },
@@ -22,6 +26,7 @@ let ads: Ad[] = [
   { ...base, adId: 't11', section: 'jobs', kind: null, title: 'Бариста в кофейню у кампуса', description: 'Смены по 4–6 часов, можно совмещать с учёбой. Научим с нуля.', price: null, author: author('Кофейня «Перемена»'), createdAt: hoursAgo(8) },
   { ...base, adId: 't12', section: 'jobs', kind: null, title: 'Помощник в приёмную комиссию', description: 'Летняя подработка в вузе, июнь — август, полдня.', price: 25000, author: author('Сергей Ильич Петров'), createdAt: hoursAgo(50) },
 ];
+// i18n:on
 
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
@@ -42,4 +47,10 @@ export function addAd(ad: Omit<Ad, 'adId' | 'createdAt'>): Ad {
   ads = [created, ...ads];
   listeners.forEach((listener) => listener());
   return created;
+}
+
+// Удалить своё объявление (страница объявления → «Удалить»)
+export function removeAd(adId: string) {
+  ads = ads.filter((ad) => ad.adId !== adId);
+  listeners.forEach((listener) => listener());
 }

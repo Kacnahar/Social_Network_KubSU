@@ -3,14 +3,27 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import { Button, noOutline } from '../../ui/components';
 import { CheckIcon } from '../../ui/icons';
 import { radius, type, useColors } from '../../ui/theme';
+import { t } from '../../i18n';
 
-export const REPORT_REASONS = ['Спам', 'Оскорбления', 'Неприемлемый контент', 'Ложная информация', 'Другое'] as const;
+// Причины хранятся ключами; на сервер уходит русский текст (его читают админы), поэтому он берётся с lng: 'ru'
+export const REPORT_REASONS = ['spam', 'abuse', 'inappropriate', 'fake', 'other'] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
-const OTHER: ReportReason = 'Другое';
+const OTHER: ReportReason = 'other';
+const REASON_KEY: Record<ReportReason, string> = {
+  spam: 'feed.report.spam',
+  abuse: 'feed.report.abuse',
+  inappropriate: 'feed.report.inappropriate',
+  fake: 'feed.report.fake',
+  other: 'feed.report.other',
+};
+const reasonLabel = (reason: ReportReason): string => t(REASON_KEY[reason]);
 const TEXT_MAX = 200;
 
 // Строка причины для отправки: «Спам» или «Другое: текст»
-export const reportText = (reason: ReportReason, details: string): string => (reason === OTHER && details.trim() ? `${OTHER}: ${details.trim()}` : reason);
+export const reportText = (reason: ReportReason, details: string): string => {
+  const label = t(REASON_KEY[reason], { lng: 'ru' });
+  return reason === OTHER && details.trim() ? `${label}: ${details.trim()}` : label;
+};
 
 type Props = { visible: boolean; loading?: boolean; error?: string | null; onSend: (reason: string) => void; onCancel: () => void };
 
@@ -30,12 +43,12 @@ export function ReportDialog({ visible, loading = false, error = null, onSend, o
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <KeyboardAvoidingView style={styles.wrap} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <Pressable accessibilityLabel="Закрыть" style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} onPress={loading ? undefined : onCancel} />
+        <Pressable accessibilityLabel={t('common.close')} style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} onPress={loading ? undefined : onCancel} />
         <View style={[styles.dialog, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Text accessibilityRole="header" style={[type.title, styles.center, { color: colors.text }]}>
-            Пожаловаться
+            {t('common.report')}
           </Text>
-          <Text style={[type.subhead, styles.center, { color: colors.muted }]}>Что не так с этим постом?</Text>
+          <Text style={[type.subhead, styles.center, { color: colors.muted }]}>{t('feed.report.question')}</Text>
           <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
             {REPORT_REASONS.map((item, index) => (
               <Pressable
@@ -45,18 +58,18 @@ export function ReportDialog({ visible, loading = false, error = null, onSend, o
                 onPress={() => setReason(item)}
                 style={({ pressed }) => [styles.reason, index > 0 && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }, { opacity: pressed ? 0.6 : 1 }]}
               >
-                <Text style={[type.body, styles.reasonText, { color: colors.text }]}>{item}</Text>
+                <Text style={[type.body, styles.reasonText, { color: colors.text }]}>{reasonLabel(item)}</Text>
                 {reason === item ? <CheckIcon color={colors.text} /> : null}
               </Pressable>
             ))}
             {reason === OTHER ? (
               <TextInput
-                accessibilityLabel="Опишите, что не так"
+                accessibilityLabel={t('feed.report.describeLabel')}
                 value={details}
                 onChangeText={(text) => setDetails(text.slice(0, TEXT_MAX))}
                 multiline
                 autoFocus
-                placeholder="Опишите коротко"
+                placeholder={t('feed.report.describePlaceholder')}
                 placeholderTextColor={colors.muted}
                 textAlignVertical="top"
                 style={[type.body, styles.input, noOutline, { color: colors.text, backgroundColor: colors.fill }]}
@@ -70,10 +83,10 @@ export function ReportDialog({ visible, loading = false, error = null, onSend, o
           ) : null}
           <View style={styles.buttons}>
             <View style={styles.button}>
-              <Button square variant="secondary" title="Отмена" onPress={onCancel} disabled={loading} />
+              <Button square variant="secondary" title={t('common.cancel')} onPress={onCancel} disabled={loading} />
             </View>
             <View style={styles.button}>
-              <Button square title="Отправить" onPress={() => reason && onSend(reportText(reason, details))} disabled={!ready} loading={loading} />
+              <Button square title={t('common.send')} onPress={() => reason && onSend(reportText(reason, details))} disabled={!ready} loading={loading} />
             </View>
           </View>
         </View>

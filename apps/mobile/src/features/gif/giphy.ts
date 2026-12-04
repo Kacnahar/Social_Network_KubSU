@@ -1,4 +1,5 @@
 import type { Gif } from './gifs';
+import { t } from '../../i18n';
 
 // Официальный API GIPHY (REST). Ключ берётся только из переменной окружения EXPO_PUBLIC_GIPHY_KEY (файл .env, в git не попадает).
 // Без ключа `hasGiphy` ложно, и окно выбора показывает тестовые GIF.
@@ -34,6 +35,6 @@ export async function fetchGifs(query: string, signal?: AbortSignal): Promise<Gi
   const params = new URLSearchParams({ api_key: GIPHY_KEY, limit: String(LIMIT), rating: 'g', lang: 'ru' });
   if (text) params.set('q', text);
   const response = await fetch(`${BASE}/${text ? 'search' : 'trending'}?${params.toString()}`, { signal });
-  if (!response.ok) throw new Error('Не получилось загрузить GIF');
+  if (!response.ok) throw new Error(t('feed.gif.loadError'));
   return parseGiphy(await response.json());
 }

@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n';
 import { resolveScheme } from './themeChoice';
 import { useThemeChoice } from './themeStore';
 import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from 'react';
@@ -29,6 +30,8 @@ const base = {
     textPrimary: '#111111',
     textSecondary: '#64748B',
     border: '#D1D5DB',
+    // Подтверждённый студент: тонкая рамка и текст «Студент»
+    verified: '#2F6FED',
   },
   dark: {
     background: '#0F1117',
@@ -38,6 +41,7 @@ const base = {
     textPrimary: '#F8FAFC',
     textSecondary: '#9CA3AF',
     border: '#374151',
+    verified: '#6C9BFF',
   },
 } as const;
 
@@ -118,6 +122,8 @@ export function useScheme(): Scheme {
 }
 
 export function useColors(): Colors {
+  // Подписка на язык: при его смене перерисовывается каждый компонент, который берёт цвета (то есть почти все)
+  useLanguage();
   return palette[useScheme()];
 }
 

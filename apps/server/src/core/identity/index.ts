@@ -21,6 +21,8 @@ export async function createAccount(
     inviteCodeId?: string | null;
     role: Role;
     now: Date;
+    passwordHash?: string | null;
+    isGraduate?: boolean;
     person?: { lastName: string; firstName: string; patronymic?: string | null; gender?: Gender | null; staffId?: string | null };
   },
 ): Promise<string> {
@@ -31,6 +33,8 @@ export async function createAccount(
       emailEncrypted: input.emailEncrypted,
       inviteCodeId: input.inviteCodeId ?? null,
       role: input.role,
+      passwordHash: input.passwordHash ?? null,
+      isGraduate: input.isGraduate ?? false,
       lastName: input.person?.lastName ?? null,
       firstName: input.person?.firstName ?? null,
       patronymic: input.person?.patronymic ?? null,

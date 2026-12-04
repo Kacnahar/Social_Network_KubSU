@@ -4,12 +4,17 @@ import { buildApp } from './app';
 import { loadConfig, type Config, type VapidConfig } from './config';
 import { startMaintenance } from './maintenance';
 import { createDb } from './db/client';
+import { seedDevPasswords } from './core/auth/service';
 import { ensureDevTestAccounts } from './core/devAccounts';
 import { createInviteCode } from './core/invites';
 import { startBackgroundJobs } from './modules/rooms/jobs';
 import { ConsoleMailer } from './core/mailer';
 import { DiskMediaStorage, MemoryMediaStorage } from './core/media/storage';
 import { createWebPushGateway, generateVapidKeys } from './core/push/service';
+import { createExpoPushGateway } from './core/push/expo';
+import { startPushQueue } from './core/notifications/queue';
+import { seedDevEvents } from './modules/events/service';
+import { seedDevForum } from './modules/forum/seed';
 import { ensureDevLiveSlot } from './modules/rooms/schedule/service';
 import { createLiveKitGateway } from './modules/rooms/voice/gateway';
 
@@ -42,6 +47,9 @@ if (config.devSeedInviteCode) {
 }
 
 if (config.devTestAccounts) await ensureDevTestAccounts(db, config, new Date());
+// Для разработки: тестовым аккаунтам 1@–4@mail.ru — ещё и пароль 00000000 (только там, где тестовые аккаунты разрешены)
+if (config.devTestAccounts) await seedDevPasswords(db, config);
+
 
 const vapid = loadDevVapid(config);
 const push = vapid ? createWebPushGateway(vapid) : null;
@@ -52,7 +60,19 @@ const app = await buildApp({ config, db, mailer, push, voice, media });
 
 await startBackgroundJobs({ db, schedule: config.schedule, push, voice, onError: (error) => app.log.error(error) });
 if (config.devLiveSlot) await ensureDevLiveSlot(db, new Date());
+// Для разработки: тестовые события афиши, если афиша пуста
+if (config.devLiveSlot) await seedDevEvents(db, new Date());
+// Для разработки: несколько тем форума, если он пуст (после тестовых аккаунтов — они авторы)
+if (config.devLiveSlot) await seedDevForum(db, new Date());
 startMaintenance({ db, media }, (error) => app.log.error(error));
+// Очередь push уведомлений соцсети (браузер и телефоны)
+const native = config.nativePush ? createExpoPushGateway(config.nativePush.accessToken) : null;
+// В журнал — только код и текст ошибки: ошибки служб push содержат адрес подписки или ответ службы
+const pushError = (error: unknown) => {
+  const { statusCode, message } = (error ?? {}) as { statusCode?: unknown; message?: unknown };
+  app.log.error({ statusCode: typeof statusCode === 'number' ? statusCode : undefined }, `push: ${typeof message === 'string' ? message.slice(0, 200) : 'ошибка отправки'}`);
+};
+startPushQueue({ db, web: push, native, onError: pushError });
 
 try {
   await app.listen({ host: config.host, port: config.port });

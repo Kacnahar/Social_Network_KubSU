@@ -4,8 +4,10 @@
 import { and, eq, isNull, lte } from 'drizzle-orm';
 import { deleteAccount } from './core/account';
 import { findAbandonedGuestIds } from './core/auth/service';
+import { purgeExpiredMailChanges } from './core/auth/credentials';
+import { purgeOldNotifications } from './core/notifications/service';
 import { deleteMedia, type MediaDeps } from './core/media/service';
-import { mediaFiles, postPhotos, profiles, stories } from './db/schema';
+import { forumTopicPhotos, mediaFiles, postPhotos, profiles, stories, storyLayerMedia } from './db/schema';
 import { purgeExpiredStories } from './modules/stories/service';
 
 const UNUSED_MEDIA_AGE_MS = 24 * 60 * 60 * 1000;
@@ -18,13 +20,17 @@ export async function purgeUnusedMedia(deps: MediaDeps, now: Date): Promise<numb
     .from(mediaFiles)
     .leftJoin(profiles, eq(profiles.avatarMediaId, mediaFiles.id))
     .leftJoin(postPhotos, eq(postPhotos.mediaId, mediaFiles.id))
+    .leftJoin(forumTopicPhotos, eq(forumTopicPhotos.mediaId, mediaFiles.id))
     .leftJoin(stories, eq(stories.mediaId, mediaFiles.id))
+    .leftJoin(storyLayerMedia, eq(storyLayerMedia.mediaId, mediaFiles.id))
     .where(
       and(
         lte(mediaFiles.createdAt, new Date(now.getTime() - UNUSED_MEDIA_AGE_MS)),
         isNull(profiles.id),
         isNull(postPhotos.postId),
+        isNull(forumTopicPhotos.topicId),
         isNull(stories.id),
+        isNull(storyLayerMedia.storyId),
       ),
     );
   for (const file of unused) await deleteMedia(deps, file.id);
@@ -42,6 +48,8 @@ export async function runMaintenance(deps: MediaDeps, now: Date): Promise<void> 
   await purgeAbandonedGuests(deps, now);
   await purgeExpiredStories(deps, now);
   await purgeUnusedMedia(deps, now);
+  await purgeExpiredMailChanges(deps.db, now);
+  await purgeOldNotifications(deps.db, now);
 }
 
 export function startMaintenance(deps: MediaDeps, onError: (error: unknown) => void): () => void {

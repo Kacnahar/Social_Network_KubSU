@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { type, useColors, useReduceMotion } from '../../ui/theme';
 
 const SIZE = 88;
@@ -34,7 +35,7 @@ export function MicButton({ enabled, busy, onPress, disabled = false, note = nul
     }).start();
   };
 
-  const label = enabled ? 'Вы в эфире — нажмите, чтобы замолчать' : 'Микрофон выключен — нажмите, чтобы говорить';
+  const label = enabled ? t('rooms.mic.on') : t('rooms.mic.off');
   const iconColor = enabled ? colors.onPrimary : colors.text;
 
   return (
@@ -42,7 +43,7 @@ export function MicButton({ enabled, busy, onPress, disabled = false, note = nul
       <Animated.View style={{ transform: [{ scale }] }}>
         <Pressable
           accessibilityRole="switch"
-          accessibilityLabel="Микрофон"
+          accessibilityLabel={t('rooms.mic.label')}
           accessibilityState={{ checked: enabled, busy, disabled }}
           disabled={disabled}
           onPress={onPress}

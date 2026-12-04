@@ -1,59 +1,77 @@
-import { authStartRequestSchema } from '@app/shared';
+import { authPasswordLoginRequestSchema } from '@app/shared';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { authStart } from '../lib/api';
+import { useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { AuthFormScreen, type InputHandle, LabeledField, PasswordField, SubmitButton } from '../features/auth/FormKit';
+import { authLogin, authStart } from '../lib/api';
 import { useSession } from '../lib/session';
-import { Field } from '../ui/components';
-import { StepScreen } from '../ui/StepScreen';
+import { type, useColors } from '../ui/theme';
+import { t } from '../i18n';
 
-// Вход в существующий аккаунт: только почта. Регистрация идёт через «Кто вы?» и анкету
+// Вход в существующий аккаунт: почта и пароль. Для старых аккаунтов без пароля — ссылка «Войти по коду из письма»
 export default function LoginScreen() {
   const router = useRouter();
-  const { setPendingLogin } = useSession();
+  const colors = useColors();
+  const { setPendingLogin, signIn } = useSession();
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const passwordRef = useRef<InputHandle>(null);
 
   const submit = async () => {
-    const parsed = authStartRequestSchema.safeParse({ email });
+    const parsed = authPasswordLoginRequestSchema.safeParse({ email, password });
     if (!parsed.success) {
-      setError('Введите почту, например name@mail.ru');
+      setError(t('auth.enterEmailAndPassword'));
       return;
     }
-
     setError(null);
     setLoading(true);
     try {
-      const response = await authStart(parsed.data);
-      setPendingLogin({ ...parsed.data, devCode: response.devCode });
+      await signIn(await authLogin(parsed.data.email, parsed.data.password));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : t('common.somethingWrong'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Старый путь: код на почту (например, у аккаунтов, созданных до паролей)
+  const byCode = async () => {
+    const parsed = authPasswordLoginRequestSchema.shape.email.safeParse(email);
+    if (!parsed.success) {
+      setError(t('auth.enterEmailExample'));
+      return;
+    }
+    setError(null);
+    setLoading(true);
+    try {
+      const response = await authStart({ email: parsed.data });
+      setPendingLogin({ email: parsed.data, devCode: response.devCode });
       router.push('/verify');
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Что-то пошло не так');
+      setError(caught instanceof Error ? caught.message : t('common.somethingWrong'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <StepScreen
-      title="С возвращением"
-      subtitle="Введите почту, с которой вы регистрировались"
-      onBack={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))}
-      primary={{ title: 'Получить код', onPress: () => void submit(), loading }}
-    >
-      <Field
-        label="Почта"
-        value={email}
-        onChangeText={setEmail}
-        keyboardType="email-address"
-        autoComplete="email"
-        inputMode="email"
-        placeholder="name@mail.ru"
-        returnKeyType="go"
-        onSubmitEditing={() => void submit()}
-        autoFocus
-        error={error}
-      />
-    </StepScreen>
+    <AuthFormScreen title={t('auth.welcomeBack')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))}>
+      <LabeledField label={t('auth.email')} value={email} onChangeText={setEmail} keyboardType="email-address" inputMode="email" autoCapitalize="none" autoComplete="email" placeholder="name@mail.ru" returnKeyType="next" blurOnSubmit={false} onSubmitEditing={() => passwordRef.current?.focus()} />
+      <PasswordField label={t('auth.password')} value={password} onChangeText={setPassword} autoComplete="current-password" inputRef={passwordRef} returnKeyType="done" onSubmitEditing={() => void submit()} />
+      {error ? <Text accessibilityRole="alert" style={[type.subhead, { color: colors.danger }]}>{error}</Text> : null}
+      <View style={styles.submit}>
+        <SubmitButton title={t('auth.login')} onPress={() => void submit()} loading={loading} disabled={email.trim() === '' || password === ''} />
+      </View>
+      <Text accessibilityRole="link" onPress={() => void byCode()} style={[styles.link, { color: colors.muted }]}>
+        {t('auth.loginByCode')}
+      </Text>
+    </AuthFormScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  submit: { marginTop: 10 },
+  link: { fontSize: 14, lineHeight: 20, textAlign: 'center', paddingVertical: 12, marginVertical: -4 },
+});
