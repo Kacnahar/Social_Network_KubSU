@@ -15,7 +15,7 @@ const OUTPUT_MIME = 'image/jpeg';
 
 export type MediaDeps = { db: Db; media: MediaStorage };
 
-const invalid = () => new ApiError(400, 'media_invalid', 'Это не похоже на фото. Подходят JPEG, PNG и WebP');
+const invalid = () => new ApiError(400, 'media_invalid', 'Это не похоже на фото. Подходят JPEG, PNG и WebP', 'media.invalid');
 
 // Пересохраняет фото: проверяет, что это действительно картинка, уменьшает и НЕ переносит
 // служебные данные исходника (в том числе место съёмки)
@@ -57,7 +57,7 @@ export async function uploadMedia(
   if (purpose !== 'avatar' && !can(account.role, 'publish')) throw forbidden();
 
   if (!Buffer.isBuffer(body) || body.length === 0) throw invalid();
-  if (body.length > MEDIA_MAX_BYTES) throw new ApiError(413, 'media_too_large', 'Фото больше 10 МБ');
+  if (body.length > MEDIA_MAX_BYTES) throw new ApiError(413, 'media_too_large', 'Фото больше 10 МБ', 'media.tooLarge');
 
   const image = await processImage(body, purpose);
   const id = randomUUID();

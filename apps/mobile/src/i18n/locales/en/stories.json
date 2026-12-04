@@ -1,0 +1,124 @@
+{
+  "textComposer": {
+    "alignLeft": "Align left",
+    "alignCenter": "Align center",
+    "alignRight": "Align right",
+    "bgNone": "No background",
+    "bgFill": "Solid background",
+    "bgSoft": "Translucent background",
+    "font": "Font {{id}}",
+    "size": "Text size",
+    "textLabel": "Story text",
+    "placeholder": "Type something"
+  },
+  "overlay": {
+    "photo": "Photo"
+  },
+  "visibility": {
+    "all": "Everyone",
+    "allHint": "Visible to everyone, including teachers and guests",
+    "students": "Students only",
+    "studentsHint": "Visible to students only",
+    "friends": "Friends",
+    "friendsHint": "Visible to friends only",
+    "whoSees": "Who can see: {{who}}"
+  },
+  "viewer": {
+    "replySent": "Reply sent",
+    "shareMessage": "Story: {{name}}",
+    "story": "Story",
+    "prev": "Previous story",
+    "next": "Next story",
+    "loading": "Loading…",
+    "noViews": "No views yet",
+    "views": "Views: {{views}}",
+    "delete": "Delete story",
+    "deleteTitle": "Delete story?",
+    "deleteMessage": "It will be removed for everyone",
+    "replyLabel": "Reply to story",
+    "replyPlaceholder": "Reply…",
+    "sendReply": "Send reply",
+    "replyGif": "Reply with GIF"
+  },
+  "camera": {
+    "modeText": "TEXT",
+    "modePhoto": "PHOTO",
+    "modeVideo": "VIDEO",
+    "photoFailed": "Couldn't take a photo",
+    "videoFailed": "Couldn't record video",
+    "galleryFailed": "Couldn't open the gallery",
+    "permissionTitle": "Allow camera access",
+    "permissionText": "Camera access lets you shoot stories",
+    "allow": "Allow",
+    "openSettings": "Open settings",
+    "textLabel": "Story text",
+    "textPlaceholder": "Write something",
+    "flash": "Flash: {{state}}",
+    "flashOff": "off",
+    "flashOn": "on",
+    "flashAuto": "auto",
+    "flip": "Flip camera",
+    "openGallery": "Open gallery",
+    "changeBg": "Change background",
+    "stopRecording": "Stop recording",
+    "recordVideo": "Record video",
+    "takePhoto": "Tap for photo, hold for video",
+    "publishing": "Posting…"
+  },
+  "row": {
+    "add": "Add story",
+    "yours": "Your story",
+    "yoursAdd": "Your story. Add",
+    "of": "Story: {{name}}",
+    "hasNew": ", unseen"
+  },
+  "controls": {
+    "closePalette": "Close palette",
+    "hue": "Hue",
+    "saturation": "Saturation",
+    "brightness": "Brightness",
+    "pickColor": "Pick color",
+    "color": "Color {{color}}",
+    "anyColor": "Palette: any color"
+  },
+  "paused": {
+    "title": "Posting is paused",
+    "mistake": "If you think this is a mistake, contact the organizers"
+  },
+  "pickers": {
+    "tag": "Tag",
+    "searchName": "Search by name",
+    "nothingFound": "No results",
+    "tagPerson": "Tag {{name}}",
+    "music": "Music",
+    "searchTracks": "Search tracks",
+    "testNote": "Test list for now: a track sticker will appear on the story, but no sound plays"
+  },
+  "profile": {
+    "loadFailed": "Couldn't load",
+    "empty": "No stories"
+  },
+  "flow": {
+    "backToCamera": "Back to camera",
+    "videoRecorded": "Video recorded · {{seconds}}s",
+    "videoLater": "Video stories are coming soon. For now, you can post photos and text"
+  },
+  "editor": {
+    "galleryFailed": "Couldn't open the gallery",
+    "loadFailed": "Couldn't load the photo",
+    "pickOther": "Choose another",
+    "addText": "Add text",
+    "draw": "Draw",
+    "addPhoto": "Add photo",
+    "addGif": "Add GIF",
+    "music": "Music",
+    "tag": "Tag",
+    "undoStroke": "Undo last stroke",
+    "thickness": "Line thickness",
+    "pen": "Pen",
+    "marker": "Marker",
+    "neon": "Neon",
+    "eraser": "Eraser",
+    "tagged": "Tagged: {{who}}"
+  }
+}

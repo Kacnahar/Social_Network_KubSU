@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { runOnJS } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
+import { t } from '../../i18n';
 import { type } from '../../ui/theme';
 import { CHROME_DIM, CHROME_ICON } from './StoryChrome';
 import { INK_PALETTE, hexToHsv, hsvToHex } from './storyOverlay';
@@ -81,28 +82,28 @@ export function PaletteModal({ visible, color, onPick, onClose }: { visible: boo
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.modalBack}>
-        <Pressable accessibilityLabel="Закрыть палитру" style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Pressable accessibilityLabel={t('stories.controls.closePalette')} style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={styles.sheet}>
           <View style={styles.preview}>
             <View style={[styles.swatch, { backgroundColor: current }]} />
             <Text style={[type.headline, { color: CHROME_ICON }]}>{current}</Text>
           </View>
-          <Text style={[type.footnote, styles.sliderLabel]}>Тон</Text>
-          <HueSlider label="Тон" value={h} onChange={setH} colors={hues} />
-          <Text style={[type.footnote, styles.sliderLabel]}>Насыщенность</Text>
-          <HueSlider label="Насыщенность" value={s} onChange={setS} colors={sats} />
-          <Text style={[type.footnote, styles.sliderLabel]}>Яркость</Text>
-          <HueSlider label="Яркость" value={v} onChange={setV} colors={vals} />
+          <Text style={[type.footnote, styles.sliderLabel]}>{t('stories.controls.hue')}</Text>
+          <HueSlider label={t('stories.controls.hue')} value={h} onChange={setH} colors={hues} />
+          <Text style={[type.footnote, styles.sliderLabel]}>{t('stories.controls.saturation')}</Text>
+          <HueSlider label={t('stories.controls.saturation')} value={s} onChange={setS} colors={sats} />
+          <Text style={[type.footnote, styles.sliderLabel]}>{t('stories.controls.brightness')}</Text>
+          <HueSlider label={t('stories.controls.brightness')} value={v} onChange={setV} colors={vals} />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Выбрать цвет"
+            accessibilityLabel={t('stories.controls.pickColor')}
             onPress={() => {
               onPick(current);
               onClose();
             }}
             style={({ pressed }) => [styles.pickButton, { opacity: pressed ? 0.8 : 1 }]}
           >
-            <Text style={[type.headline, { color: '#111111' }]}>Готово</Text>
+            <Text style={[type.headline, { color: '#111111' }]}>{t('common.done')}</Text>
           </Pressable>
         </View>
       </View>
@@ -119,10 +120,10 @@ export function ColorRow({ value, onChange }: { value: string; onChange: (color:
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         {INK_PALETTE.map((color) => {
           const selected = value.toUpperCase() === color;
-          return <Pressable key={color} accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={`Цвет ${color}`} hitSlop={4} onPress={() => onChange(color)} style={[styles.chip, { backgroundColor: color, borderColor: CHROME_ICON, borderWidth: selected ? 3 : 1.5 }]} />;
+          return <Pressable key={color} accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={t('stories.controls.color', { color })} hitSlop={4} onPress={() => onChange(color)} style={[styles.chip, { backgroundColor: color, borderColor: CHROME_ICON, borderWidth: selected ? 3 : 1.5 }]} />;
         })}
       </ScrollView>
-      <Pressable accessibilityRole="button" accessibilityLabel="Палитра: любой цвет" hitSlop={6} onPress={() => setOpen(true)} style={[styles.paletteButton, custom && { borderColor: CHROME_ICON, borderWidth: 2 }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('stories.controls.anyColor')} hitSlop={6} onPress={() => setOpen(true)} style={[styles.paletteButton, custom && { borderColor: CHROME_ICON, borderWidth: 2 }]}>
         <PaletteGlyph />
       </Pressable>
       <PaletteModal visible={open} color={value} onPick={onChange} onClose={() => setOpen(false)} />

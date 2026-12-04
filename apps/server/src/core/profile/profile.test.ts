@@ -56,7 +56,7 @@ describe('профиль и фото', () => {
     });
 
     it('после регистрации профиля нет; после заполнения он есть и виден по своему адресу', async () => {
-      expect((await getMine()).json()).toEqual({ profile: null });
+      expect((await getMine()).json()).toEqual({ profile: null, privacy: null });
 
       const saved = await save({ displayName: ' Аня ', about: 'Люблю математику' });
       expect(saved.statusCode).toBe(200);
@@ -65,7 +65,8 @@ describe('профиль и фото', () => {
 
       const other = await t.registerAs('guest', 'guest@example.com');
       const seen = await t.app.inject({ method: 'GET', url: `/v1/profiles/${profile.profileId}`, headers: t.authed(other) });
-      expect(profileSchema.parse(seen.json())).toEqual(profile);
+      // Другой видит те же открытые поля; отличаются только «кто я ему» и статус «в сети»
+      expect(profileSchema.parse(seen.json())).toEqual({ ...profile, friendship: 'none', lastSeen: { state: 'online', at: null } });
     });
 
     it('обязательно только имя', async () => {
@@ -128,7 +129,10 @@ describe('профиль и фото', () => {
 
     it('в профиле нет ничего, кроме открытых полей', async () => {
       const profile = (await save({ displayName: 'Аня' })).json().profile;
-      expect(Object.keys(profile).sort()).toEqual(['about', 'avatarUrl', 'course', 'displayName', 'faculty', 'profileId', 'publicId', 'role']);
+      expect(Object.keys(profile).sort()).toEqual([
+        'about', 'avatarUrl', 'birthDate', 'blockedByMe', 'course', 'department', 'displayName', 'faculty', 'friendCount', 'friendship', 'isPrivate', 'lastSeen', 'links',
+        'locked', 'profileId', 'publicId', 'role', 'username',
+      ]);
     });
   });
 
@@ -224,7 +228,7 @@ describe('профиль и фото', () => {
       await upload(await photo(), token, 'post');
       expect(t.media.files.size).toBe(2);
 
-      const removed = await t.app.inject({ method: 'DELETE', url: '/v1/account', headers: t.authed(token) });
+      const removed = await t.deleteAccountOf(token);
       expect(removed.statusCode).toBe(200);
       expect(await t.db.select().from(profiles)).toHaveLength(0);
       expect(await t.db.select().from(mediaFiles)).toHaveLength(0);

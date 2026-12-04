@@ -9,13 +9,14 @@ import {
 } from '@app/shared';
 import { z } from 'zod';
 import { and, count, desc, eq, gte, ilike, inArray, or, sql } from 'drizzle-orm';
+import { notBlockedWith } from '../../core/blocks/service';
 import { ApiError } from '../../core/errors';
 import type { Db } from '../../db/client';
 import { accounts, eventAttendees, events, profiles } from '../../db/schema';
 
 type EventRow = typeof events.$inferSelect;
 
-const notFound = () => new ApiError(404, 'not_found', 'Такого события нет');
+const notFound = () => new ApiError(404, 'not_found', 'Такого события нет', 'events.notFound');
 
 // Событие ещё показываем, пока с начала не прошло это время (оно может идти прямо сейчас)
 const KEEP_AFTER_START_MS = 3 * 3_600_000;
@@ -40,7 +41,8 @@ async function toItems(db: Db, rows: EventRow[], meProfileId: string | null): Pr
     .from(eventAttendees)
     .innerJoin(profiles, eq(profiles.id, eventAttendees.profileId))
     .innerJoin(accounts, eq(accounts.id, profiles.accountId))
-    .where(inArray(eventAttendees.eventId, ids))
+    // Людей, с которыми у смотрящего блокировка, среди аватарок «Идут» не показываем (общее число идущих не меняем)
+    .where(and(inArray(eventAttendees.eventId, ids), notBlockedWith(eventAttendees.profileId, meProfileId)))
     .orderBy(desc(eventAttendees.createdAt));
 
   const totals = new Map(counts.map((item) => [item.eventId, Number(item.total)]));

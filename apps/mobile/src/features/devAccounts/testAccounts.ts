@@ -52,13 +52,13 @@ export const TEST_ACCOUNTS: readonly TestAccount[] = [
 ];
 
 export const GUEST_ACCOUNT: TestAccount = {
-  email: '0@mail.ru',
+  email: '4@mail.ru',
   role: 'guest',
   inviteCode: 'GUEST-2026',
   // Без профиля приложение просит гостя его заполнить, поэтому у тестового гостя он есть
-  profile: { displayName: 'Гость', faculty: '', course: null, about: '' },
+  profile: { displayName: 'Гость Тестовый', faculty: '', course: null, about: '' },
   nick: null,
-  label: 'Гость',
+  label: 'Гость Тестовый',
   posts: [],
   comments: [],
 };

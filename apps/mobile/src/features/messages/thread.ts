@@ -1,5 +1,7 @@
 import { dayLabel } from '../forum/chat';
 import type { Message } from '../../mocks/messages';
+import { dateFormat } from '../../i18n/format';
+import { t } from '../../i18n';
 
 // Переписка по времени: разделители дней («Сегодня», «Вчера», «25 ноября») и серии сообщений одного человека
 
@@ -27,11 +29,11 @@ export function buildThread(messages: readonly Message[], now: Date): ThreadItem
 // Одна строка для списка чатов: текст или подпись вложения
 export function previewOf(message: Message): string {
   if (message.text?.trim()) return message.text.trim();
-  if (message.voice) return 'Голосовое сообщение';
-  if (message.photos) return 'Фото';
+  if (message.voice) return t('messages.thread.voice');
+  if (message.photos) return t('messages.thread.photo');
   if (message.gif) return 'GIF';
-  if (message.file) return `Файл: ${message.file.name}`;
-  if (message.event) return `Событие: ${message.event.title}`;
+  if (message.file) return t('messages.thread.file', { name: message.file.name });
+  if (message.event) return t('messages.thread.event', { title: message.event.title });
   return '';
 }
 
@@ -40,5 +42,5 @@ export function listTime(at: string, now: Date): string {
   const date = new Date(at);
   if (sameDay(date, now)) return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
   const label = dayLabel(date, now);
-  return label === 'Вчера' ? 'Вчера' : new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' }).format(date).replace('.', '');
+  return label === t('common.yesterdayTitle') ? t('common.yesterdayTitle') : dateFormat({ day: 'numeric', month: 'short' }).format(date).replace('.', '');
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { type, useColors } from '../../ui/theme';
 import { checkVoiceNick, randomNick } from '../../mocks/voice';
 import { LabeledField, type InputHandle } from '../auth/FormKit';
@@ -11,9 +12,9 @@ export function NickEditor({ value, onChange, autoFocus = false, inputRef }: { v
   const problem = value === '' ? null : checkVoiceNick(value);
   return (
     <View style={styles.wrap}>
-      <LabeledField label="Ник в комнатах" value={value} onChangeText={onChange} onBlur={() => setTouched(true)} autoFocus={autoFocus} inputRef={inputRef} autoCapitalize="sentences" maxLength={24} placeholder="Например, Тихий лис" error={touched && problem ? problem : undefined} />
-      <Pressable accessibilityRole="button" accessibilityLabel="Случайный ник" onPress={() => { onChange(randomNick()); setTouched(false); }} hitSlop={8} style={({ pressed }) => [styles.random, { opacity: pressed ? 0.5 : 1 }]}>
-        <Text style={[type.subhead, { color: colors.text, fontWeight: '600' }]}>Случайный ник</Text>
+      <LabeledField label={t('rooms.nick.label')} value={value} onChangeText={onChange} onBlur={() => setTouched(true)} autoFocus={autoFocus} inputRef={inputRef} autoCapitalize="sentences" maxLength={24} placeholder={t('rooms.nick.placeholder')} error={touched && problem ? problem : undefined} />
+      <Pressable accessibilityRole="button" accessibilityLabel={t('rooms.nick.random')} onPress={() => { onChange(randomNick()); setTouched(false); }} hitSlop={8} style={({ pressed }) => [styles.random, { opacity: pressed ? 0.5 : 1 }]}>
+        <Text style={[type.subhead, { color: colors.text, fontWeight: '600' }]}>{t('rooms.nick.random')}</Text>
       </Pressable>
     </View>
   );

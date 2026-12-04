@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { roleSchema } from '../core/roles';
+import { authorSchema } from '../core/author';
 
 export const POST_TEXT_MAX = 5000;
 export const POST_PHOTOS_MAX = 10;
@@ -7,15 +7,6 @@ export const COMMENT_TEXT_MAX = 1000;
 export const REPORT_REASON_MAX = 500;
 export const POSTS_PAGE_SIZE = 20;
 export const COMMENTS_PAGE_SIZE = 50;
-
-// Автор записи — всегда открытый профиль. Ника комнат здесь не бывает.
-export const authorSchema = z.object({
-  profileId: z.string(),
-  displayName: z.string(),
-  avatarUrl: z.string().nullable(),
-  role: roleSchema,
-});
-export type Author = z.infer<typeof authorSchema>;
 
 export const postPhotoSchema = z.object({
   url: z.string(),
@@ -69,6 +60,8 @@ export const commentSchema = z.object({
   commentId: z.string(),
   author: authorSchema,
   text: z.string(),
+  likeCount: z.number().int(),
+  likedByMe: z.boolean(),
   createdAt: z.iso.datetime(),
   // Можно ли мне удалить: это мой комментарий или комментарий под моим постом
   canDelete: z.boolean(),

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { t } from '../../i18n';
 import { useSignedIn } from '../../lib/session';
 import { useTabBarSpace } from '../../ui/components';
 import { SlidersHorizontal } from 'lucide-react-native';
@@ -54,7 +55,7 @@ export function VoiceHome() {
   const onMic = () => {
     if (!open) {
       buzz(Haptics.ImpactFeedbackStyle.Light);
-      showToast(`Войс откроется в ${formatClock(state.startsAt)}`);
+      showToast(t('rooms.home.opensAt', { time: formatClock(state.startsAt) }));
       return;
     }
     // Ника нет — сначала окно выбора ника, потом вход
@@ -66,31 +67,31 @@ export function VoiceHome() {
     join();
   };
 
-  const bottom = !student ? null : open ? 'Нажми, чтобы войти' : state.status === 'ended' ? `Сегодня Войс уже закрыт. До завтра в ${formatClock(state.startsAt)}` : `Откроется через ${formatCountdown(state.startsAt.getTime() - now.getTime())}`;
-  const draftError = draft === '' ? 'Введите ник' : checkVoiceNick(draft);
+  const bottom = !student ? null : open ? t('rooms.home.tapToJoin') : state.status === 'ended' ? t('rooms.home.endedToday', { time: formatClock(state.startsAt) }) : t('rooms.home.opensIn', { countdown: formatCountdown(state.startsAt.getTime() - now.getTime()) });
+  const draftError = draft === '' ? t('rooms.home.enterNick') : checkVoiceNick(draft);
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
       {/* Шапка без фона: слева таймер и онлайн, по центру ник, справа шестерёнка */}
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Состояние Войса" disabled={!__DEV__} onPress={cycleVoiceMode} style={styles.zone}>
-          <Text style={[styles.small, { color: colors.muted }]}>{open ? `⏱ ${formatRemaining(state.endsAt.getTime() - now.getTime())}` : 'Закрыто'}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('rooms.home.stateLabel')} disabled={!__DEV__} onPress={cycleVoiceMode} style={styles.zone}>
+          <Text style={[styles.small, { color: colors.muted }]}>{open ? `⏱ ${formatRemaining(state.endsAt.getTime() - now.getTime())}` : t('rooms.home.closed')}</Text>
           <Text style={[styles.small, { color: colors.muted }]}>
-            <Text style={{ color: open ? colors.success : colors.muted }}>●</Text> {state.online} онлайн
+            <Text style={{ color: open ? colors.success : colors.muted }}>●</Text> {t('rooms.home.online', { count: state.online })}
           </Text>
         </Pressable>
 
         <View style={styles.center}>
           {student ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={hasNick ? `Ник: ${nick}. Изменить` : 'Выберите ник'} onPress={() => router.push({ pathname: '/rooms/settings', params: { focus: 'nick' } })} style={styles.nickButton}>
-              <Text numberOfLines={1} style={[styles.nick, { color: colors.text, opacity: hasNick ? 1 : 0.35 }]}>{hasNick ? nick : 'Выберите ник'}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={hasNick ? t('rooms.home.nickLabel', { nick }) : t('rooms.home.chooseNick')} onPress={() => router.push({ pathname: '/rooms/settings', params: { focus: 'nick' } })} style={styles.nickButton}>
+              <Text numberOfLines={1} style={[styles.nick, { color: colors.text, opacity: hasNick ? 1 : 0.35 }]}>{hasNick ? nick : t('rooms.home.chooseNick')}</Text>
             </Pressable>
           ) : null}
         </View>
 
         <View style={[styles.zone, styles.right]}>
           {student ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Настройки Войса" onPress={openSettings} style={({ pressed }) => [styles.gear, { opacity: pressed ? 0.5 : 1 }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('rooms.home.settingsLabel')} onPress={openSettings} style={({ pressed }) => [styles.gear, { opacity: pressed ? 0.5 : 1 }]}>
               {/* Тонкая иконка «ползунки» (lucide); при нажатии поворачивается на 90°, затем открываются настройки */}
               <Animated.View style={sliders}>
                 <SlidersHorizontal color={colors.text} size={23} strokeWidth={1.6} />
@@ -101,7 +102,7 @@ export function VoiceHome() {
       </View>
 
       <View style={styles.middle}>
-        {student ? <VoiceMic active={open} onPress={onMic} onTap={() => buzz(Haptics.ImpactFeedbackStyle.Heavy)} disabledLabel={`Войс откроется в ${formatClock(state.startsAt)}`} /> : <Text style={[type.body, styles.only, { color: colors.muted }]}>Войс доступен только студентам</Text>}
+        {student ? <VoiceMic active={open} onPress={onMic} onTap={() => buzz(Haptics.ImpactFeedbackStyle.Heavy)} disabledLabel={t('rooms.home.opensAt', { time: formatClock(state.startsAt) })} /> : <Text style={[type.body, styles.only, { color: colors.muted }]}>{t('rooms.home.studentsOnly')}</Text>}
       </View>
 
       <Text accessibilityLiveRegion="polite" style={[styles.bottom, { color: colors.muted, paddingBottom: space + 6 }]}>
@@ -111,14 +112,14 @@ export function VoiceHome() {
       {/* Окно выбора ника при первом входе */}
       <Modal visible={asking} transparent animationType="fade" onRequestClose={() => setAsking(false)}>
         <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Закрыть" style={StyleSheet.absoluteFill} onPress={() => setAsking(false)} />
+          <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} style={StyleSheet.absoluteFill} onPress={() => setAsking(false)} />
           <View style={[styles.sheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Text style={[type.title, { color: colors.text }]}>Выберите ник</Text>
-            <Text style={[type.subhead, { color: colors.muted }]}>Под ним вас увидят в комнате. Имя и профиль остаются скрытыми.</Text>
+            <Text style={[type.title, { color: colors.text }]}>{t('rooms.home.chooseNick')}</Text>
+            <Text style={[type.subhead, { color: colors.muted }]}>{t('rooms.home.nickPrompt')}</Text>
             <NickEditor value={draft} onChange={setDraft} autoFocus />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Сохранить и войти"
+              accessibilityLabel={t('rooms.home.saveAndJoin')}
               disabled={draftError !== null}
               onPress={() => {
                 setNick(draft.trim());
@@ -127,7 +128,7 @@ export function VoiceHome() {
               }}
               style={[styles.save, { backgroundColor: colors.primary, opacity: draftError ? 0.4 : 1 }]}
             >
-              <Text style={[styles.saveText, { color: colors.onPrimary }]}>Сохранить и войти</Text>
+              <Text style={[styles.saveText, { color: colors.onPrimary }]}>{t('rooms.home.saveAndJoin')}</Text>
             </Pressable>
           </View>
         </KeyboardAvoidingView>

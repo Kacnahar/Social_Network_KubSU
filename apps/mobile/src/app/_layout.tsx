@@ -2,10 +2,16 @@ import { can } from '@app/shared';
 import { Stack } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
+import { PushSetup } from '../features/notifications/PushSetup';
 import { SessionProvider, useSession } from '../lib/session';
 import { Body, Button, LoadingScreen, Screen, Title } from '../ui/components';
 import { useScheme } from '../ui/theme';
 import { ToastHost } from '../ui/ToastHost';
+import { t } from '../i18n';
+import { restoreLanguage } from '../i18n/storage';
+
+// Язык интерфейса, выбранный раньше, — до первого показа экранов
+restoreLanguage();
 
 function Navigation() {
   const { state, retry } = useSession();
@@ -14,18 +20,22 @@ function Navigation() {
   if (state.status === 'offline') {
     return (
       <Screen>
-        <Title>Нет связи</Title>
-        <Body muted>Не получилось связаться с сервером. Проверьте интернет и попробуйте ещё раз.</Body>
-        <Button title="Попробовать ещё раз" onPress={retry} />
+        <Title>{t('common.noConnection')}</Title>
+        <Body muted>{t('common.noConnectionText')}</Body>
+        <Button title={t('common.tryAgain')} onPress={retry} />
       </Screen>
     );
   }
 
   const signedIn = state.status === 'signedIn';
-  const hasProfile = signedIn && state.profile !== null;
+  // Гость только смотрит: профиль ему заполнять не нужно
+  const hasProfile = signedIn && (state.profile !== null || state.account.role === 'guest');
   const canUseRooms = signedIn && can(state.account.role, 'rooms');
 
   return (
+    <>
+    {/* Push: только вошедшим и не гостям */}
+    {state.status === 'signedIn' && hasProfile && state.account.role !== 'guest' ? <PushSetup token={state.token} /> : null}
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="welcome" />
@@ -45,6 +55,7 @@ function Navigation() {
         <Stack.Screen name="messages/media" options={{ animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
         <Stack.Screen name="messages/group" options={{ animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
         <Stack.Screen name="messages/[chatId]" options={{ animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
+        <Stack.Screen name="notifications" options={{ animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
         <Stack.Screen name="friends" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="settings/index" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="settings/[item]" options={{ animation: 'slide_from_right' }} />
@@ -79,6 +90,7 @@ function Navigation() {
         <Stack.Screen name="rooms/friends" />
       </Stack.Protected>
     </Stack>
+    </>
   );
 }
 

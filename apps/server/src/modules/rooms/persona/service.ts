@@ -1,5 +1,7 @@
 import {
   NICKNAME_CHANGE_INTERVAL_DAYS,
+  NICKNAME_MAX_LENGTH,
+  NICKNAME_MIN_LENGTH,
   NICKNAME_PROBLEM_TEXT,
   checkNickname,
   nicknameKey,
@@ -13,7 +15,7 @@ import { ApiError, unauthorized } from '../../../core/errors';
 
 const NICKNAME_CHANGE_INTERVAL_MS = NICKNAME_CHANGE_INTERVAL_DAYS * 24 * 60 * 60 * 1000;
 
-const nicknameTaken = () => new ApiError(409, 'nickname_taken', 'Этот ник занят');
+const nicknameTaken = () => new ApiError(409, 'nickname_taken', 'Этот ник занят', 'rooms.nicknameTaken');
 
 async function loadPersona(db: Db, personaId: string) {
   const [persona] = await db.select().from(personas).where(eq(personas.id, personaId));
@@ -42,7 +44,10 @@ export async function setNickname(db: Db, personaId: string, rawNickname: string
   const problem = checkNickname(rawNickname);
   if (problem) {
     if (problem === 'reserved') throw nicknameTaken();
-    throw new ApiError(400, 'nickname_invalid', NICKNAME_PROBLEM_TEXT[problem]);
+    throw new ApiError(400, 'nickname_invalid', NICKNAME_PROBLEM_TEXT[problem], `rooms.nickname.${problem}`, {
+      min: NICKNAME_MIN_LENGTH,
+      max: NICKNAME_MAX_LENGTH,
+    });
   }
   const nickname = normalizeNickname(rawNickname);
   const now = new Date();
@@ -56,6 +61,8 @@ export async function setNickname(db: Db, personaId: string, rawNickname: string
       409,
       'nickname_change_too_soon',
       `Ник можно менять раз в ${NICKNAME_CHANGE_INTERVAL_DAYS} дней`,
+      'rooms.nicknameChangeTooSoon',
+      { days: NICKNAME_CHANGE_INTERVAL_DAYS },
     );
   }
 

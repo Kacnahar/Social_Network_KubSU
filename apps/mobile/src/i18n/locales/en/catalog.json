@@ -1,0 +1,222 @@
+{
+  "title": "Catalog",
+  "searchAll": "Search all sections",
+  "nothingFound": "No results. Try different words",
+  "sections": {
+    "ads": "Listings",
+    "adsCaption": "Buy, sell, housing, jobs",
+    "forum": "Forum",
+    "forumCaption": "Questions and discussions",
+    "forumCaptionFull": "Student questions and discussions",
+    "events": "Events",
+    "eventsCaption": "University events"
+  },
+  "tiles": {
+    "schedule": "Schedule",
+    "scheduleCaption": "Class schedule",
+    "ads": "Listings",
+    "adsCaption": "Buy, sell, rentals",
+    "books": "Books",
+    "booksCaption": "Textbooks: sell, give away, swap",
+    "services": "Services",
+    "servicesCaption": "Tutoring, study help",
+    "jobs": "Jobs",
+    "jobsCaption": "Part-time jobs and internships"
+  },
+  "greeting": {
+    "morning": "Good morning",
+    "day": "Good afternoon",
+    "evening": "Good evening",
+    "night": "Good night",
+    "withName": "{{greeting}}, {{name}}"
+  },
+  "home": {
+    "sell": "Sell",
+    "ask": "Ask",
+    "findHome": "Find housing",
+    "guestPublish": "Sign up to post",
+    "adsToday": "+{{count}} today",
+    "topicsToday": "+{{count}} topics",
+    "eventsWeek": "{{count}} this week",
+    "soon": "Coming up in Events",
+    "eventLater": "Event pages are coming soon"
+  },
+  "schedule": {
+    "title": "Schedule",
+    "banner": "Example. The real class schedule is coming soon",
+    "yourGroup": "Your group",
+    "noLessons": "No classes"
+  },
+  "months": {
+    "jan": "Jan",
+    "feb": "Feb",
+    "mar": "Mar",
+    "apr": "Apr",
+    "may": "May",
+    "jun": "Jun",
+    "jul": "Jul",
+    "aug": "Aug",
+    "sep": "Sep",
+    "oct": "Oct",
+    "nov": "Nov",
+    "dec": "Dec"
+  },
+  "events": {
+    "title": "Events",
+    "search": "Search events",
+    "filter": "Filter",
+    "filterValue": "Filter: {{value}}",
+    "empty": "No events yet",
+    "all": "All",
+    "view": "View",
+    "categories": {
+      "study": "Study",
+      "sport": "Sports",
+      "culture": "Culture",
+      "cinema": "Movies",
+      "career": "Career",
+      "party": "Parties"
+    },
+    "groups": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "week": "This week",
+      "later": "Later"
+    },
+    "filters": {
+      "today": "Today",
+      "week": "Week",
+      "all": "All"
+    },
+    "cardLabel": "{{title}}. {{line}}. View",
+    "organizer": "Organizer: {{name}}",
+    "more": "More",
+    "going": "Going: {{count}}",
+    "iWillGo": "Going",
+    "youGo": "You're going",
+    "signIn": "Log in to RSVP",
+    "onMap": "On map",
+    "remind": "Remind me",
+    "remindSoon": "Reminders are coming soon",
+    "shareMessage": "{{title}} — {{day}}, {{time}}, {{place}}"
+  },
+  "forum": {
+    "title": "Forum",
+    "search": "Search forum",
+    "searchSection": "Search this section",
+    "createTopic": "New topic",
+    "popularToday": "Popular today",
+    "noTopics": "No topics yet",
+    "filter": "Filter",
+    "filterValue": "Filter: {{value}}",
+    "categories": {
+      "study": "Study",
+      "dorm": "Dorms",
+      "faculty": "Faculties",
+      "questions": "Questions",
+      "jobs": "Jobs and internships",
+      "offtopic": "Off-topic"
+    },
+    "sorts": {
+      "new": "New",
+      "popular": "Popular",
+      "unanswered": "Unanswered",
+      "solved": "Solved"
+    },
+    "topics_one": "{{count}} topic",
+    "topics_other": "{{count}} topics",
+    "replies_one": "{{count}} reply",
+    "replies_other": "{{count}} replies",
+    "participants_one": "{{count}} member",
+    "participants_other": "{{count}} members",
+    "participantsLine": "{{people}} · {{online}} online",
+    "hasNew": "New topics",
+    "repliesCount": "Replies: {{count}}",
+    "solved": "Solved",
+    "pinned": "Pinned",
+    "placeholder": "Attachment",
+    "blockedMessage": "Message from a blocked user",
+    "photo": "Photo",
+    "photos": "Photos: {{count}}",
+    "fileNamed": "File: {{name}}",
+    "files": "Files: {{count}}",
+    "attachments": "Attachments: {{count}}",
+    "videoFile": "Video.mp4",
+    "units": {
+      "b": "B",
+      "kb": "KB",
+      "mb": "MB"
+    },
+    "typing": "{{name}} is typing",
+    "guest": {
+      "title": "Join the community",
+      "message": "Sign up to create topics, reply and like posts",
+      "register": "Sign up",
+      "later": "Later"
+    },
+    "topicPhoto": "Photo {{n}} of {{total}}",
+    "file": {
+      "label": "File: {{name}}",
+      "labelSize": "File: {{name}}, {{size}}",
+      "remove": "Remove file {{name}}",
+      "removePhoto": "Remove photo",
+      "draftPhoto": "Photo to send",
+      "openPhoto": "Photo {{n}} of {{total}}. Open full screen"
+    },
+    "bubble": {
+      "author": "Author",
+      "mine": "Your message",
+      "label": "{{who}}: {{text}}. Press and hold to open the menu",
+      "best": "Best answer",
+      "jump": "Go to message: {{name}}",
+      "filesLater": "Opening files is coming soon",
+      "reaction": "Reaction {{emoji}}",
+      "reactionCount": "Reaction {{emoji}}: {{count}}",
+      "reactionCountMine": "Reaction {{emoji}}: {{count}}, yours",
+      "reply": "Reply",
+      "unmarkBest": "Unmark best answer"
+    },
+    "composer": {
+      "limit": "You can attach up to {{max}} files",
+      "photoFail": "Couldn't open the photo",
+      "fileFail": "Couldn't pick the file",
+      "replyTo": "Replying to {{name}}",
+      "cancelReply": "Cancel reply",
+      "attach": "Attach",
+      "write": "Write a reply",
+      "placeholder": "Reply…",
+      "photoOrVideo": "Photo or video",
+      "camera": "Camera",
+      "file": "File"
+    },
+    "new": {
+      "title": "New topic",
+      "noPhoto": "Photo is optional",
+      "section": "Section",
+      "titleField": "Title",
+      "isQuestion": "This is a question",
+      "hintQuestion": "You'll be able to mark the best answer",
+      "hintNoQuestion": "Check this if you're looking for an answer",
+      "placeholder": "What do you want to talk about?"
+    },
+    "topic": {
+      "loadFail": "Couldn't load",
+      "none": "Topic not found",
+      "maybeDeleted": "It may have been deleted",
+      "messageDeleted": "Message deleted",
+      "actions": "Topic actions",
+      "hasBest": "Best answer →",
+      "noMessages": "No messages yet.",
+      "noMessagesWrite": "No messages yet. Start the conversation",
+      "expand": "Expand topic: {{title}}",
+      "down": "Scroll down",
+      "downNew": "Scroll down, {{count}} new messages",
+      "signInToReply": "Log in to reply",
+      "deleteTopic": "Delete topic",
+      "deleteTopicQ": "Delete topic?",
+      "deleteMessageQ": "Delete message?",
+      "deleteTopicInfo": "All messages in this topic will be deleted too",
+      "cannotUndo": "This can't be undone"
+    }
+  }
+}

@@ -5,6 +5,7 @@ import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { t } from '../../i18n';
 import { BackIcon, PencilIcon } from '../../ui/icons';
 import { showToast } from '../../ui/toastStore';
 import { darkColors, type } from '../../ui/theme';
@@ -30,7 +31,12 @@ import { VISIBILITY_OPTIONS, VisibilityIcon, useStoryVisibility, visibilityLabel
 const D = darkColors;
 type Brush = 'pen' | 'marker' | 'neon' | 'eraser';
 const BRUSHES: readonly Brush[] = ['pen', 'marker', 'neon', 'eraser'];
-const BRUSH_LABEL: Record<Brush, string> = { pen: 'Ручка', marker: 'Маркер', neon: 'Неон', eraser: 'Ластик' };
+const BRUSH_LABEL: Record<Brush, string> = {
+  get pen() { return t('stories.editor.pen'); },
+  get marker() { return t('stories.editor.marker'); },
+  get neon() { return t('stories.editor.neon'); },
+  get eraser() { return t('stories.editor.eraser'); },
+};
 const TRASH_RADIUS = 64;
 
 type Props = {
@@ -168,7 +174,7 @@ export function StoryEditor({ uri, publishing, onBack, onPublish }: Props) {
         add(item as OverlayObject);
       });
     } catch {
-      showToast('Не получилось открыть галерею');
+      showToast(t('stories.editor.galleryFailed'));
     }
   };
 
@@ -183,9 +189,9 @@ export function StoryEditor({ uri, publishing, onBack, onPublish }: Props) {
 
       {failed ? (
         <View style={styles.failed}>
-          <Text style={[type.title, chromeText, { textAlign: 'center' }]}>Не удалось загрузить фото</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Выбрать другое" onPress={onBack} style={({ pressed }) => [styles.publish, { marginRight: 0, opacity: pressed ? 0.85 : 1 }]}>
-            <Text style={[type.headline, { color: '#111111' }]}>Выбрать другое</Text>
+          <Text style={[type.title, chromeText, { textAlign: 'center' }]}>{t('stories.editor.loadFailed')}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('stories.editor.pickOther')} onPress={onBack} style={({ pressed }) => [styles.publish, { marginRight: 0, opacity: pressed ? 0.85 : 1 }]}>
+            <Text style={[type.headline, { color: '#111111' }]}>{t('stories.editor.pickOther')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -204,26 +210,26 @@ export function StoryEditor({ uri, publishing, onBack, onPublish }: Props) {
       {!drawing ? (
         <Animated.View pointerEvents="box-none" style={[styles.fade, chromeFade]}>
           <View pointerEvents="box-none" style={[styles.topRow, { paddingTop: top }]}>
-            <ChromeButton label="Назад к камере" onPress={onBack}>
+            <ChromeButton label={t('stories.flow.backToCamera')} onPress={onBack}>
               <BackIcon color={CHROME_ICON} size={22} />
             </ChromeButton>
             <View style={styles.tools}>
-              <ChromeButton label="Добавить текст" onPress={() => setComposing(true)}>
+              <ChromeButton label={t('stories.editor.addText')} onPress={() => setComposing(true)}>
                 <Text style={[type.title, chromeText, { fontWeight: '800' }]}>Aa</Text>
               </ChromeButton>
-              <ChromeButton label="Рисовать" onPress={() => setDrawing(true)}>
+              <ChromeButton label={t('stories.editor.draw')} onPress={() => setDrawing(true)}>
                 <PencilIcon color={CHROME_ICON} size={22} />
               </ChromeButton>
-              <ChromeButton label="Добавить фото" onPress={() => void addPhotos()}>
+              <ChromeButton label={t('stories.editor.addPhoto')} onPress={() => void addPhotos()}>
                 <PhotoIcon color={CHROME_ICON} />
               </ChromeButton>
-              <ChromeButton label="Добавить GIF" onPress={() => setGifOpen(true)}>
+              <ChromeButton label={t('stories.editor.addGif')} onPress={() => setGifOpen(true)}>
                 <Text style={[type.footnote, chromeText, { fontWeight: '900', letterSpacing: 0.3 }]}>GIF</Text>
               </ChromeButton>
-              <ChromeButton label="Музыка" onPress={() => setMusicOpen(true)}>
+              <ChromeButton label={t('stories.editor.music')} onPress={() => setMusicOpen(true)}>
                 <Text style={[type.title, chromeText]}>♪</Text>
               </ChromeButton>
-              <ChromeButton label="Отметить" onPress={() => setTagOpen(true)}>
+              <ChromeButton label={t('stories.editor.tag')} onPress={() => setTagOpen(true)}>
                 <Text style={[type.title, chromeText, { fontWeight: '700' }]}>@</Text>
               </ChromeButton>
             </View>
@@ -234,7 +240,7 @@ export function StoryEditor({ uri, publishing, onBack, onPublish }: Props) {
             <Pressable
               ref={visAnchor.ref}
               accessibilityRole="button"
-              accessibilityLabel={`Кто видит: ${visibilityLabel(visibility)}`}
+              accessibilityLabel={t('stories.visibility.whoSees', { who: visibilityLabel(visibility) })}
               hitSlop={8}
               onPress={() => visAnchor.measure(setVisAt)}
               style={({ pressed }) => [styles.visButton, { opacity: pressed ? 0.7 : 1 }]}
@@ -242,15 +248,15 @@ export function StoryEditor({ uri, publishing, onBack, onPublish }: Props) {
               <VisibilityIcon id={visibility} color={CHROME_ICON} />
               <Text style={[type.headline, chromeText]}>{visibilityLabel(visibility)}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Опубликовать" disabled={publishing} onPress={publish} style={({ pressed }) => [styles.publish, { opacity: publishing ? 0.5 : pressed ? 0.85 : 1 }]}>
-              <Text style={[type.headline, { color: '#111111' }]}>{publishing ? 'Публикуем…' : 'Опубликовать'}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('common.publish')} disabled={publishing} onPress={publish} style={({ pressed }) => [styles.publish, { opacity: publishing ? 0.5 : pressed ? 0.85 : 1 }]}>
+              <Text style={[type.headline, { color: '#111111' }]}>{publishing ? t('stories.camera.publishing') : t('common.publish')}</Text>
             </Pressable>
           </View>
         </Animated.View>
       ) : (
         <>
           <View pointerEvents="box-none" style={[styles.topRow, { paddingTop: top }]}>
-            <ChromeButton label="Отменить последний штрих" disabled={strokes.length === 0} onPress={() => setStrokes((current) => current.slice(0, -1))}>
+            <ChromeButton label={t('stories.editor.undoStroke')} disabled={strokes.length === 0} onPress={() => setStrokes((current) => current.slice(0, -1))}>
               <UndoIcon color={CHROME_ICON} size={22} />
             </ChromeButton>
             <View style={styles.brushes}>
@@ -260,12 +266,12 @@ export function StoryEditor({ uri, publishing, onBack, onPublish }: Props) {
                 </ChromeButton>
               ))}
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Готово" onPress={() => setDrawing(false)} style={styles.doneButton}>
-              <Text style={[type.headline, { color: '#111111' }]}>Готово</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('common.done')} onPress={() => setDrawing(false)} style={styles.doneButton}>
+              <Text style={[type.headline, { color: '#111111' }]}>{t('common.done')}</Text>
             </Pressable>
           </View>
           <View pointerEvents="box-none" style={[styles.leftSlider, { top: height / 2 - 130 }]}>
-            <VerticalSlider label="Толщина линии" value={thickness} onChange={setThickness} height={220} />
+            <VerticalSlider label={t('stories.editor.thickness')} value={thickness} onChange={setThickness} height={220} />
           </View>
           <View pointerEvents="box-none" style={[styles.bottomRow, { paddingBottom: insets.bottom + 16, alignItems: 'stretch' }]}>
             <ColorRow value={color} onChange={setColor} />
@@ -303,14 +309,14 @@ export function StoryEditor({ uri, publishing, onBack, onPublish }: Props) {
           ))}
         </Popover>
       </ForceScheme>
-      <GifSheet visible={gifOpen} title="Добавить GIF" onClose={() => setGifOpen(false)} onPick={addGif} />
+      <GifSheet visible={gifOpen} title={t('stories.editor.addGif')} onClose={() => setGifOpen(false)} onPick={addGif} />
       <TagPicker
         visible={tagOpen}
         onClose={() => setTagOpen(false)}
         onPick={(person) => {
           setTagOpen(false);
-          add({ type: 'tag', id: newItemId(), name: person.name, nickname: person.nickname, profileId: person.profileId ?? null, ...place('center') });
-          showToast(`Отмечен(а) @${person.nickname}`);
+          add({ type: 'tag', id: newItemId(), name: person.name, nickname: person.nickname || null, profileId: person.profileId ?? null, ...place('center') });
+          showToast(t('stories.editor.tagged', { who: person.nickname ? `@${person.nickname}` : person.name }));
         }}
       />
       <MusicPicker

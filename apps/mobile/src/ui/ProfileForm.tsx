@@ -3,29 +3,31 @@ import {
   PROFILE_COURSE_MAX,
   PROFILE_FACULTY_MAX,
   PROFILE_NAME_MAX,
-  ROLE_LABEL,
   updateProfileRequestSchema,
   type Profile,
 } from '@app/shared';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { t } from '../i18n';
 import { ApiError, updateProfile } from '../lib/api';
 import { useSession, useSignedIn } from '../lib/session';
 import { useAvatarPhoto } from '../features/profile/useAvatarPhoto';
 import { Avatar } from './Avatar';
+import { roleName } from './RoleBadge';
 import { Button, ErrorText, Field } from './components';
-import { checkNickname, normalizeNickname, NICK_MAX, NICK_RULES } from './nickname';
-import { setNickname, useNickname } from './nicknameStore';
+import { checkNickname, normalizeNickname, NICK_MAX, nickRules } from './nickname';
+import { useNickname } from './nicknameStore';
+import { rememberProfile } from '../features/profile/profileCache';
 import { joinName, splitName } from './plural';
 import { StepScreen } from './StepScreen';
 
 type FieldErrors = Partial<Record<'displayName' | 'faculty' | 'course' | 'about', string>>;
 
-const FIELD_TEXT = {
-  displayName: `Введите имя, не длиннее ${PROFILE_NAME_MAX} знаков`,
-  faculty: `Не больше ${PROFILE_FACULTY_MAX} знаков`,
-  course: `Курс — число от 1 до ${PROFILE_COURSE_MAX}`,
-  about: `Не больше ${PROFILE_ABOUT_MAX} знаков`,
+const fieldText = (key: keyof FieldErrors): string => {
+  if (key === 'displayName') return t('profile.form.errName', { max: PROFILE_NAME_MAX });
+  if (key === 'faculty') return t('profile.form.errMax', { max: PROFILE_FACULTY_MAX });
+  if (key === 'course') return t('profile.form.errCourse', { max: PROFILE_COURSE_MAX });
+  return t('profile.form.errMax', { max: PROFILE_ABOUT_MAX });
 };
 
 type ProfileFormProps = {
@@ -54,7 +56,7 @@ export function ProfileForm({ title, initial, onSaved, footer, step, onBack }: P
   const [faculty, setFaculty] = useState(initial?.faculty ?? '');
   const [course, setCourse] = useState(initial?.course ? String(initial.course) : '');
   const [about, setAbout] = useState(initial?.about ?? '');
-  // Публичный никнейм: пока хранится только на устройстве
+  // Публичный никнейм; занят ли он, ответит сервер при сохранении
   const [nick, setNick] = useState(() => savedNick ?? '');
   const nickCheck = nick === '' ? null : checkNickname(nick);
   const nickError = nickCheck && !nickCheck.ok ? nickCheck.reason : null;
@@ -82,28 +84,28 @@ export function ProfileForm({ title, initial, onSaved, footer, step, onBack }: P
       const next: FieldErrors = {};
       for (const issue of result.error.issues) {
         const key = issue.path[0];
-        if (key === 'displayName' || key === 'faculty' || key === 'course' || key === 'about') next[key] = FIELD_TEXT[key];
-        else setError('Проверьте заполненные поля');
+        if (key === 'displayName' || key === 'faculty' || key === 'course' || key === 'about') next[key] = fieldText(key);
+        else setError(t('profile.form.checkFields'));
       }
       setErrors(next);
       return;
     }
     if (nickCheck && !nickCheck.ok) {
-      setError('Проверьте никнейм');
+      setError(t('profile.form.checkNick'));
       return;
     }
     setErrors({});
     setSaving(true);
     try {
-      const saved = await updateProfile(token, result.data);
-      if (nickCheck?.ok) setNickname(saved.profileId, nickCheck.value);
+      const saved = await updateProfile(token, { ...result.data, ...(nickCheck?.ok ? { username: nickCheck.value } : {}) });
+      rememberProfile(saved, null);
       onSaved(saved);
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === 'unauthorized') {
         await forgetSession();
         return;
       }
-      setError(caught instanceof Error ? caught.message : 'Что-то пошло не так');
+      setError(caught instanceof Error ? caught.message : t('common.somethingWrong'));
       setSaving(false);
     }
   };
@@ -115,17 +117,17 @@ export function ProfileForm({ title, initial, onSaved, footer, step, onBack }: P
         <View style={styles.photoActions}>
           <Button
             variant="secondary"
-            title={hasPhoto ? 'Изменить фото' : 'Выбрать фото'}
+            title={hasPhoto ? t('profile.form.changePhoto') : t('profile.form.pickPhoto')}
             onPress={() => void photo.pick('library')}
             disabled={saving || uploading}
           />
-          {hasPhoto ? <Button variant="plain" title="Убрать" onPress={photo.remove} disabled={saving || uploading} /> : null}
+          {hasPhoto ? <Button variant="plain" title={t('profile.form.removePhoto')} onPress={photo.remove} disabled={saving || uploading} /> : null}
         </View>
       </View>
       <ErrorText>{photoError}</ErrorText>
 
       <Field
-        label="Имя"
+        label={t('profile.form.firstName')}
         value={firstName}
         onChangeText={setFirstName}
         maxLength={PROFILE_NAME_MAX}
@@ -134,7 +136,7 @@ export function ProfileForm({ title, initial, onSaved, footer, step, onBack }: P
         error={errors.displayName}
       />
       <Field
-        label="Фамилия"
+        label={t('profile.form.lastName')}
         value={lastName}
         onChangeText={setLastName}
         maxLength={PROFILE_NAME_MAX}
@@ -142,18 +144,18 @@ export function ProfileForm({ title, initial, onSaved, footer, step, onBack }: P
         autoComplete="family-name"
       />
       <Field
-        label="Никнейм"
+        label={t('profile.form.nickname')}
         value={`@${nick}`}
         onChangeText={(text) => setNick(normalizeNickname(text).slice(0, NICK_MAX))}
         maxLength={NICK_MAX + 1}
         autoCapitalize="none"
-        hint={NICK_RULES}
+        hint={nickRules()}
         error={nickError}
       />
       {/* Студенту факультет и курс не нужны: их задаёт подтверждение статуса. Преподавателю факультет можно указать */}
       {isStudent ? null : (
         <Field
-          label="Факультет"
+          label={t('profile.form.faculty')}
           value={faculty}
           onChangeText={setFaculty}
           maxLength={PROFILE_FACULTY_MAX}
@@ -162,7 +164,7 @@ export function ProfileForm({ title, initial, onSaved, footer, step, onBack }: P
         />
       )}
       <Field
-        label="О себе"
+        label={t('profile.form.about')}
         value={about}
         onChangeText={setAbout}
         maxLength={PROFILE_ABOUT_MAX}
@@ -171,7 +173,7 @@ export function ProfileForm({ title, initial, onSaved, footer, step, onBack }: P
         numberOfLines={4}
         textAlignVertical="top"
         style={styles.about}
-        hint={`Осталось знаков: ${PROFILE_ABOUT_MAX - about.length}`}
+        hint={t('profile.form.charsLeft', { count: PROFILE_ABOUT_MAX - about.length })}
         error={errors.about}
       />
 
@@ -184,12 +186,12 @@ export function ProfileForm({ title, initial, onSaved, footer, step, onBack }: P
       title={title}
       subtitle={
         initial === null
-          ? `Это ваш открытый профиль, его увидят другие. Вы — ${ROLE_LABEL[account.role].toLowerCase()}`
-          : `Роль: ${ROLE_LABEL[account.role].toLowerCase()}. Изменить её нельзя`
+          ? t('profile.form.subtitleNew', { role: roleName(account.role).toLowerCase() })
+          : t('profile.form.subtitleEdit', { role: roleName(account.role).toLowerCase() })
       }
       step={step}
       onBack={onBack}
-      primary={{ title: step ? 'Готово' : 'Сохранить', onPress: () => void submit(), loading: saving, disabled: uploading }}
+      primary={{ title: step ? t('common.done') : t('common.save'), onPress: () => void submit(), loading: saving, disabled: uploading }}
       footer={<Button variant="plain" title={footer.title} onPress={footer.onPress} disabled={saving} />}
     >
       <View style={styles.stepFields}>{fields}</View>

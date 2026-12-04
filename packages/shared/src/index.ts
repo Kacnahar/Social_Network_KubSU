@@ -1,10 +1,14 @@
 // Ядро соцсети: вход, аккаунт, уведомления, общие ошибки
 export * from './core/auth';
+export * from './core/author';
 export * from './core/errors';
+export * from './core/friends';
+export * from './core/blocks';
 export * from './core/health';
 export * from './core/media';
 export * from './core/profile';
 export * from './core/push';
+export * from './core/notifications';
 export * from './core/roles';
 
 // Модуль «Голосовые комнаты»
@@ -25,3 +29,9 @@ export * from './stories/stories';
 
 // Модуль «Афиша»
 export * from './events/events';
+
+// Модуль «Форум»
+export * from './forum/forum';
+
+// «Мне нравится»
+export * from './likes/likes';

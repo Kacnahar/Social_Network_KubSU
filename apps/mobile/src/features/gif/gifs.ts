@@ -1,5 +1,7 @@
 // GIF для постов. Пока ключа GIPHY нет, окно выбора работает на тестовых плитках без картинок.
 
+import { t } from '../../i18n';
+
 export type Gif = {
   id: string;
   title: string;
@@ -11,17 +13,17 @@ export type Gif = {
   height: number;
 };
 
-const test = (id: string, title: string, width: number, height: number): Gif => ({ id, title, previewUrl: null, url: null, width, height });
+const test = (id: string, titleKey: string, width: number, height: number): Gif => ({ id, get title() { return t(titleKey); }, previewUrl: null, url: null, width, height });
 
 export const TEST_GIFS: readonly Gif[] = [
-  test('t1', 'Привет', 200, 150),
-  test('t2', 'Ура', 200, 200),
-  test('t3', 'Смех', 200, 120),
-  test('t4', 'Сессия', 200, 180),
-  test('t5', 'Кофе', 200, 140),
-  test('t6', 'Удивление', 200, 200),
-  test('t7', 'Спасибо', 200, 130),
-  test('t8', 'Аплодисменты', 200, 170),
+  test('t1', 'feed.gif.t1', 200, 150),
+  test('t2', 'feed.gif.t2', 200, 200),
+  test('t3', 'feed.gif.t3', 200, 120),
+  test('t4', 'feed.gif.t4', 200, 180),
+  test('t5', 'feed.gif.t5', 200, 140),
+  test('t6', 'feed.gif.t6', 200, 200),
+  test('t7', 'feed.gif.t7', 200, 130),
+  test('t8', 'feed.gif.t8', 200, 170),
 ];
 
 // Тестовый поиск по названию

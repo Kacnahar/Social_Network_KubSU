@@ -11,6 +11,7 @@ import { createTestContext, type TestContext } from './testing';
 const EMAIL = 'secret.student@example.com';
 const NICKNAME = 'Ночной_кот';
 const DISPLAY_NAME = 'Анна Секретова';
+const OWN_MAIL_URL = '/v1/account/email';
 
 describe('анонимность', () => {
   let t: TestContext;
@@ -50,6 +51,46 @@ describe('анонимность', () => {
     await t.app.inject({ method: 'DELETE', url: `/v1/posts/${postId}/like`, headers });
     await t.app.inject({ method: 'POST', url: '/v1/posts', headers, payload: {} });
     await t.app.inject({ method: 'GET', url: '/v1/feed', headers });
+    // Друзья, приватность, история входов
+    const other = await t.register('anon-friend@example.com');
+    const otherProfile = await t.app.inject({ method: 'PUT', url: '/v1/profile', headers: t.authed(other), payload: { displayName: 'Друг' } });
+    const otherId = otherProfile.json().profile.profileId as string;
+    await t.app.inject({ method: 'PUT', url: `/v1/friends/${otherId}`, headers });
+    await t.app.inject({ method: 'PUT', url: `/v1/friends/${saved.json().profile.profileId}`, headers: t.authed(other) });
+    await t.app.inject({ method: 'GET', url: '/v1/friends', headers });
+    await t.app.inject({ method: 'GET', url: '/v1/friends/requests', headers });
+    await t.app.inject({ method: 'GET', url: `/v1/profiles/${otherId}`, headers });
+    await t.app.inject({ method: 'GET', url: `/v1/profiles/${otherId}/friends`, headers });
+    await t.app.inject({ method: 'GET', url: '/v1/profiles/mentionable?q=Др', headers });
+    await t.app.inject({ method: 'PUT', url: '/v1/profile/privacy', headers, payload: { isPrivate: true, mentions: 'nobody', lastSeen: 'friends' } });
+    await t.app.inject({ method: 'GET', url: '/v1/account/logins', headers });
+    await t.app.inject({ method: 'DELETE', url: `/v1/friends/${otherId}`, headers });
+    // Блокировка
+    await t.app.inject({ method: 'POST', url: `/v1/users/${otherId}/block`, headers });
+    await t.app.inject({ method: 'GET', url: '/v1/me/blocked', headers });
+    await t.app.inject({ method: 'GET', url: `/v1/profiles/${otherId}`, headers });
+    await t.app.inject({ method: 'DELETE', url: `/v1/users/${otherId}/block`, headers });
+    await t.app.inject({ method: 'POST', url: '/v1/account/sessions/end-others', headers: t.authed(other) });
+    // Форум и «Мне нравится»
+    const topic = await t.app.inject({ method: 'POST', url: '/v1/forum/topics', headers, payload: { category: 'study', title: 'Тема', isQuestion: true } });
+    const topicId = topic.json().topicId as string;
+    const message = await t.app.inject({ method: 'POST', url: `/v1/forum/topics/${topicId}/messages`, headers, payload: { text: 'сообщение' } });
+    const messageId = message.json().messageId as string;
+    const liked = await t.app.inject({ method: 'POST', url: `/v1/posts/${postId}/comments`, headers, payload: { text: 'ещё' } });
+    await t.app.inject({ method: 'PUT', url: `/v1/posts/comments/${liked.json().commentId}/like`, headers });
+    await t.app.inject({ method: 'PUT', url: `/v1/forum/topics/${topicId}/like`, headers });
+    await t.app.inject({ method: 'PUT', url: `/v1/forum/messages/${messageId}/like`, headers });
+    await t.app.inject({ method: 'PUT', url: `/v1/forum/topics/${topicId}/best`, headers, payload: { messageId } });
+    await t.app.inject({ method: 'GET', url: '/v1/forum/topics', headers });
+    await t.app.inject({ method: 'GET', url: `/v1/forum/topics/${topicId}`, headers });
+    await t.app.inject({ method: 'GET', url: '/v1/me/likes', headers });
+    await t.app.inject({ method: 'GET', url: `/v1/me/likes/forum_topic/${topicId}`, headers });
+    await t.app.inject({ method: 'GET', url: '/v1/me/likes?type=bad', headers });
+    await t.app.inject({ method: 'DELETE', url: `/v1/forum/messages/${messageId}/like`, headers });
+    await t.app.inject({ method: 'DELETE', url: `/v1/posts/comments/${liked.json().commentId}/like`, headers });
+    await t.app.inject({ method: 'DELETE', url: `/v1/forum/messages/${messageId}`, headers });
+    await t.app.inject({ method: 'DELETE', url: `/v1/forum/topics/${topicId}/like`, headers });
+    await t.app.inject({ method: 'DELETE', url: `/v1/forum/topics/${topicId}`, headers });
     await t.app.inject({ method: 'GET', url: '/v1/feed?before=x', headers });
     // Афиша
     const [anyAccount] = await t.db.select().from(accounts);
@@ -73,6 +114,15 @@ describe('анонимность', () => {
     await t.app.inject({ method: 'POST', url: `/v1/stories/${postId}/replies`, headers, payload: { text: 'Круто' } });
     await t.app.inject({ method: 'DELETE', url: `/v1/stories/${postId}`, headers });
     await t.app.inject({ method: 'POST', url: '/v1/auth/start', payload: { email: EMAIL } });
+    await t.app.inject({ method: 'GET', url: '/v1/profile/username-available?username=anya.p', headers });
+    await t.app.inject({ method: 'GET', url: '/v1/profile/username-available?username=!', headers });
+    await t.app.inject({ method: 'PUT', url: '/v1/profile', headers, payload: { displayName: DISPLAY_NAME, username: 'anya.p', links: ['https://t.me/anya'], privacy: { showBirth: true } } });
+    await t.app.inject({ method: 'POST', url: '/v1/auth/guest' });
+    await t.app.inject({
+      method: 'POST',
+      url: '/v1/auth/start',
+      payload: { email: 'teacher-anon@example.com', signup: { role: 'teacher', lastName: 'Тайнова', firstName: 'Ольга', patronymic: null, staffId: 'STAFF-777' } },
+    });
     await t.app.inject({ method: 'POST', url: '/v1/auth/start', payload: { email: EMAIL, inviteCode: 'NOPE' } });
     await t.app.inject({ method: 'POST', url: '/v1/auth/login', payload: { email: EMAIL, password: 'wrong-pass1' } });
     await t.app.inject({ method: 'POST', url: '/v1/auth/verify', payload: { email: EMAIL, code: '000000' } });
@@ -93,11 +143,32 @@ describe('анонимность', () => {
     await t.app.inject({ method: 'POST', url: '/v1/rooms/reports', headers, payload: { text: 'жалоба' } });
     await t.app.inject({ method: 'POST', url: `/v1/rooms/${joined.json().roomId}/leave`, headers });
     await t.app.inject({ method: 'POST', url: '/v1/rooms/slots/not-an-id/join', headers });
+    // Смена почты и пароля: ответы и ошибки (у этого аккаунта пароля нет — тоже ветка с ошибкой)
+    await t.app.inject({ method: 'GET', url: '/v1/account/email', headers });
+    await t.app.inject({ method: 'POST', url: '/v1/account/email/start', headers, payload: { email: 'anon-new@example.com', password: 'secret123' } });
+    await t.app.inject({ method: 'POST', url: '/v1/account/email/start', headers, payload: { email: 'anon-friend@example.com', password: 'secret123' } });
+    await t.app.inject({ method: 'POST', url: '/v1/account/email/start', headers, payload: { email: 'плохо', password: '' } });
+    await t.app.inject({ method: 'POST', url: '/v1/account/email/verify', headers, payload: { code: '123456' } });
+    await t.app.inject({ method: 'PUT', url: '/v1/account/password', headers, payload: { currentPassword: 'secret123', newPassword: 'short' } });
+    await t.app.inject({ method: 'PUT', url: '/v1/account/password', headers, payload: { currentPassword: 'secret123', newPassword: 'fresh5678' } });
+    await t.app.inject({ method: 'POST', url: '/v1/account/password/setup/start', headers, payload: {} });
+    await t.app.inject({ method: 'POST', url: '/v1/account/password/setup', headers, payload: { code: '123456', newPassword: 'fresh5678' } });
+    await t.app.inject({ method: 'POST', url: '/v1/account/delete/start', headers, payload: {} });
+    await t.app.inject({ method: 'DELETE', url: '/v1/account', headers, payload: { code: '123456' } });
     await t.app.inject({ method: 'GET', url: '/v1/push/config' });
     const subscription = { endpoint: 'https://fcm.googleapis.com/fcm/send/device-1', keys: { p256dh: 'k', auth: 'a' } };
     await t.app.inject({ method: 'POST', url: '/v1/push/subscriptions', headers, payload: subscription });
     await t.app.inject({ method: 'POST', url: '/v1/push/subscriptions', headers, payload: { endpoint: 'https://evil.example/x', keys: subscription.keys } });
     await t.app.inject({ method: 'DELETE', url: '/v1/push/subscriptions', headers, payload: { endpoint: subscription.endpoint } });
+    // Уведомления: список, непрочитанные, «прочитано», настройки, устройство телефона
+    await t.app.inject({ method: 'GET', url: '/v1/notifications', headers });
+    await t.app.inject({ method: 'GET', url: '/v1/notifications?before=плохой', headers });
+    await t.app.inject({ method: 'GET', url: '/v1/notifications/unread-count', headers });
+    await t.app.inject({ method: 'POST', url: '/v1/notifications/read', headers, payload: { all: true } });
+    await t.app.inject({ method: 'GET', url: '/v1/notifications/settings', headers });
+    await t.app.inject({ method: 'PUT', url: '/v1/notifications/settings', headers, payload: { pushEnabled: false, pauseHours: 8, types: { post_like: false } } });
+    await t.app.inject({ method: 'POST', url: '/v1/push/devices', headers, payload: { platform: 'ios', token: 'ExponentPushToken[anon-device-0001]' } });
+    await t.app.inject({ method: 'DELETE', url: '/v1/push/devices', headers, payload: { token: 'ExponentPushToken[anon-device-0001]' } });
   });
 
   afterAll(async () => {
@@ -107,15 +178,30 @@ describe('анонимность', () => {
   it('ни один ответ не содержит почту, идентификатор аккаунта или сессии', async () => {
     const [account] = await t.db.select().from(accounts);
     const [session] = await t.db.select().from(sessions);
-    const secrets = [EMAIL, EMAIL.split('@')[0]!, account!.id, account!.emailHash, account!.emailEncrypted, session!.id, session!.tokenHash];
+    // Анкета регистрации (фамилия, номер преподавателя) тоже не должна попадать в ответы
+    const secrets = [EMAIL, EMAIL.split('@')[0]!, account!.id, account!.emailHash!, account!.emailEncrypted!, session!.id, session!.tokenHash, 'STAFF-777', 'Тайнова'];
 
     expect(t.responses.length).toBeGreaterThan(10);
     for (const { url, body } of t.responses) {
+      // Единственное исключение (решение T118): своя почта владельцу — проверяется отдельным тестом ниже
+      if (url === OWN_MAIL_URL) continue;
       for (const secret of secrets) {
         expect(body, `ответ ${url}`).not.toContain(secret);
       }
       expect(body, `ответ ${url}`).not.toMatch(/account_?id|email/i);
     }
+  });
+
+  it('свою почту отдаёт только адрес /v1/account/email, только владельцу и без других данных аккаунта', async () => {
+    const [account] = await t.db.select().from(accounts);
+    const own = t.responses.filter((item) => item.url === OWN_MAIL_URL);
+    expect(own).toHaveLength(1);
+    expect(JSON.parse(own[0]!.body)).toEqual({ email: EMAIL, hasPassword: false });
+    for (const secret of [account!.id, account!.emailHash!, account!.emailEncrypted!]) expect(own[0]!.body).not.toContain(secret);
+    // Чужую почту получить нельзя: у адреса нет параметров, без входа — 401
+    const anonymous = await t.app.inject({ method: 'GET', url: OWN_MAIL_URL });
+    expect(anonymous.statusCode).toBe(401);
+    expect(anonymous.body).not.toContain(EMAIL);
   });
 
   it('серверу звука сообщаются только персона и ник', async () => {
@@ -166,8 +252,8 @@ describe('анонимность', () => {
   it('почта лежит в базе зашифрованной, и расшифровать её можно только ключом', async () => {
     const [account] = await t.db.select().from(accounts);
     expect(JSON.stringify(account)).not.toContain(EMAIL);
-    expect(decryptEmail(account!.emailEncrypted, t.config.emailEncryptionKey)).toBe(EMAIL);
-    expect(() => decryptEmail(account!.emailEncrypted, Buffer.alloc(32, 9))).toThrow();
+    expect(decryptEmail(account!.emailEncrypted!, t.config.emailEncryptionKey)).toBe(EMAIL);
+    expect(() => decryptEmail(account!.emailEncrypted!, Buffer.alloc(32, 9))).toThrow();
   });
 
   it('токен сессии не хранится в базе в открытом виде', async () => {

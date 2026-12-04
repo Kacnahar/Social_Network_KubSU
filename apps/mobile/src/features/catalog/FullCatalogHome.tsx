@@ -13,9 +13,11 @@ import { useWeather } from './weather';
 import { SectionCard } from './SectionCard';
 import { EventRow } from '../events/EventRow';
 import { EVENTS, filterEvents, formatEventDate, formatEventDay, upcoming } from '../events/events';
-import { filterTopics, useTopics } from '../forum/forum';
+import { filterTopics } from '../forum/forum';
+import { useTopics } from '../forum/store';
 import { TopicRow } from '../forum/TopicRow';
 import { can } from '@app/shared';
+import { t } from '../../i18n';
 import { useSignedIn } from '../../lib/session';
 import { Screen } from '../../ui/components';
 import { SearchField } from '../../ui/SearchField';
@@ -63,22 +65,22 @@ export default function FullCatalogHome() {
   return (
     <Screen align="top">
       <Greeting now={now} firstName={firstNameOf(profile?.displayName, account.role === 'guest')} weather={weather} />
-      <SearchField value={query} onChangeText={setQuery} placeholder="Поиск по всем разделам" />
+      <SearchField value={query} onChangeText={setQuery} placeholder={t('catalog.searchAll')} />
 
       {searching ? (
         nothing ? (
-          <Text style={[type.body, styles.empty, { color: colors.muted }]}>Ничего не нашлось. Попробуйте другие слова</Text>
+          <Text style={[type.body, styles.empty, { color: colors.muted }]}>{t('catalog.nothingFound')}</Text>
         ) : (
           <View style={styles.results}>
-            {adsFound.length > 0 ? <Text style={[type.headline, { color: colors.text }]}>Объявления</Text> : null}
+            {adsFound.length > 0 ? <Text style={[type.headline, { color: colors.text }]}>{t('catalog.sections.ads')}</Text> : null}
             {adsFound.map((ad) => (
               <AdRow key={ad.adId} ad={ad} now={now} showSection onPress={() => openAd(ad)} />
             ))}
-            {topicsFound.length > 0 ? <Text style={[type.headline, { color: colors.text }]}>Форум</Text> : null}
+            {topicsFound.length > 0 ? <Text style={[type.headline, { color: colors.text }]}>{t('catalog.sections.forum')}</Text> : null}
             {topicsFound.map((topic) => (
               <TopicRow key={topic.topicId} topic={topic} now={now} onPress={() => router.push('/catalog/forum')} />
             ))}
-            {eventsFound.length > 0 ? <Text style={[type.headline, { color: colors.text }]}>Афиша</Text> : null}
+            {eventsFound.length > 0 ? <Text style={[type.headline, { color: colors.text }]}>{t('catalog.sections.events')}</Text> : null}
             {eventsFound.map((event) => (
               <EventRow key={event.eventId} event={event} onPress={() => router.push('/catalog/events')} />
             ))}
@@ -91,21 +93,21 @@ export default function FullCatalogHome() {
             actions={[
               {
                 key: 'sell',
-                label: 'Продать',
+                label: t('catalog.home.sell'),
                 icon: (color) => <SellGlyph color={color} />,
                 dimmed: !canPublish,
-                onPress: () => (canPublish ? router.push({ pathname: '/ad/new', params: { category: 'sell' } }) : showToast('Зарегистрируйтесь, чтобы публиковать')),
+                onPress: () => (canPublish ? router.push({ pathname: '/ad/new', params: { category: 'sell' } }) : showToast(t('catalog.home.guestPublish'))),
               },
               {
                 key: 'ask',
-                label: 'Спросить',
+                label: t('catalog.home.ask'),
                 icon: (color) => <AskGlyph color={color} />,
                 dimmed: !canPublish,
-                onPress: () => (canPublish ? router.push('/catalog/forum-new') : showToast('Зарегистрируйтесь, чтобы публиковать')),
+                onPress: () => (canPublish ? router.push('/catalog/forum-new') : showToast(t('catalog.home.guestPublish'))),
               },
               {
                 key: 'rent',
-                label: 'Найти жильё',
+                label: t('catalog.home.findHome'),
                 icon: (color) => <HomeGlyph color={color} />,
                 onPress: () => router.push({ pathname: '/catalog/[section]', params: { section: 'ads', category: 'rent' } }),
               },
@@ -115,9 +117,9 @@ export default function FullCatalogHome() {
             <SectionCard
               index={0}
               tone="light"
-              title="Объявления"
-              caption="Купить, продать, жильё, работа"
-              badge={`+${adsToday} сегодня`}
+              title={t('catalog.sections.ads')}
+              caption={t('catalog.sections.adsCaption')}
+              badge={t('catalog.home.adsToday', { count: adsToday })}
               preview={<PreviewTicker items={adItems} color={colors.textSecondary} />}
               watermark={(color) => <TagGlyph color={color} size={110} />}
               onPress={() => router.push({ pathname: '/catalog/[section]', params: { section: 'ads' } })}
@@ -125,9 +127,9 @@ export default function FullCatalogHome() {
             <SectionCard
               index={1}
               tone="dark"
-              title="Форум"
-              caption="Вопросы и обсуждения студентов"
-              badge={`+${topicsToday} тем`}
+              title={t('catalog.sections.forum')}
+              caption={t('catalog.sections.forumCaptionFull')}
+              badge={t('catalog.home.topicsToday', { count: topicsToday })}
               preview={<PreviewTicker items={topicItems} color={colors.onPrimary} startDelay={1500} />}
               watermark={(color) => <ChatGlyph color={color} size={110} />}
               onPress={() => router.push('/catalog/forum')}
@@ -135,9 +137,9 @@ export default function FullCatalogHome() {
             <SectionCard
               index={2}
               tone="light"
-              title="Афиша"
-              caption="События университета"
-              badge={`${weekCount} на неделе`}
+              title={t('catalog.sections.events')}
+              caption={t('catalog.sections.eventsCaption')}
+              badge={t('catalog.home.eventsWeek', { count: weekCount })}
               preview={
                 nextEvent ? (
                   <PreviewTicker items={[{ key: nextEvent.eventId, text: `${nextEvent.title} · ${formatEventDate(nextEvent.startsAt)}`, onPress: () => router.push('/catalog/events') }]} color={colors.textSecondary} />
@@ -150,14 +152,14 @@ export default function FullCatalogHome() {
 
           {soon.length > 0 ? (
             <View style={styles.soon}>
-              <Text style={[type.headline, { color: colors.text }]}>Скоро в Афише</Text>
+              <Text style={[type.headline, { color: colors.text }]}>{t('catalog.home.soon')}</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip} style={styles.stripBox}>
                 {soon.slice(0, 5).map((event) => (
                   <Pressable
                     key={event.eventId}
                     accessibilityRole="button"
                     accessibilityLabel={`${event.title}. ${formatEventDate(event.startsAt)}`}
-                    onPress={() => showToast('Страница события откроется позже')}
+                    onPress={() => showToast(t('catalog.home.eventLater'))}
                     style={({ pressed }) => [styles.event, { backgroundColor: colors.fill, borderColor: colors.border, borderWidth: scheme === 'dark' ? 0 : 1, opacity: pressed ? 0.7 : 1 }]}
                   >
                     <Text style={[type.headline, { color: colors.text }]}>{formatEventDay(event.startsAt)}</Text>

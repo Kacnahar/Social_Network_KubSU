@@ -1,13 +1,14 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { Collapsible } from '../ads/Collapsible';
 import { CheckIcon } from '../../ui/icons';
 import { SearchField } from '../../ui/SearchField';
 import { radius, type, useColors, useReduceMotion } from '../../ui/theme';
 import { NavRow, Note, Section, ToggleRow } from './parts';
 import { usePref } from './prefs';
-import { TRANSLATE_INTRO, TRANSLATE_LANGUAGES, TRANSLATE_NOTE, TRANSLATE_SAMPLE_ORIGINAL, type TranslateLanguage } from './settingsContent';
+import { translateIntro, TRANSLATE_LANGUAGES, translateNote, translateSampleOriginal, type TranslateLanguage } from './settingsContent';
 import { TRANSLATE_SAMPLES } from './translateSamples';
 
 const DEFAULT_LANG = 'en';
@@ -50,29 +51,29 @@ export function TranslateBody() {
   return (
     <View>
       <View style={[styles.intro, { backgroundColor: colors.fill }]}>
-        <Text style={[type.subhead, styles.introText, { color: colors.text }]}>{TRANSLATE_INTRO}</Text>
+        <Text style={[type.subhead, styles.introText, { color: colors.text }]}>{translateIntro()}</Text>
       </View>
       <Section>
-        <ToggleRow title="Включить Live Translate" value={on} onChange={setOn} last />
+        <ToggleRow title={t('settings.translate.enable')} value={on} onChange={setOn} last />
       </Section>
       <Collapsible show={on}>
-        <Section title="Перевод">
-          <NavRow title="Язык перевода" value={`${language.flag} ${language.native}`} onPress={() => router.push({ pathname: '/settings/more/[page]', params: { page: 'translate-language' } })} />
-          <ToggleRow title="Показывать оригинал" note="Рядом с переводом будет и исходный текст" value={showOriginal} onChange={setShowOriginal} last />
+        <Section title={t('settings.translate.section')}>
+          <NavRow title={t('settings.translate.language')} value={`${language.flag} ${language.native}`} onPress={() => router.push({ pathname: '/settings/more/[page]', params: { page: 'translate-language' } })} />
+          <ToggleRow title={t('settings.translate.showOriginal')} note={t('settings.translate.showOriginalNote')} value={showOriginal} onChange={setShowOriginal} last />
         </Section>
-        <Section title="Как это выглядит">
+        <Section title={t('settings.translate.preview')}>
           <View style={[styles.sample, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <SampleText text={TRANSLATE_SAMPLES[code] ?? TRANSLATE_SAMPLE_ORIGINAL} rtl={code === 'ar'} />
-            {original ? <Text style={[type.subhead, { color: colors.muted }]}>{TRANSLATE_SAMPLE_ORIGINAL}</Text> : null}
+            <SampleText text={TRANSLATE_SAMPLES[code]?.() ?? translateSampleOriginal()} rtl={code === 'ar'} />
+            {original ? <Text style={[type.subhead, { color: colors.muted }]}>{translateSampleOriginal()}</Text> : null}
             {!showOriginal ? (
               <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setPeek((value) => !value)} style={styles.link}>
-                <Text style={[type.footnote, styles.linkText, { color: colors.textSecondary }]}>{peek ? 'Скрыть оригинал' : 'Показать оригинал'}</Text>
+                <Text style={[type.footnote, styles.linkText, { color: colors.textSecondary }]}>{peek ? t('settings.translate.hideOriginal') : t('settings.translate.peekOriginal')}</Text>
               </Pressable>
             ) : null}
           </View>
         </Section>
       </Collapsible>
-      <Note>{TRANSLATE_NOTE}</Note>
+      <Note>{translateNote()}</Note>
     </View>
   );
 }
@@ -115,10 +116,10 @@ export function TranslateLanguagePage() {
 
   return (
     <View style={styles.page}>
-      <SearchField value={query} onChangeText={setQuery} placeholder="Поиск языка" />
-      {recents.length > 0 && !words ? <Section title="Недавние">{recents.map((item, index) => row(item, index === recents.length - 1, 'recent'))}</Section> : null}
-      <Section title={words ? 'Результаты' : 'Все языки'}>
-        {found.length === 0 ? <Text style={[type.body, styles.none, { color: colors.muted }]}>Ничего не нашлось</Text> : found.map((item, index) => row(item, index === found.length - 1, 'all'))}
+      <SearchField value={query} onChangeText={setQuery} placeholder={t('settings.translate.searchLanguage')} />
+      {recents.length > 0 && !words ? <Section title={t('settings.translate.recent')}>{recents.map((item, index) => row(item, index === recents.length - 1, 'recent'))}</Section> : null}
+      <Section title={words ? t('settings.translate.results') : t('settings.translate.allLanguages')}>
+        {found.length === 0 ? <Text style={[type.body, styles.none, { color: colors.muted }]}>{t('settings.nothingFound')}</Text> : found.map((item, index) => row(item, index === found.length - 1, 'all'))}
       </Section>
     </View>
   );

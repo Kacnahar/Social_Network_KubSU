@@ -8,13 +8,19 @@ import { type, useColors } from '../../ui/theme';
 import { mediaOf, type MediaPhoto } from '../../mocks/chatMedia';
 import { CHATS, PEOPLE } from '../../mocks/messages';
 import { FileIcon, PictureIcon, PlayIcon } from './MessageIcons';
+import { dateFormat } from '../../i18n/format';
+import { t } from '../../i18n';
 
-const TABS = ['Фото и видео', 'Файлы', 'Ссылки', 'Голосовые'] as const;
-const dayMonth = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' });
-const dm = { format: (date: Date) => dayMonth.format(date).replace('.', '') };
-const monthFmt = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric' });
+const TABS = ['photos', 'files', 'links', 'voices'] as const;
+const TAB_LABEL: Record<(typeof TABS)[number], () => string> = {
+  photos: () => t('messages.media.tabPhotos'),
+  files: () => t('messages.media.tabFiles'),
+  links: () => t('messages.media.tabLinks'),
+  voices: () => t('messages.media.tabVoices'),
+};
+const dm = { format: (date: Date) => dateFormat({ day: 'numeric', month: 'short' }).format(date).replace('.', '') };
 const monthTitle = (iso: string) => {
-  const text = monthFmt.format(new Date(iso)).replace(' г.', '');
+  const text = dateFormat({ month: 'long', year: 'numeric' }).format(new Date(iso)).replace(/ \u0433\.$/, '');
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 const duration = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -25,7 +31,7 @@ export function MediaScreen() {
   const router = useRouter();
   const colors = useColors();
   const { width } = useWindowDimensions();
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Фото и видео');
+  const [tab, setTab] = useState<(typeof TABS)[number]>('photos');
   const [viewer, setViewer] = useState<number | null>(null);
   const media = useMemo(() => mediaOf(chatId ?? ''), [chatId]);
   const chat = CHATS.find((item) => item.id === chatId);
@@ -43,7 +49,7 @@ export function MediaScreen() {
     return groups;
   }, [media.photos]);
 
-  const empty = <Text style={[type.subhead, styles.empty, { color: colors.textSecondary }]}>Здесь пока пусто</Text>;
+  const empty = <Text style={[type.subhead, styles.empty, { color: colors.textSecondary }]}>{t('messages.media.empty')}</Text>;
   const row = (key: string, left: React.ReactNode, title: string, sub: string, right?: string) => (
     <View key={key} style={styles.row}>
       {left}
@@ -61,7 +67,7 @@ export function MediaScreen() {
         <View style={styles.bar}>
           <BackButton inline onPress={back} />
           <View style={styles.titleCol}>
-            <Text accessibilityRole="header" style={[type.headline, { color: colors.textPrimary }]}>Медиафайлы</Text>
+            <Text accessibilityRole="header" style={[type.headline, { color: colors.textPrimary }]}>{t('messages.media.title')}</Text>
             <Text numberOfLines={1} style={[type.caption, { color: colors.textSecondary }]}>{chat?.title}</Text>
           </View>
           <View style={styles.space} />
@@ -71,7 +77,7 @@ export function MediaScreen() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
             {TABS.map((name) => (
               <Pressable key={name} accessibilityRole="tab" accessibilityState={{ selected: tab === name }} onPress={() => setTab(name)} style={styles.tab}>
-                <Text style={[type.subhead, { color: tab === name ? colors.textPrimary : colors.textSecondary, fontWeight: tab === name ? '700' : '500' }]}>{name}</Text>
+                <Text style={[type.subhead, { color: tab === name ? colors.textPrimary : colors.textSecondary, fontWeight: tab === name ? '700' : '500' }]}>{TAB_LABEL[name]()}</Text>
                 <View style={[styles.underline, { backgroundColor: tab === name ? colors.textPrimary : 'transparent' }]} />
               </Pressable>
             ))}
@@ -79,7 +85,7 @@ export function MediaScreen() {
         </View>
 
         <ScrollView contentContainerStyle={styles.content}>
-          {tab === 'Фото и видео' ? (
+          {tab === 'photos' ? (
             media.photos.length === 0 ? (
               empty
             ) : (
@@ -88,7 +94,7 @@ export function MediaScreen() {
                   <Text style={[type.subhead, styles.month, { color: colors.textPrimary }]}>{group.title}</Text>
                   <View style={styles.grid}>
                     {group.items.map(({ photo, index }) => (
-                      <Pressable key={photo.id} accessibilityRole="button" accessibilityLabel={photo.videoSeconds ? 'Видео' : 'Фото'} onPress={() => setViewer(index)} style={[styles.cell, { width: cell, height: cell, backgroundColor: photo.tint }]}>
+                      <Pressable key={photo.id} accessibilityRole="button" accessibilityLabel={photo.videoSeconds ? t('messages.media.video') : t('messages.media.photo')} onPress={() => setViewer(index)} style={[styles.cell, { width: cell, height: cell, backgroundColor: photo.tint }]}>
                         <PictureIcon color="rgba(255,255,255,0.85)" size={26} />
                         {photo.videoSeconds ? (
                           <View style={styles.videoTag}>
@@ -104,11 +110,11 @@ export function MediaScreen() {
             )
           ) : null}
 
-          {tab === 'Файлы' ? (media.files.length === 0 ? empty : media.files.map((file) => row(file.id, <View style={[styles.icon, { backgroundColor: colors.surfaceSecondary }]}><FileIcon color={colors.textPrimary} size={22} /></View>, file.name, `${file.name.split('.').pop()?.toUpperCase()} · ${file.size}`, dm.format(new Date(file.at)))) ) : null}
+          {tab === 'files' ? (media.files.length === 0 ? empty : media.files.map((file) => row(file.id, <View style={[styles.icon, { backgroundColor: colors.surfaceSecondary }]}><FileIcon color={colors.textPrimary} size={22} /></View>, file.name, `${file.name.split('.').pop()?.toUpperCase()} · ${file.size}`, dm.format(new Date(file.at)))) ) : null}
 
-          {tab === 'Ссылки' ? (media.links.length === 0 ? empty : media.links.map((link) => row(link.id, <View style={[styles.icon, { backgroundColor: link.tint }]}><LinkIcon color="#FFFFFF" /></View>, link.title, link.domain, dm.format(new Date(link.at))))) : null}
+          {tab === 'links' ? (media.links.length === 0 ? empty : media.links.map((link) => row(link.id, <View style={[styles.icon, { backgroundColor: link.tint }]}><LinkIcon color="#FFFFFF" /></View>, link.title, link.domain, dm.format(new Date(link.at))))) : null}
 
-          {tab === 'Голосовые' ? (media.voices.length === 0 ? empty : media.voices.map((voice) => row(voice.id, <View style={[styles.icon, { backgroundColor: colors.primary }]}><PlayIcon color={colors.onPrimary} size={14} /></View>, `Голосовое сообщение · ${duration(voice.seconds)}`, voice.from === 'me' ? 'Вы' : (PEOPLE[voice.from]?.name ?? ''), dm.format(new Date(voice.at))))) : null}
+          {tab === 'voices' ? (media.voices.length === 0 ? empty : media.voices.map((voice) => row(voice.id, <View style={[styles.icon, { backgroundColor: colors.primary }]}><PlayIcon color={colors.onPrimary} size={14} /></View>, t('messages.media.voiceMessage', { duration: duration(voice.seconds) }), voice.from === 'me' ? t('messages.media.you') : (PEOPLE[voice.from]?.name ?? ''), dm.format(new Date(voice.at))))) : null}
         </ScrollView>
       </SafeAreaView>
 
@@ -149,13 +155,13 @@ function PhotoPager({ photos, start, onClose }: { photos: MediaPhoto[]; start: n
             <View style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
               <View style={[styles.big, { width: width - 24, height: (width - 24) * 1.2, backgroundColor: item.tint }]}>
                 <PictureIcon color="rgba(255,255,255,0.9)" size={56} />
-                {item.videoSeconds ? <Text style={[type.headline, { color: '#FFFFFF', marginTop: 8 }]}>Видео · {duration(item.videoSeconds)}</Text> : null}
+                {item.videoSeconds ? <Text style={[type.headline, { color: '#FFFFFF', marginTop: 8 }]}>{t('messages.media.videoDuration', { duration: duration(item.videoSeconds) })}</Text> : null}
               </View>
             </View>
           )}
         />
-        <Text style={[type.subhead, styles.counter, { top: insets.top + 18 }]}>{`${(page ?? start) + 1} из ${photos.length}`}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Закрыть" hitSlop={10} onPress={close} style={[styles.close, { top: insets.top + 8 }]}>
+        <Text style={[type.subhead, styles.counter, { top: insets.top + 18 }]}>{t('messages.media.counter', { page: (page ?? start) + 1, total: photos.length })}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={10} onPress={close} style={[styles.close, { top: insets.top + 8 }]}>
           <CloseIcon color="#FFFFFF" size={18} />
         </Pressable>
       </View>

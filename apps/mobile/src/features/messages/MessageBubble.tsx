@@ -12,6 +12,7 @@ import { ME, PEOPLE, REACTION_CHOICES, type Message } from '../../mocks/messages
 import { timeLabel } from '../forum/chat';
 import { EventBlock, FileBlock, GifBlock, PhotoBlock, StoryReplyBlock, VoiceBlock } from './BubbleParts';
 import { ChecksIcon, CopyIcon, ForwardIcon, ReplyArrowIcon } from './MessageIcons';
+import { t } from '../../i18n';
 
 const RADIUS = 16;
 const TAIL = 4;
@@ -82,19 +83,19 @@ export function MessageBubble({ message, first, last, group, quoted, onReply, on
           <View ref={anchor.ref} collapsable={false}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Сообщение. Долгое нажатие — действия"
+              accessibilityLabel={t('messages.bubble.message')}
               delayLongPress={350}
               onLongPress={() => anchor.measure(setMenuAt)}
               style={[styles.bubble, corners, { backgroundColor: bubble }]}
             >
               {first && !mine && group ? (
-                <Text numberOfLines={1} onPress={() => openProfile(router, message.from)} suppressHighlighting accessibilityLabel={`Профиль: ${person?.name}`} style={[type.footnote, styles.sender, { color: colors.text }]}>
+                <Text numberOfLines={1} onPress={() => openProfile(router, message.from)} suppressHighlighting accessibilityLabel={t('messages.bubble.profile', { name: person?.name })} style={[type.footnote, styles.sender, { color: colors.text }]}>
                   {person?.name}
                 </Text>
               ) : null}
               {message.forwardedFrom ? (
                 <Text numberOfLines={1} style={[type.footnote, styles.forwarded, { color: soft, opacity: dim }]}>
-                  Переслано от {message.forwardedFrom}
+                  {t('messages.bubble.forwardedFrom', { name: message.forwardedFrom })}
                 </Text>
               ) : null}
               {quoted ? (
@@ -102,10 +103,10 @@ export function MessageBubble({ message, first, last, group, quoted, onReply, on
                   <View style={[styles.quoteBar, { backgroundColor: mine ? colors.onPrimary : colors.primary }]} />
                   <View style={{ flexShrink: 1, minWidth: 0 }}>
                     <Text numberOfLines={1} style={[type.footnote, { color: text, fontWeight: '700' }]}>
-                      {quoted.from === ME ? 'Вы' : (PEOPLE[quoted.from]?.name ?? '')}
+                      {quoted.from === ME ? t('messages.bubble.you') : (PEOPLE[quoted.from]?.name ?? '')}
                     </Text>
                     <Text numberOfLines={1} style={[type.footnote, { color: soft, opacity: dim }]}>
-                      {quoted.text ?? (quoted.photos ? 'Фото' : quoted.voice ? 'Голосовое сообщение' : 'Вложение')}
+                      {quoted.text ?? (quoted.photos ? t('messages.bubble.photo') : quoted.voice ? t('messages.bubble.voice') : t('messages.bubble.attachment'))}
                     </Text>
                   </View>
                 </View>
@@ -123,8 +124,8 @@ export function MessageBubble({ message, first, last, group, quoted, onReply, on
                   </Text>
                   {long ? (
                     // Text с onPress, а не Pressable: внутри пузыря (он сам кнопка) вложенная кнопка в браузере недопустима
-                    <Text onPress={() => setExpanded((value) => !value)} suppressHighlighting accessibilityLabel={expanded ? 'Свернуть' : 'Читать полностью'} style={[type.subhead, { color: text, fontWeight: '700', paddingTop: 4 }]}>
-                      {expanded ? 'Свернуть' : 'Читать полностью'}
+                    <Text onPress={() => setExpanded((value) => !value)} suppressHighlighting accessibilityLabel={expanded ? t('messages.bubble.collapse') : t('messages.bubble.readFull')} style={[type.subhead, { color: text, fontWeight: '700', paddingTop: 4 }]}>
+                      {expanded ? t('messages.bubble.collapse') : t('messages.bubble.readFull')}
                     </Text>
                   ) : null}
                 </View>
@@ -153,7 +154,7 @@ export function MessageBubble({ message, first, last, group, quoted, onReply, on
             <Pressable
               key={emoji}
               accessibilityRole="button"
-              accessibilityLabel={`Реакция ${emoji}`}
+              accessibilityLabel={t('messages.bubble.reaction', { emoji })}
               onPress={() => {
                 close();
                 onReact(message, emoji);
@@ -165,7 +166,7 @@ export function MessageBubble({ message, first, last, group, quoted, onReply, on
           ))}
         </View>
         <PopoverItem
-          title="Ответить"
+          title={t('messages.bubble.reply')}
           icon={<ReplyArrowIcon color={colors.textPrimary} />}
           onPress={() => {
             close();
@@ -173,31 +174,31 @@ export function MessageBubble({ message, first, last, group, quoted, onReply, on
           }}
         />
         <PopoverItem
-          title="Копировать"
+          title={t('common.copy')}
           icon={<CopyIcon color={colors.textPrimary} />}
           onPress={() => {
             close();
-            if (message.text) void copyText(message.text).then((done) => done && showToast('Скопировано'));
-            else showToast('Нечего копировать');
+            if (message.text) void copyText(message.text).then((done) => done && showToast(t('common.copied')));
+            else showToast(t('messages.bubble.nothingToCopy'));
           }}
         />
         <PopoverItem
-          title="Переслать"
+          title={t('messages.bubble.forward')}
           icon={<ForwardIcon color={colors.textPrimary} />}
           onPress={() => {
             close();
-            showToast('Пересылка скоро появится');
+            showToast(t('messages.bubble.forwardSoon'));
           }}
         />
         <PopoverSeparator />
         <PopoverItem
           danger
           first
-          title="Удалить"
+          title={t('common.delete')}
           icon={<TrashIcon color={colors.danger} />}
           onPress={() => {
             close();
-            showToast('Удаление скоро появится');
+            showToast(t('messages.bubble.deleteSoon'));
           }}
         />
       </Popover>

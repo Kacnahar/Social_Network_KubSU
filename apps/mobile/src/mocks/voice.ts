@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useSyncExternalStore } from 'react';
 
 // Макет вкладки «Войс»: расписание, онлайн и состояние комнат — моки, без сервера и LiveKit.
@@ -93,9 +94,9 @@ export const NICK_MAX = 20;
 // Буквы, цифры, пробел, дефис и подчёркивание; от 3 до 20 знаков
 export function checkVoiceNick(raw: string): string | null {
   const nick = raw.trim();
-  if (nick.length < NICK_MIN) return `Минимум ${NICK_MIN} знака`;
-  if (nick.length > NICK_MAX) return `Не длиннее ${NICK_MAX} знаков`;
-  if (!/^[\p{L}\d _-]+$/u.test(nick)) return 'Только буквы, цифры, пробел, дефис и «_»';
+  if (nick.length < NICK_MIN) return t('rooms.voiceNick.min', { min: NICK_MIN });
+  if (nick.length > NICK_MAX) return t('rooms.voiceNick.max', { max: NICK_MAX });
+  if (!/^[\p{L}\d _-]+$/u.test(nick)) return t('rooms.voiceNick.chars');
   return null;
 }
 

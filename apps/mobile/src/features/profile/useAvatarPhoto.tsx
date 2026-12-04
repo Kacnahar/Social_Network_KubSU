@@ -1,5 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useState, type ReactNode } from 'react';
+import { t } from '../../i18n';
 import { ApiError, uploadMedia } from '../../lib/api';
 import { checkPhoto, readPhoto } from '../../lib/photo';
 import { useSession, useSignedIn } from '../../lib/session';
@@ -44,7 +45,7 @@ export function useAvatarPhoto({ onChanged }: Options = {}): AvatarPhoto {
       const uri = result.canceled ? undefined : result.assets[0]?.uri;
       if (uri) setCropUri(uri);
     } catch {
-      setError(source === 'camera' ? 'Не получилось открыть камеру' : 'Не получилось открыть галерею');
+      setError(source === 'camera' ? t('profile.photo.cameraFailed') : t('profile.photo.galleryFailed'));
     }
   }, []);
 
@@ -62,7 +63,7 @@ export function useAvatarPhoto({ onChanged }: Options = {}): AvatarPhoto {
       await onChanged?.(uploaded.mediaId);
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === 'unauthorized') return void (await forgetSession());
-      setError(caught instanceof ApiError ? caught.message : 'Не получилось загрузить фото. Попробуйте ещё раз');
+      setError(caught instanceof ApiError ? caught.message : t('profile.photo.uploadFailed'));
     } finally {
       setUploading(false);
     }
@@ -72,7 +73,7 @@ export function useAvatarPhoto({ onChanged }: Options = {}): AvatarPhoto {
     setMediaId(null);
     setLocalUri(null);
     setError(null);
-    Promise.resolve(onChanged?.(null)).catch((caught: unknown) => setError(caught instanceof Error ? caught.message : 'Не получилось убрать фото'));
+    Promise.resolve(onChanged?.(null)).catch((caught: unknown) => setError(caught instanceof Error ? caught.message : t('profile.photo.removeFailed')));
   };
 
   const cropper = cropUri ? <AvatarCropper uri={cropUri} onCancel={() => setCropUri(null)} onDone={(uri) => void uploadCropped(uri)} /> : null;

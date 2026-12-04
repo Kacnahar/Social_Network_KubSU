@@ -18,6 +18,7 @@ import { isBanned } from '../core/account';
 import { ApiError, unauthorized } from '../core/errors';
 import { deleteMedia, type MediaDeps } from '../core/media/service';
 import type { Db } from '../db/client';
+import { removeNotificationsFor } from '../core/notifications/service';
 import {
   accounts,
   adminAuditLog,
@@ -45,15 +46,15 @@ export type AdminDeps = MediaDeps & {
   onError: (error: unknown) => void;
 };
 
-const notAdmin = () => new ApiError(403, 'forbidden', 'Этот раздел только для админов');
-const notFound = (what: string) => new ApiError(404, 'not_found', what);
+const notAdmin = () => new ApiError(403, 'forbidden', 'Этот раздел только для админов', 'admin.adminsOnly');
+const notFound = (what: string, key: string) => new ApiError(404, 'not_found', what, key);
 
 // Админ — тот, чья почта перечислена в настройках сервера. Возвращает null для остальных
 export async function findAdmin(db: Db, config: Config, accountId: string): Promise<Admin | null> {
   if (config.adminEmailHashes.length === 0) return null;
   const [account] = await db.select({ emailHash: accounts.emailHash }).from(accounts).where(eq(accounts.id, accountId));
   if (!account) throw unauthorized();
-  const index = config.adminEmailHashes.indexOf(account.emailHash);
+  const index = account.emailHash ? config.adminEmailHashes.indexOf(account.emailHash) : -1;
   return index === -1 ? null : { accountId, label: `Админ ${index + 1}` };
 }
 
@@ -190,7 +191,7 @@ export async function listPostReports(db: Db, status: ReportStatus, now: Date): 
 
 async function loadPostReport(db: Db, reportId: string) {
   const [report] = await db.select().from(postReports).where(eq(postReports.id, reportId));
-  if (!report) throw notFound('Такой жалобы нет');
+  if (!report) throw notFound('Такой жалобы нет', 'admin.reportNotFound');
   return report;
 }
 
@@ -215,11 +216,13 @@ export async function removeReportedRecord(deps: AdminDeps, admin: Admin, report
     const photos = await db.select({ mediaId: postPhotos.mediaId }).from(postPhotos).where(eq(postPhotos.postId, report.targetId));
     const deleted = await db.delete(posts).where(eq(posts.id, report.targetId)).returning({ id: posts.id });
     removed = deleted.length > 0;
+    await removeNotificationsFor(db, [report.targetId]);
     // Вместе с постом удаляются и сами файлы фото
     for (const photo of photos) await deleteMedia(deps, photo.mediaId);
   } else {
     const deleted = await db.delete(postComments).where(eq(postComments.id, report.targetId)).returning({ id: postComments.id });
     removed = deleted.length > 0;
+    await removeNotificationsFor(db, [report.targetId]);
   }
 
   await db
@@ -238,14 +241,14 @@ async function accountOfProfile(db: Db, profileId: string) {
     .from(profiles)
     .innerJoin(accounts, eq(accounts.id, profiles.accountId))
     .where(eq(profiles.id, profileId));
-  if (!row) throw notFound('Такого профиля нет');
+  if (!row) throw notFound('Такого профиля нет', 'profile.notFound');
   return row;
 }
 
 // Запретить человеку публиковать, лайкать и комментировать на несколько дней. Вход и просмотр остаются
 export async function banAccount(db: Db, config: Config, admin: Admin, profileId: string, days: number, now: Date): Promise<void> {
   const account = await accountOfProfile(db, profileId);
-  if (config.adminEmailHashes.includes(account.emailHash)) throw new ApiError(403, 'forbidden', 'Админа заблокировать нельзя');
+  if (account.emailHash && config.adminEmailHashes.includes(account.emailHash)) throw new ApiError(403, 'forbidden', 'Админа заблокировать нельзя', 'admin.cannotBanAdmin');
   await db
     .update(accounts)
     .set({ status: 'banned', bannedUntil: new Date(now.getTime() + days * DAY) })
@@ -316,7 +319,7 @@ export async function listRoomReports(db: Db, status: ReportStatus, now: Date): 
 
 export async function closeRoomReport(db: Db, admin: Admin, reportId: string, now: Date): Promise<void> {
   const [report] = await db.select().from(roomReports).where(eq(roomReports.id, reportId));
-  if (!report) throw notFound('Такой жалобы нет');
+  if (!report) throw notFound('Такой жалобы нет', 'admin.reportNotFound');
   if (report.status === 'closed') return;
   await db.update(roomReports).set({ status: 'closed', resolvedAt: now }).where(eq(roomReports.id, reportId));
   await writeLog(db, admin, 'room_report_closed', reportId, null, now);
@@ -324,7 +327,7 @@ export async function closeRoomReport(db: Db, admin: Admin, reportId: string, no
 
 async function requirePersona(db: Db, personaId: string): Promise<void> {
   const [persona] = await db.select({ id: personas.id }).from(personas).where(eq(personas.id, personaId));
-  if (!persona) throw notFound('Такого участника нет');
+  if (!persona) throw notFound('Такого участника нет', 'rooms.participantNotFound');
 }
 
 // Закрыть человеку вход во все комнаты на несколько дней; если он сейчас в комнате — отключить

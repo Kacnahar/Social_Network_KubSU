@@ -1,6 +1,7 @@
 // Форма «Предложить услугу»: категории, варианты выбора и проверки. Сервера для объявлений пока нет — всё живёт в приложении.
 import type { Messenger } from './contact';
 import type { DistrictChoice } from './rent';
+import { t } from '../../i18n';
 
 export type PriceUnit = 'hour' | 'lesson' | 'job' | 'from';
 export type ServiceFormat = 'online' | 'home' | 'visit' | 'campus';
@@ -13,53 +14,53 @@ const named = (items: readonly string[]): Named[] => items.map((label, index) =>
 
 // Категории услуг с подкатегориями; у «Другого» подкатегорий нет — оно выбирается сразу
 export const SERVICE_CATEGORIES: readonly { value: string; label: string; subs: readonly Named[] }[] = [
-  { value: 'study', label: 'Учёба', subs: named(['Репетиторство', 'Помощь с курсовыми', 'Переводы', 'Подготовка к экзаменам']) },
-  { value: 'beauty', label: 'Красота', subs: named(['Маникюр', 'Стрижки', 'Макияж', 'Брови и ресницы']) },
-  { value: 'it', label: 'IT и дизайн', subs: named(['Сайты', 'Программирование', 'Дизайн', 'Настройка компьютера']) },
-  { value: 'media', label: 'Фото и видео', subs: named(['Фотосъёмка', 'Видеосъёмка', 'Монтаж']) },
-  { value: 'repair', label: 'Ремонт техники', subs: named(['Телефоны', 'Ноутбуки', 'Другое']) },
-  { value: 'moving', label: 'Уборка и переезд', subs: named(['Уборка', 'Помощь с переездом', 'Грузчики']) },
-  { value: 'sport', label: 'Спорт', subs: named(['Тренировки', 'Йога', 'Единоборства']) },
-  { value: 'other', label: 'Другое', subs: [] },
+  { value: 'study', get label() { return t('ads.service.categories.study.label'); }, get subs() { return named([t('ads.service.categories.study.subs.0'), t('ads.service.categories.study.subs.1'), t('ads.service.categories.study.subs.2'), t('ads.service.categories.study.subs.3')]); } },
+  { value: 'beauty', get label() { return t('ads.service.categories.beauty.label'); }, get subs() { return named([t('ads.service.categories.beauty.subs.0'), t('ads.service.categories.beauty.subs.1'), t('ads.service.categories.beauty.subs.2'), t('ads.service.categories.beauty.subs.3')]); } },
+  { value: 'it', get label() { return t('ads.service.categories.it.label'); }, get subs() { return named([t('ads.service.categories.it.subs.0'), t('ads.service.categories.it.subs.1'), t('ads.service.categories.it.subs.2'), t('ads.service.categories.it.subs.3')]); } },
+  { value: 'media', get label() { return t('ads.service.categories.media.label'); }, get subs() { return named([t('ads.service.categories.media.subs.0'), t('ads.service.categories.media.subs.1'), t('ads.service.categories.media.subs.2')]); } },
+  { value: 'repair', get label() { return t('ads.service.categories.repair.label'); }, get subs() { return named([t('ads.service.categories.repair.subs.0'), t('ads.service.categories.repair.subs.1'), t('ads.common.other')]); } },
+  { value: 'moving', get label() { return t('ads.service.categories.moving.label'); }, get subs() { return named([t('ads.service.categories.moving.subs.0'), t('ads.service.categories.moving.subs.1'), t('ads.service.categories.moving.subs.2')]); } },
+  { value: 'sport', get label() { return t('ads.service.categories.sport.label'); }, get subs() { return named([t('ads.service.categories.sport.subs.0'), t('ads.service.categories.sport.subs.1'), t('ads.service.categories.sport.subs.2')]); } },
+  { value: 'other', get label() { return t('ads.common.other'); }, subs: [] },
 ];
 
 export const PRICE_UNITS: readonly { value: PriceUnit; label: string }[] = [
-  { value: 'hour', label: 'за час' },
-  { value: 'lesson', label: 'за занятие' },
-  { value: 'job', label: 'за работу' },
-  { value: 'from', label: 'от' },
+  { value: 'hour', get label() { return t('ads.service.units.hour'); } },
+  { value: 'lesson', get label() { return t('ads.service.units.lesson'); } },
+  { value: 'job', get label() { return t('ads.service.units.job'); } },
+  { value: 'from', get label() { return t('ads.service.units.from'); } },
 ];
 
 // Название вуза в тексте пока не используем (правило проекта), поэтому «В университете»
 export const SERVICE_FORMATS: readonly { value: ServiceFormat; label: string }[] = [
-  { value: 'online', label: 'Онлайн' },
-  { value: 'home', label: 'У меня' },
-  { value: 'visit', label: 'Выезд к клиенту' },
-  { value: 'campus', label: 'В университете' },
+  { value: 'online', get label() { return t('ads.service.formats.online'); } },
+  { value: 'home', get label() { return t('ads.service.formats.home'); } },
+  { value: 'visit', get label() { return t('ads.service.formats.visit'); } },
+  { value: 'campus', get label() { return t('ads.service.formats.campus'); } },
 ];
 
 export const EXPERIENCES: readonly { value: Experience; label: string }[] = [
-  { value: 'under1', label: 'До 1 года' },
-  { value: 'y1to3', label: '1–3 года' },
-  { value: 'over3', label: 'Больше 3 лет' },
-  { value: 'skip', label: 'Не указать' },
+  { value: 'under1', get label() { return t('ads.service.experience.under1'); } },
+  { value: 'y1to3', get label() { return t('ads.service.experience.y1to3'); } },
+  { value: 'over3', get label() { return t('ads.service.experience.over3'); } },
+  { value: 'skip', get label() { return t('ads.common.skip'); } },
 ];
 
 // «Когда удобно»: три группы (между группами в окне тонкая линия); «Не указать» снимает остальные галочки
 export const TIME_SLOTS: readonly { value: TimeSlot; label: string; group: number }[] = [
-  { value: 'weekdays', label: 'Будни', group: 0 },
-  { value: 'weekend', label: 'Выходные', group: 0 },
-  { value: 'day', label: 'Днём', group: 1 },
-  { value: 'evening', label: 'Вечером', group: 1 },
-  { value: 'agree', label: 'По договорённости', group: 2 },
-  { value: 'skip', label: 'Не указать', group: 2 },
+  { value: 'weekdays', get label() { return t('ads.service.times.weekdays'); }, group: 0 },
+  { value: 'weekend', get label() { return t('ads.service.times.weekend'); }, group: 0 },
+  { value: 'day', get label() { return t('ads.service.times.day'); }, group: 1 },
+  { value: 'evening', get label() { return t('ads.service.times.evening'); }, group: 1 },
+  { value: 'agree', get label() { return t('ads.service.times.agree'); }, group: 2 },
+  { value: 'skip', get label() { return t('ads.common.skip'); }, group: 2 },
 ];
 
 export const SERVICE_AUDIENCES: readonly { value: ServiceAudience; label: string }[] = [
-  { value: 'boys', label: 'Для парней' },
-  { value: 'girls', label: 'Для девушек' },
-  { value: 'all', label: 'Для всех' },
-  { value: 'skip', label: 'Не указать' },
+  { value: 'boys', get label() { return t('ads.service.audience.boys'); } },
+  { value: 'girls', get label() { return t('ads.service.audience.girls'); } },
+  { value: 'all', get label() { return t('ads.service.audience.all'); } },
+  { value: 'skip', get label() { return t('ads.common.skip'); } },
 ];
 
 // «Для кого» спрашиваем только у учёбы и красоты
@@ -150,12 +151,12 @@ export function toServiceDetails(draft: ServiceDraft): ServiceDetails {
 export function formatServicePrice(price: number | null, unit: PriceUnit | null | undefined): string | null {
   if (price === null) return null;
   const amount = `${String(Math.round(price)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ₽`;
-  if (unit === 'from') return `от ${amount}`;
-  if (unit === 'hour') return `${amount} / час`;
-  if (unit === 'lesson') return `${amount} / занятие`;
-  if (unit === 'job') return `${amount} / работа`;
+  if (unit === 'from') return t('ads.service.priceFrom', { amount });
+  if (unit === 'hour') return t('ads.service.priceHour', { amount });
+  if (unit === 'lesson') return t('ads.service.priceLesson', { amount });
+  if (unit === 'job') return t('ads.service.priceJob', { amount });
   return amount;
 }
 
 // Что показать на карточке как «место»: район, «Онлайн», если только онлайн, иначе ничего
-export const serviceWhere = (formats: readonly ServiceFormat[], districtText: string | null): string | null => districtText ?? (onlyOnline(formats) ? 'Онлайн' : null);
+export const serviceWhere = (formats: readonly ServiceFormat[], districtText: string | null): string | null => districtText ?? (onlyOnline(formats) ? t('ads.service.formats.online') : null);

@@ -10,7 +10,7 @@ import { CollapseRow } from '../../ui/CollapseRow';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { copyText } from '../../ui/copyText';
 import { CommentButton, DoubleTapLike, LikeButton, ShareButton } from '../../ui/ActionButtons';
-import { DotsIcon, FlagIcon, LinkIcon, TrashIcon } from '../../ui/icons';
+import { BlockIcon, DotsIcon, FlagIcon, LinkIcon, TrashIcon } from '../../ui/icons';
 import { Popover, PopoverItem, PopoverSeparator, useAnchor, type Rect } from '../../ui/Popover';
 import { showToast } from '../../ui/toastStore';
 import { type, useColors } from '../../ui/theme';
@@ -18,7 +18,10 @@ import { deletePost, likePost, reportPost, unlikePost } from './api';
 import { PostPhotos } from './PostPhotos';
 import { formatPostTime } from '../../lib/relativeTime';
 import { useFail } from '../../lib/useFail';
+import { useBlockedIds } from '../blocks/store';
+import { useBlockAction } from '../blocks/useBlockAction';
 import { ReportDialog } from './ReportDialog';
+import { t } from '../../i18n';
 
 const COLLAPSE_AFTER = 600;
 
@@ -38,6 +41,8 @@ export function PostCard({ post, now, expanded = false, onChanged, onDeleted }: 
   const { token, account, profile } = useSignedIn();
   const canReact = can(account.role, 'react');
   const isMine = profile?.profileId === post.author.profileId;
+  const blockedIds = useBlockedIds();
+  const block = useBlockAction();
 
   const [showFull, setShowFull] = useState(false);
   // Меню «⋯» открывается от самой кнопки; жалоба и удаление — отдельные окна
@@ -99,7 +104,7 @@ export function PostCard({ post, now, expanded = false, onChanged, onDeleted }: 
     try {
       await reportPost(token, post.postId, reason);
       setReporting(false);
-      showToast('Спасибо, мы проверим');
+      showToast(t('feed.comments.thanks'));
     } catch (caught) {
       setReportError(await fail(caught));
     } finally {
@@ -116,7 +121,7 @@ export function PostCard({ post, now, expanded = false, onChanged, onDeleted }: 
   const copyLink = async () => {
     setMenuAt(null);
     const copied = await copyText(ExpoLinking.createURL(`/posts/${post.postId}`));
-    if (copied) showToast('Ссылка скопирована');
+    if (copied) showToast(t('feed.post.linkCopied'));
   };
 
   const long = !expanded && !showFull && post.text.length > COLLAPSE_AFTER;
@@ -127,13 +132,16 @@ export function PostCard({ post, now, expanded = false, onChanged, onDeleted }: 
   const share = async () => {
     setShareNote(false);
     try {
-      await Share.share({ message: post.text ? `${post.author.displayName}: ${post.text}` : `Пост: ${post.author.displayName}` });
+      await Share.share({ message: post.text ? `${post.author.displayName}: ${post.text}` : t('feed.post.shareText', { name: post.author.displayName }) });
     } catch {
       setShareNote(true);
     }
   };
 
   const canReport = !isMine && canReact;
+
+  // Автора заблокировали: пост пропадает сразу
+  if (blockedIds.has(post.author.profileId)) return null;
 
   return (
     <CollapseRow onRemove={() => onDeleted(post.postId)}>
@@ -143,7 +151,7 @@ export function PostCard({ post, now, expanded = false, onChanged, onDeleted }: 
     <View style={[styles.post, { borderBottomColor: colors.border }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Открыть профиль: ${post.author.displayName}`}
+        accessibilityLabel={t('feed.comments.openProfile', { name: post.author.displayName })}
         onPress={openAuthor}
         style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
       >
@@ -154,7 +162,7 @@ export function PostCard({ post, now, expanded = false, onChanged, onDeleted }: 
         <View style={styles.head}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Открыть профиль: ${post.author.displayName}`}
+            accessibilityLabel={t('feed.comments.openProfile', { name: post.author.displayName })}
             onPress={openAuthor}
             style={({ pressed }) => [styles.author, { opacity: pressed ? 0.7 : 1 }]}
           >
@@ -168,7 +176,7 @@ export function PostCard({ post, now, expanded = false, onChanged, onDeleted }: 
           <Pressable
             ref={menuAnchor.ref}
             accessibilityRole="button"
-            accessibilityLabel="Действия с постом"
+            accessibilityLabel={t('feed.post.actions')}
             onPress={openMenu}
             style={({ pressed }) => [styles.kebab, { opacity: pressed ? 0.5 : 1 }]}
           >
@@ -181,7 +189,7 @@ export function PostCard({ post, now, expanded = false, onChanged, onDeleted }: 
 
         <DoubleTapLike onLike={likeByDoubleTap}>
           {post.text ? <Text style={[type.body, styles.text, { color: colors.text }]}>{text}</Text> : null}
-          {long ? <Button variant="plain" title="Показать полностью" onPress={() => setShowFull(true)} /> : null}
+          {long ? <Button variant="plain" title={t('feed.post.showFull')} onPress={() => setShowFull(true)} /> : null}
 
           {post.photos.length > 0 ? (
             <View style={styles.photos}>
@@ -196,22 +204,34 @@ export function PostCard({ post, now, expanded = false, onChanged, onDeleted }: 
           <CommentButton count={post.commentCount} onPress={expanded ? undefined : open} />
           <ShareButton onPress={() => void share()} />
         </View>
-        {shareNote ? <Text style={[type.footnote, { color: colors.muted }]}>Поделиться с этого устройства пока нельзя</Text> : null}
+        {shareNote ? <Text style={[type.footnote, { color: colors.muted }]}>{t('feed.post.shareNote')}</Text> : null}
         <ErrorText>{error}</ErrorText>
       </View>
 
       {/* Меню «⋯»: гость видит только «Скопировать ссылку»; «Пожаловаться» — у чужих постов; «Удалить» — у своих */}
       <Popover visible={menuAt !== null} anchor={menuAt} onClose={() => setMenuAt(null)}>
-        <PopoverItem compact first title="Скопировать ссылку" icon={<LinkIcon color={colors.textPrimary} />} onPress={() => void copyLink()} />
+        <PopoverItem compact first title={t('feed.post.copyLink')} icon={<LinkIcon color={colors.textPrimary} />} onPress={() => void copyLink()} />
         {canReport ? (
           <PopoverItem
             compact
-            title="Пожаловаться"
+            title={t('common.report')}
             icon={<FlagIcon color={colors.textPrimary} />}
             onPress={() => {
               setMenuAt(null);
               setReportError(null);
               setReporting(true);
+            }}
+          />
+        ) : null}
+        {canReport ? (
+          <PopoverItem
+            compact
+            danger
+            title={t('feed.comments.block')}
+            icon={<BlockIcon color={colors.danger} />}
+            onPress={() => {
+              setMenuAt(null);
+              block.ask({ profileId: post.author.profileId, displayName: post.author.displayName });
             }}
           />
         ) : null}
@@ -221,7 +241,7 @@ export function PostCard({ post, now, expanded = false, onChanged, onDeleted }: 
             compact
             first
             danger
-            title="Удалить"
+            title={t('common.delete')}
             icon={<TrashIcon color={colors.danger} />}
             onPress={() => {
               setMenuAt(null);
@@ -231,12 +251,13 @@ export function PostCard({ post, now, expanded = false, onChanged, onDeleted }: 
         ) : null}
       </Popover>
 
+      {block.dialog}
       <ConfirmDialog
         visible={confirmingDelete}
-        title="Удалить пост?"
-        message="Это действие нельзя отменить"
-        confirmTitle="Удалить"
-        cancelTitle="Отмена"
+        title={t('feed.post.deleteTitle')}
+        message={t('feed.comments.irreversible')}
+        confirmTitle={t('common.delete')}
+        cancelTitle={t('common.cancel')}
         danger
         loading={busy === 'delete'}
         onConfirm={() => void remove()}

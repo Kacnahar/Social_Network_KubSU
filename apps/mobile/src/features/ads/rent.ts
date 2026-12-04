@@ -1,6 +1,10 @@
 // Форма «Сдать жильё»: варианты выбора, проверки и подпись объявления. Сервера для объявлений пока нет — всё живёт в приложении.
 import type { Messenger } from './contact';
+import { DISTRICTS } from './districts';
 import { SELL_DESCRIPTION_MAX } from './sell';
+import { t } from '../../i18n';
+
+export { DISTRICTS };
 
 export type HousingType = 'flat' | 'room' | 'bed' | 'house';
 export type TimeToUni = 'm10' | 'm20' | 'm40' | 'm40plus' | 'skip';
@@ -13,46 +17,31 @@ export type YesNo = 'yes' | 'no';
 export type DistrictChoice = 'west' | 'center' | 'prikuban' | 'karasun' | 'adygea' | 'berezovsky' | 'elizavetinsky' | 'kalininsky' | 'pashkovsky' | 'starokorsunsky' | 'dinskoy' | 'skip';
 
 export const HOUSING_TYPES: readonly { value: HousingType; label: string }[] = [
-  { value: 'flat', label: 'Квартира' },
-  { value: 'room', label: 'Комната' },
-  { value: 'bed', label: 'Койко-место' },
-  { value: 'house', label: 'Дом' },
+  { value: 'flat', get label() { return t('ads.rent.housing.flat'); } },
+  { value: 'room', get label() { return t('ads.rent.housing.room'); } },
+  { value: 'bed', get label() { return t('ads.rent.housing.bed'); } },
+  { value: 'house', get label() { return t('ads.rent.housing.house'); } },
 ];
 
 // Название вуза в тексте пока не используем (правило проекта), поэтому «университета»
 export const TIMES_TO_UNI: readonly { value: TimeToUni; label: string }[] = [
-  { value: 'm10', label: 'До 10 минут' },
-  { value: 'm20', label: '10–20 минут' },
-  { value: 'm40', label: '20–40 минут' },
-  { value: 'm40plus', label: 'Больше 40 минут' },
+  { value: 'm10', get label() { return t('ads.rent.timeToUni.m10'); } },
+  { value: 'm20', get label() { return t('ads.rent.timeToUni.m20'); } },
+  { value: 'm40', get label() { return t('ads.rent.timeToUni.m40'); } },
+  { value: 'm40plus', get label() { return t('ads.rent.timeToUni.m40plus'); } },
   // Выбрали — в объявлении строки «время до университета» нет
-  { value: 'skip', label: 'Не указать' },
+  { value: 'skip', get label() { return t('ads.common.skip'); } },
 ];
 
-export const DISTRICTS: readonly { value: DistrictChoice; label: string }[] = [
-  { value: 'west', label: 'Западный' },
-  { value: 'center', label: 'Центральный' },
-  { value: 'prikuban', label: 'Прикубанский' },
-  { value: 'karasun', label: 'Карасунский' },
-  { value: 'adygea', label: 'Новая Адыгея' },
-  { value: 'berezovsky', label: 'Берёзовский сельский округ' },
-  { value: 'elizavetinsky', label: 'Елизаветинский сельский округ' },
-  { value: 'kalininsky', label: 'Калининский сельский округ' },
-  { value: 'pashkovsky', label: 'Пашковский сельский округ' },
-  { value: 'starokorsunsky', label: 'Старокорсунский сельский округ' },
-  { value: 'dinskoy', label: 'Динской район' },
-  // Выбрали — в объявлении район не показываем
-  { value: 'skip', label: 'Не указать' },
-];
 
 export const RENT_TERM_CHOICES: readonly { value: RentTermChoice; label: string }[] = [
-  { value: 'long', label: 'Длительно' },
-  { value: 'daily', label: 'Посуточно' },
-  { value: 'semester', label: 'На семестр' },
+  { value: 'long', get label() { return t('ads.rent.term.long'); } },
+  { value: 'daily', get label() { return t('ads.rentTerms.daily'); } },
+  { value: 'semester', get label() { return t('ads.rent.term.semester'); } },
 ];
 
 export const ROOMS_COUNTS: readonly { value: RoomsCount; label: string }[] = [
-  { value: 'studio', label: 'Студия' },
+  { value: 'studio', get label() { return t('ads.rent.rooms.studio'); } },
   { value: 'r1', label: '1' },
   { value: 'r2', label: '2' },
   { value: 'r3', label: '3' },
@@ -60,29 +49,29 @@ export const ROOMS_COUNTS: readonly { value: RoomsCount; label: string }[] = [
 ];
 
 export const UTILITIES: readonly { value: Utilities; label: string }[] = [
-  { value: 'included', label: 'Включены в цену' },
-  { value: 'separate', label: 'Оплачиваются отдельно' },
+  { value: 'included', get label() { return t('ads.rent.utilities.included'); } },
+  { value: 'separate', get label() { return t('ads.rent.utilities.separate'); } },
 ];
 
 export const AUDIENCES: readonly { value: Audience; label: string }[] = [
-  { value: 'one', label: 'Одному' },
-  { value: 'roommate', label: 'Ищу соседа' },
-  { value: 'girls', label: 'Только девушкам' },
-  { value: 'boys', label: 'Только парням' },
-  { value: 'any', label: 'Не важно' },
+  { value: 'one', get label() { return t('ads.rent.audience.one'); } },
+  { value: 'roommate', get label() { return t('ads.rent.audience.roommate'); } },
+  { value: 'girls', get label() { return t('ads.rent.audience.girls'); } },
+  { value: 'boys', get label() { return t('ads.rent.audience.boys'); } },
+  { value: 'any', get label() { return t('ads.rent.audience.any'); } },
 ];
 
 export const AMENITIES: readonly { value: Amenity; label: string }[] = [
-  { value: 'furniture', label: 'Мебель' },
-  { value: 'wifi', label: 'Wi-Fi' },
-  { value: 'washer', label: 'Стиральная машина' },
-  { value: 'fridge', label: 'Холодильник' },
-  { value: 'ac', label: 'Кондиционер' },
+  { value: 'furniture', get label() { return t('ads.rent.amenities.furniture'); } },
+  { value: 'wifi', get label() { return t('ads.rent.amenities.wifi'); } },
+  { value: 'washer', get label() { return t('ads.rent.amenities.washer'); } },
+  { value: 'fridge', get label() { return t('ads.rent.amenities.fridge'); } },
+  { value: 'ac', get label() { return t('ads.rent.amenities.ac'); } },
 ];
 
 export const YES_NO: readonly { value: YesNo; label: string }[] = [
-  { value: 'yes', label: 'Да' },
-  { value: 'no', label: 'Нет' },
+  { value: 'yes', get label() { return t('common.yes'); } },
+  { value: 'no', get label() { return t('common.no'); } },
 ];
 
 export const RENT_ADDRESS_MAX = 80;
@@ -186,7 +175,7 @@ export const isRentTouched = (draft: RentDraft): boolean => {
 };
 
 // Цена: за месяц, а при «Посуточно» — за сутки (так её показывает карточка)
-export const rentPriceLabel = (term: RentTermChoice | null): string => (term === 'daily' ? 'Цена за сутки' : 'Цена в месяц');
+export const rentPriceLabel = (term: RentTermChoice | null): string => (term === 'daily' ? t('ads.rent.priceLabelDaily') : t('ads.rent.priceLabelMonthly'));
 export const rentTermOf = (term: RentTermChoice | null): 'monthly' | 'daily' => (term === 'daily' ? 'daily' : 'monthly');
 
 const number = (text: string): number | null => (text.trim() === '' ? null : Number(text));
@@ -214,14 +203,20 @@ export function toRentDetails(draft: RentDraft): RentDetails {
   };
 }
 
-const ROOMS_TITLE: Record<RoomsCount, string> = { studio: 'студия', r1: '1-комн.', r2: '2-комн.', r3: '3-комн.', r4plus: '4+ комн.' };
+const ROOMS_TITLE: Record<RoomsCount, () => string> = {
+  studio: () => t('ads.rent.roomsTitle.studio'),
+  r1: () => t('ads.rent.roomsTitle.r1'),
+  r2: () => t('ads.rent.roomsTitle.r2'),
+  r3: () => t('ads.rent.roomsTitle.r3'),
+  r4plus: () => t('ads.rent.roomsTitle.r4plus'),
+};
 
 // У формы нет поля «Название», поэтому заголовок объявления собираем: «Квартира, 2-комн., 45 м²»
 export function rentTitle(draft: Pick<RentDraft, 'housingType' | 'rooms' | 'area'>): string {
-  const type = HOUSING_TYPES.find((item) => item.value === draft.housingType)?.label ?? 'Жильё';
+  const type = HOUSING_TYPES.find((item) => item.value === draft.housingType)?.label ?? t('ads.rent.housingFallback');
   const parts = [type];
-  if (draft.rooms && !hidesRooms(draft.housingType)) parts.push(ROOMS_TITLE[draft.rooms]);
-  if (draft.area.trim() !== '' && !hidesRooms(draft.housingType)) parts.push(`${draft.area} м²`);
+  if (draft.rooms && !hidesRooms(draft.housingType)) parts.push(ROOMS_TITLE[draft.rooms]());
+  if (draft.area.trim() !== '' && !hidesRooms(draft.housingType)) parts.push(t('ads.rent.areaShort', { area: draft.area }));
   return parts.join(', ');
 }
 

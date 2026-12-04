@@ -41,9 +41,9 @@ export type ModerationDeps = {
 type Room = typeof rooms.$inferSelect;
 type Vote = typeof roomVotes.$inferSelect;
 
-const roomNotFound = () => new ApiError(404, 'not_found', 'Такой комнаты нет');
-const voiceUnavailable = () => new ApiError(503, 'voice_unavailable', 'Комнаты временно недоступны. Попробуйте через минуту');
-const notPossible = (message: string) => new ApiError(409, 'vote_not_possible', message);
+const roomNotFound = () => new ApiError(404, 'not_found', 'Такой комнаты нет', 'rooms.roomNotFound');
+const voiceUnavailable = () => new ApiError(503, 'voice_unavailable', 'Комнаты временно недоступны. Попробуйте через минуту', 'rooms.voiceUnavailable');
+const notPossible = (message: string, key: string) => new ApiError(409, 'vote_not_possible', message, key);
 
 async function loadOpenRoom(db: Db, roomId: string): Promise<Room> {
   const [room] = await db.select().from(rooms).where(and(eq(rooms.id, roomId), isNull(rooms.closedAt)));
@@ -188,7 +188,7 @@ export async function startVote(
   const { db, voice } = deps;
   const room = await loadOpenRoom(db, roomId);
   if (!voice) throw voiceUnavailable();
-  if (input.targetPersonaId === personaId) throw notPossible('Голосовать против себя нельзя');
+  if (input.targetPersonaId === personaId) throw notPossible('Голосовать против себя нельзя', 'rooms.voteAgainstSelf');
 
   let present: string[];
   try {
@@ -197,13 +197,13 @@ export async function startVote(
     deps.onError(error);
     throw voiceUnavailable();
   }
-  if (!present.includes(personaId)) throw new ApiError(403, 'forbidden', 'Голосовать могут только те, кто сейчас в комнате');
-  if (!present.includes(input.targetPersonaId)) throw notPossible('Этого человека уже нет в комнате');
-  if (!voteIsPossible(input.type, present.length)) throw notPossible('В комнате слишком мало людей для такого голосования');
+  if (!present.includes(personaId)) throw new ApiError(403, 'forbidden', 'Голосовать могут только те, кто сейчас в комнате', 'rooms.voteOnlyPresent');
+  if (!present.includes(input.targetPersonaId)) throw notPossible('Этого человека уже нет в комнате', 'rooms.targetGone');
+  if (!voteIsPossible(input.type, present.length)) throw notPossible('В комнате слишком мало людей для такого голосования', 'rooms.tooFewPeople');
 
   await expireDueVotes(db, roomId, now);
   const [pending] = await db.select({ id: roomVotes.id }).from(roomVotes).where(and(eq(roomVotes.roomId, roomId), eq(roomVotes.result, 'pending')));
-  if (pending) throw new ApiError(409, 'vote_in_progress', 'В комнате уже идёт голосование');
+  if (pending) throw new ApiError(409, 'vote_in_progress', 'В комнате уже идёт голосование', 'rooms.voteInProgress');
 
   // Против одного человека — не чаще раза в 10 минут
   const [recent] = await db
@@ -216,7 +216,7 @@ export async function startVote(
         gt(roomVotes.startedAt, new Date(now.getTime() - VOTE_COOLDOWN_MINUTES * MINUTE)),
       ),
     );
-  if (recent) throw new ApiError(409, 'vote_cooldown', `Голосовать против одного человека можно раз в ${VOTE_COOLDOWN_MINUTES} минут`);
+  if (recent) throw new ApiError(409, 'vote_cooldown', `Голосовать против одного человека можно раз в ${VOTE_COOLDOWN_MINUTES} минут`, 'rooms.voteCooldown', { minutes: VOTE_COOLDOWN_MINUTES });
 
   await db.transaction(async (tx) => {
     const [vote] = await tx
@@ -240,11 +240,11 @@ export async function startVote(
 export async function castBallot(deps: ModerationDeps, personaId: string, voteId: string, now: Date): Promise<void> {
   const { db, voice } = deps;
   const [vote] = await db.select().from(roomVotes).where(eq(roomVotes.id, voteId));
-  if (!vote) throw new ApiError(404, 'not_found', 'Такого голосования нет');
+  if (!vote) throw new ApiError(404, 'not_found', 'Такого голосования нет', 'rooms.voteNotFound');
   const room = await loadOpenRoom(db, vote.roomId);
   if (!voice) throw voiceUnavailable();
-  if (vote.result !== 'pending' || vote.endsAt <= now) throw notPossible('Голосование уже закончилось');
-  if (vote.targetPersonaId === personaId) throw notPossible('В голосовании против себя участвовать нельзя');
+  if (vote.result !== 'pending' || vote.endsAt <= now) throw notPossible('Голосование уже закончилось', 'rooms.voteEnded');
+  if (vote.targetPersonaId === personaId) throw notPossible('В голосовании против себя участвовать нельзя', 'rooms.voteSelfParticipate');
 
   let present: string[];
   try {
@@ -253,7 +253,7 @@ export async function castBallot(deps: ModerationDeps, personaId: string, voteId
     deps.onError(error);
     throw voiceUnavailable();
   }
-  if (!present.includes(personaId)) throw new ApiError(403, 'forbidden', 'Голосовать могут только те, кто сейчас в комнате');
+  if (!present.includes(personaId)) throw new ApiError(403, 'forbidden', 'Голосовать могут только те, кто сейчас в комнате', 'rooms.voteOnlyPresent');
 
   await db.insert(roomVoteBallots).values({ voteId, voterPersonaId: personaId, createdAt: now }).onConflictDoNothing();
   if ((await countBallots(db, voteId)) >= vote.votesNeeded) await applyPassedVote(deps, vote, room, now);
@@ -321,13 +321,13 @@ export async function getRoomState(deps: ModerationDeps, personaId: string, room
 // ---------- «Заглушить для себя» и жалобы ----------
 
 export async function setPersonalMute(db: Db, personaId: string, mutedPersonaId: string, muted: boolean): Promise<void> {
-  if (personaId === mutedPersonaId) throw new ApiError(400, 'validation_error', 'Себя заглушить нельзя');
+  if (personaId === mutedPersonaId) throw new ApiError(400, 'validation_error', 'Себя заглушить нельзя', 'rooms.muteSelf');
   if (muted) {
     try {
       await db.insert(roomPersonalMutes).values({ personaId, mutedPersonaId, createdAt: new Date() }).onConflictDoNothing();
     } catch {
       // Такой персоны нет — заглушать некого
-      throw new ApiError(404, 'not_found', 'Такого участника нет');
+      throw new ApiError(404, 'not_found', 'Такого участника нет', 'rooms.participantNotFound');
     }
   } else {
     await db
@@ -346,6 +346,6 @@ export async function reportToAdmins(db: Db, personaId: string, input: RoomRepor
       createdAt: new Date(),
     });
   } catch {
-    throw new ApiError(400, 'validation_error', 'Не получилось отправить жалобу: проверьте данные');
+    throw new ApiError(400, 'validation_error', 'Не получилось отправить жалобу: проверьте данные', 'rooms.reportInvalid');
   }
 }

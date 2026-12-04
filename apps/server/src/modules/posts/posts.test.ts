@@ -311,7 +311,7 @@ describe('посты: список, удаление', () => {
     await k.call('PUT', `/v1/posts/${borisPost.postId}/like`, anya.token);
     await k.call('POST', `/v1/posts/${borisPost.postId}/comments`, anya.token, { text: 'от Ани' });
 
-    expect((await k.call('DELETE', '/v1/account', anya.token)).statusCode).toBe(200);
+    expect((await k.t.deleteAccountOf(anya.token)).statusCode).toBe(200);
 
     expect((await k.t.db.select().from(profiles)).map((row) => row.displayName)).toEqual(['Борис']);
     expect((await k.t.db.select().from(posts)).map((row) => row.text)).toEqual(['пост Бориса']);

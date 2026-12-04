@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { formatPostTime } from '../../lib/relativeTime';
 import { CommentIcon } from '../../ui/icons';
 import { type, useColors } from '../../ui/theme';
@@ -11,7 +12,7 @@ export function TopicRow({ topic, now, onPress, showCategory = false }: { topic:
   const colors = useColors();
   const solved = isSolved(topic);
   const meta = `${topic.author} · ${formatPostTime(new Date(topic.createdAt), now)}`;
-  const label = `${topic.title}. ${meta}. Ответов: ${topic.replies}${solved ? '. Решено' : ''}${topic.pinned ? '. Закреплена' : ''}`;
+  const label = [topic.title, meta, t('catalog.forum.repliesCount', { count: topic.replies }), solved ? t('catalog.forum.solved') : '', topic.pinned ? t('catalog.forum.pinned') : ''].filter(Boolean).join('. ');
   return (
     <Pressable
       accessibilityRole="button"
@@ -33,7 +34,7 @@ export function TopicRow({ topic, now, onPress, showCategory = false }: { topic:
         {solved ? (
           <View style={[styles.solved, { backgroundColor: colors.surfaceSecondary }]}>
             <TickIcon color={colors.textPrimary} />
-            <Text style={[type.caption, styles.solvedText, { color: colors.textPrimary }]}>Решено</Text>
+            <Text style={[type.caption, styles.solvedText, { color: colors.textPrimary }]}>{t('catalog.forum.solved')}</Text>
           </View>
         ) : null}
       </View>

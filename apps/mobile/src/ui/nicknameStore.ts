@@ -2,8 +2,8 @@ import * as SecureStore from 'expo-secure-store';
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
-// Никнейм пока хранится только на устройстве (сервера для него нет): по номеру профиля.
-// Чужих никнеймов приложение не знает, поэтому показывает только свой.
+// Копия публичного никнейма на устройстве, по номеру профиля. Настоящий никнейм хранится на сервере
+// и приходит вместе с профилем (features/profile/profileCache.ts).
 
 const KEY = 'app.nicknames';
 let current: Record<string, string> = {};

@@ -6,6 +6,7 @@ import { AuthFormScreen, type InputHandle, LabeledField, PasswordField, SubmitBu
 import { authLogin, authStart } from '../lib/api';
 import { useSession } from '../lib/session';
 import { type, useColors } from '../ui/theme';
+import { t } from '../i18n';
 
 // Вход в существующий аккаунт: почта и пароль. Для старых аккаунтов без пароля — ссылка «Войти по коду из письма»
 export default function LoginScreen() {
@@ -21,7 +22,7 @@ export default function LoginScreen() {
   const submit = async () => {
     const parsed = authPasswordLoginRequestSchema.safeParse({ email, password });
     if (!parsed.success) {
-      setError('Введите почту и пароль');
+      setError(t('auth.enterEmailAndPassword'));
       return;
     }
     setError(null);
@@ -29,7 +30,7 @@ export default function LoginScreen() {
     try {
       await signIn(await authLogin(parsed.data.email, parsed.data.password));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Что-то пошло не так');
+      setError(caught instanceof Error ? caught.message : t('common.somethingWrong'));
     } finally {
       setLoading(false);
     }
@@ -39,7 +40,7 @@ export default function LoginScreen() {
   const byCode = async () => {
     const parsed = authPasswordLoginRequestSchema.shape.email.safeParse(email);
     if (!parsed.success) {
-      setError('Введите почту, например name@mail.ru');
+      setError(t('auth.enterEmailExample'));
       return;
     }
     setError(null);
@@ -49,22 +50,22 @@ export default function LoginScreen() {
       setPendingLogin({ email: parsed.data, devCode: response.devCode });
       router.push('/verify');
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Что-то пошло не так');
+      setError(caught instanceof Error ? caught.message : t('common.somethingWrong'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <AuthFormScreen title="С возвращением" onBack={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))}>
-      <LabeledField label="Почта" value={email} onChangeText={setEmail} keyboardType="email-address" inputMode="email" autoCapitalize="none" autoComplete="email" placeholder="name@mail.ru" returnKeyType="next" blurOnSubmit={false} onSubmitEditing={() => passwordRef.current?.focus()} />
-      <PasswordField label="Пароль" value={password} onChangeText={setPassword} autoComplete="current-password" inputRef={passwordRef} returnKeyType="done" onSubmitEditing={() => void submit()} />
+    <AuthFormScreen title={t('auth.welcomeBack')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))}>
+      <LabeledField label={t('auth.email')} value={email} onChangeText={setEmail} keyboardType="email-address" inputMode="email" autoCapitalize="none" autoComplete="email" placeholder="name@mail.ru" returnKeyType="next" blurOnSubmit={false} onSubmitEditing={() => passwordRef.current?.focus()} />
+      <PasswordField label={t('auth.password')} value={password} onChangeText={setPassword} autoComplete="current-password" inputRef={passwordRef} returnKeyType="done" onSubmitEditing={() => void submit()} />
       {error ? <Text accessibilityRole="alert" style={[type.subhead, { color: colors.danger }]}>{error}</Text> : null}
       <View style={styles.submit}>
-        <SubmitButton title="Войти" onPress={() => void submit()} loading={loading} disabled={email.trim() === '' || password === ''} />
+        <SubmitButton title={t('auth.login')} onPress={() => void submit()} loading={loading} disabled={email.trim() === '' || password === ''} />
       </View>
       <Text accessibilityRole="link" onPress={() => void byCode()} style={[styles.link, { color: colors.muted }]}>
-        Войти по коду из письма
+        {t('auth.loginByCode')}
       </Text>
     </AuthFormScreen>
   );

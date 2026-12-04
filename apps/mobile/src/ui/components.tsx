@@ -80,10 +80,14 @@ export function ListScreen({ children }: { children: ReactNode }) {
   );
 }
 
+// Слово длиннее 16 букв (например армянское «Հայտարարություններ») крупным шрифтом не помещается в ширину
+// телефона и переносится посреди слова — для таких заголовков шрифт на ступень меньше
+export const hasLongWord = (text: unknown): boolean => typeof text === 'string' && text.split(/\s+/).some((word) => word.length > 16);
+
 export function Title({ children }: { children: ReactNode }) {
   const colors = useColors();
   return (
-    <Text accessibilityRole="header" style={[type.largeTitle, { color: colors.text }]}>
+    <Text accessibilityRole="header" style={[hasLongWord(children) ? type.title : type.largeTitle, { color: colors.text }]}>
       {children}
     </Text>
   );

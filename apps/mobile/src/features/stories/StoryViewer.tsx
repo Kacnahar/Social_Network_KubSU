@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { t } from '../../i18n';
 import { mediaUrl } from '../../lib/api';
 import { formatPostTime } from '../../lib/relativeTime';
 import { useSignedIn } from '../../lib/session';
@@ -189,7 +190,7 @@ export function StoryViewer({ group, onClose }: { group: StoryGroup; onClose: ()
       await replyToStory(token, story.storyId, reply);
       setReplyText('');
       setTyping(false);
-      showToast('Ответ отправлен');
+      showToast(t('stories.viewer.replySent'));
     } catch (caught) {
       const message = await fail(caught);
       if (message) showToast(message);
@@ -203,7 +204,7 @@ export function StoryViewer({ group, onClose }: { group: StoryGroup; onClose: ()
   };
   const share = async () => {
     try {
-      await Share.share({ message: `История: ${group.author.displayName}` });
+      await Share.share({ message: t('stories.viewer.shareMessage', { name: group.author.displayName }) });
     } catch {
       // Закрыли меню «Поделиться» — ничего не делаем
     }
@@ -230,14 +231,14 @@ export function StoryViewer({ group, onClose }: { group: StoryGroup; onClose: ()
             <Text style={[type.largeTitle, styles.textStoryText, { color: storyTextColor(story.textBg) }]}>{story.caption}</Text>
           </View>
         ) : frameW > 0 ? (
-          <View style={[styles.frame, { width: frameW, height: frameH }]} accessibilityLabel={story.caption || 'История'}>
+          <View style={[styles.frame, { width: frameW, height: frameH }]} accessibilityLabel={story.caption || t('stories.viewer.story')}>
             <OverlayCanvas photoUri={uri} photoSize={story.photo} overlay={story.overlay} width={frameW} height={frameH} />
           </View>
         ) : null}
 
         <View style={styles.zones}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Предыдущая история" style={styles.left} {...zoneProps(-1)} />
-          <Pressable accessibilityRole="button" accessibilityLabel="Следующая история" style={styles.right} {...zoneProps(1)} />
+          <Pressable accessibilityRole="button" accessibilityLabel={t('stories.viewer.prev')} style={styles.left} {...zoneProps(-1)} />
+          <Pressable accessibilityRole="button" accessibilityLabel={t('stories.viewer.next')} style={styles.right} {...zoneProps(1)} />
         </View>
 
         <EdgeScrim edge="top" height={130} />
@@ -263,7 +264,7 @@ export function StoryViewer({ group, onClose }: { group: StoryGroup; onClose: ()
                 {formatPostTime(new Date(story.createdAt), now)}
               </Text>
             </View>
-            <ChromeButton label="Закрыть" onPress={onClose}>
+            <ChromeButton label={t('common.close')} onPress={onClose}>
               <CloseIcon color={CHROME_ICON} size={18} />
             </ChromeButton>
           </View>
@@ -279,9 +280,9 @@ export function StoryViewer({ group, onClose }: { group: StoryGroup; onClose: ()
         {group.isMine && showViewers ? (
           <View style={[styles.viewersSheet, { backgroundColor: VIEWER_PANEL }]}>
             <ScrollView contentContainerStyle={styles.viewersContent}>
-              {viewers.status === 'loading' ? <Text style={[type.subhead, { color: VIEWER_MUTED }]}>Загружаем…</Text> : null}
+              {viewers.status === 'loading' ? <Text style={[type.subhead, { color: VIEWER_MUTED }]}>{t('stories.viewer.loading')}</Text> : null}
               {viewers.status === 'error' ? <Text accessibilityRole="alert" style={[type.subhead, { color: VIEWER_DANGER }]}>{viewers.message}</Text> : null}
-              {viewers.status === 'ready' && viewers.items.length === 0 ? <Text style={[type.subhead, { color: VIEWER_MUTED }]}>Пока никто не посмотрел</Text> : null}
+              {viewers.status === 'ready' && viewers.items.length === 0 ? <Text style={[type.subhead, { color: VIEWER_MUTED }]}>{t('stories.viewer.noViews')}</Text> : null}
               {viewers.status === 'ready'
                 ? viewers.items.map((item) => (
                     <View key={item.id} style={styles.viewer}>
@@ -305,16 +306,16 @@ export function StoryViewer({ group, onClose }: { group: StoryGroup; onClose: ()
         {deleteError ? <Text accessibilityRole="alert" style={[type.subhead, { color: VIEWER_DANGER }]}>{deleteError}</Text> : null}
         {group.isMine ? (
           <View style={styles.panelRow}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Просмотров: ${story.viewCount ?? 0}`} onPress={() => setShowViewers((open) => !open)} style={({ pressed }) => [styles.views, { opacity: pressed ? 0.6 : 1 }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('stories.viewer.views', { views: story.viewCount ?? 0 })} onPress={() => setShowViewers((open) => !open)} style={({ pressed }) => [styles.views, { opacity: pressed ? 0.6 : 1 }]}>
               <EyeIcon color={VIEWER_TEXT} />
               <Text style={[type.headline, { color: VIEWER_TEXT }]}>{story.viewCount ?? 0}</Text>
               {/* Кто видит эту историю: маленькая серая иконка */}
-              <View accessible accessibilityLabel={`Кто видит: ${visibilityLabel(story.visibility)}`} style={styles.visIcon}>
+              <View accessible accessibilityLabel={t('stories.visibility.whoSees', { who: visibilityLabel(story.visibility) })} style={styles.visIcon}>
                 <VisibilityIcon id={story.visibility} color={VIEWER_MUTED} size={16} />
               </View>
             </Pressable>
             {story.canDelete ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Удалить историю" hitSlop={8} onPress={() => { setShowViewers(false); setConfirming(true); }} style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('stories.viewer.delete')} hitSlop={8} onPress={() => { setShowViewers(false); setConfirming(true); }} style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}>
                 <TrashIcon color={VIEWER_TEXT} />
               </Pressable>
             ) : null}
@@ -323,13 +324,13 @@ export function StoryViewer({ group, onClose }: { group: StoryGroup; onClose: ()
           <View style={styles.panelRow}>
             <View style={styles.inputBox}>
               <TextInput
-                accessibilityLabel="Ответить на историю"
+                accessibilityLabel={t('stories.viewer.replyLabel')}
                 value={replyText}
                 onChangeText={setReplyText}
                 onFocus={() => setTyping(true)}
                 onBlur={() => setTyping(false)}
                 onSubmitEditing={() => replyText.trim() && void sendReply({ text: replyText.trim() })}
-                placeholder="Ответить…"
+                placeholder={t('stories.viewer.replyPlaceholder')}
                 placeholderTextColor={VIEWER_MUTED}
                 selectionColor={VIEWER_TEXT}
                 maxLength={300}
@@ -337,23 +338,23 @@ export function StoryViewer({ group, onClose }: { group: StoryGroup; onClose: ()
                 style={[type.body, styles.input, noOutline, { color: VIEWER_TEXT }]}
               />
               {replyText.trim() !== '' ? (
-                <Pressable accessibilityRole="button" accessibilityLabel="Отправить ответ" disabled={sending} hitSlop={8} onPress={() => void sendReply({ text: replyText.trim() })} style={styles.sendInside}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('stories.viewer.sendReply')} disabled={sending} hitSlop={8} onPress={() => void sendReply({ text: replyText.trim() })} style={styles.sendInside}>
                   <SendIcon color={VIEWER_TEXT} />
                 </Pressable>
               ) : null}
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Ответить GIF" hitSlop={6} onPress={() => setGifOpen(true)} style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('stories.viewer.replyGif')} hitSlop={6} onPress={() => setGifOpen(true)} style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}>
               <Text style={[type.subhead, { color: VIEWER_TEXT, fontWeight: '900', letterSpacing: 0.3 }]}>GIF</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Поделиться" hitSlop={6} onPress={() => void share()} style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('common.share')} hitSlop={6} onPress={() => void share()} style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}>
               <ShareIcon color={VIEWER_TEXT} />
             </Pressable>
           </View>
         )}
       </View>
 
-      <ConfirmDialog visible={confirming} title="Удалить историю?" message="Она исчезнет у всех" confirmTitle="Удалить" danger onConfirm={() => void remove()} onCancel={() => setConfirming(false)} />
-      <GifSheet visible={gifOpen} title="Ответить GIF" onClose={() => setGifOpen(false)} onPick={pickGif} />
+      <ConfirmDialog visible={confirming} title={t('stories.viewer.deleteTitle')} message={t('stories.viewer.deleteMessage')} confirmTitle={t('common.delete')} danger onConfirm={() => void remove()} onCancel={() => setConfirming(false)} />
+      <GifSheet visible={gifOpen} title={t('stories.viewer.replyGif')} onClose={() => setGifOpen(false)} onPick={pickGif} />
     </KeyboardAvoidingView>
   );
 }

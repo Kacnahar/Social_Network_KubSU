@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Body, Button } from '../../ui/components';
 import { Segmented } from '../../ui/Segmented';
+import { t } from '../../i18n';
 
 type Props = {
   options: { value: string; label: string }[];
@@ -24,7 +25,7 @@ export function BanControl({ options, startTitle, confirmTitle, hint, busy, disa
       <Segmented options={options} value={days} onChange={setDays} />
       {hint ? <Body muted>{hint}</Body> : null}
       <Button variant="danger" title={confirmTitle} onPress={() => onConfirm(Number(days))} loading={busy} disabled={disabled} />
-      <Button variant="plain" title="Отмена" onPress={() => setOpen(false)} disabled={disabled} />
+      <Button variant="plain" title={t('common.cancel')} onPress={() => setOpen(false)} disabled={disabled} />
     </>
   );
 }

@@ -1,24 +1,56 @@
 import type { EventCategory, EventItem } from '@app/shared';
+import { t } from '../../i18n';
+import { monthShort } from './months';
 
 // Как афиша выглядит на экране: подписи категорий, группы по дням («Сегодня», «Завтра», «На неделе», «Позже»), строка «дата · время · место»
 
 export const EVENT_CATEGORY_LABEL: Record<EventCategory, string> = {
-  study: 'Учёба',
-  sport: 'Спорт',
-  culture: 'Культура',
-  cinema: 'Кино',
-  career: 'Карьера',
-  party: 'Вечеринки',
+  get study() {
+    return t('catalog.events.categories.study');
+  },
+  get sport() {
+    return t('catalog.events.categories.sport');
+  },
+  get culture() {
+    return t('catalog.events.categories.culture');
+  },
+  get cinema() {
+    return t('catalog.events.categories.cinema');
+  },
+  get career() {
+    return t('catalog.events.categories.career');
+  },
+  get party() {
+    return t('catalog.events.categories.party');
+  },
 };
 
 // Для фильтра: null — «Все»
 export const EVENT_FILTER_OPTIONS: readonly { value: EventCategory | null; label: string }[] = [
-  { value: null, label: 'Все' },
-  ...(Object.keys(EVENT_CATEGORY_LABEL) as EventCategory[]).map((value) => ({ value, label: EVENT_CATEGORY_LABEL[value] })),
+  { value: null, get label() { return t('catalog.events.all'); } },
+  ...(Object.keys(EVENT_CATEGORY_LABEL) as EventCategory[]).map((value) => ({
+    value,
+    get label() {
+      return EVENT_CATEGORY_LABEL[value];
+    },
+  })),
 ];
 
 export type EventGroupKey = 'today' | 'tomorrow' | 'week' | 'later';
-export const EVENT_GROUP_LABEL: Record<EventGroupKey, string> = { today: 'Сегодня', tomorrow: 'Завтра', week: 'На неделе', later: 'Позже' };
+export const EVENT_GROUP_LABEL: Record<EventGroupKey, string> = {
+  get today() {
+    return t('catalog.events.groups.today');
+  },
+  get tomorrow() {
+    return t('catalog.events.groups.tomorrow');
+  },
+  get week() {
+    return t('catalog.events.groups.week');
+  },
+  get later() {
+    return t('catalog.events.groups.later');
+  },
+};
 
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 const DAY = 86_400_000;
@@ -42,12 +74,11 @@ export function groupEvents(events: readonly EventItem[], now: Date): EventGroup
     .filter((group) => group.events.length > 0);
 }
 
-const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 const pad = (value: number) => String(value).padStart(2, '0');
 
 export const eventDay = (iso: string): string => {
   const date = new Date(iso);
-  return `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+  return `${date.getDate()} ${monthShort(date)}`;
 };
 export const eventTime = (iso: string): string => {
   const date = new Date(iso);

@@ -2,6 +2,7 @@ import { can } from '@app/shared';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { pausedUntilText } from '../../lib/banText';
 import { updateProfile } from '../../lib/api';
 import { useSession, useSignedIn } from '../../lib/session';
@@ -47,12 +48,10 @@ export default function MyProfileScreen() {
     }, [refreshAccount]),
   );
 
-  if (!profile) return null;
-
   // Только маленькая иконка настроек в правом углу: тонкая линия, без подписи и фона
   const settings = (
     <View style={styles.bar}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Настройки" hitSlop={14} onPress={() => router.push('/settings')} style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('profile.settings')} hitSlop={14} onPress={() => router.push('/settings')} style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
         <SlidersIcon color={colors.text} />
       </Pressable>
     </View>
@@ -73,25 +72,28 @@ export default function MyProfileScreen() {
           <View style={styles.guestHero}>
             <Emblem size={120} />
             <Text accessibilityRole="header" style={[type.title, styles.guestTitle, { color: colors.text }]}>
-              Станьте частью студенческой соцсети
+              {t('profile.guest.title')}
             </Text>
             <Text style={[type.subhead, styles.center, { color: colors.muted }]}>
-              Публикуйте посты, общайтесь и находите друзей среди студентов
+              {t('profile.guest.text')}
             </Text>
           </View>
           <View style={styles.guestActions}>
-            <Button title="Регистрация" loading={leaving === '/signup'} disabled={leaving !== null} onPress={() => void leave('/signup')} />
-            <Button variant="plain" title="У меня уже есть аккаунт" loading={leaving === '/login'} disabled={leaving !== null} onPress={() => void leave('/login')} />
+            <Button title={t('profile.guest.signup')} loading={leaving === '/signup'} disabled={leaving !== null} onPress={() => void leave('/signup')} />
+            <Button variant="plain" title={t('profile.guest.login')} loading={leaving === '/login'} disabled={leaving !== null} onPress={() => void leave('/login')} />
           </View>
         </View>
       </ListScreen>
     );
   }
 
+  // У гостя профиля нет (его приглашение выше); у остальных без профиля приложение ведёт на его заполнение
+  if (!profile) return null;
+
   const share = async () => {
     setShareNote(false);
     try {
-      await Share.share({ message: `Мой профиль в студенческой соцсети: ${profile.displayName}` });
+      await Share.share({ message: t('profile.shareMessage', { name: profile.displayName }) });
     } catch {
       setShareNote(true);
     }
@@ -110,15 +112,15 @@ export default function MyProfileScreen() {
             {account.status === 'banned' ? <Body muted>{pausedUntilText(account.bannedUntil)}</Body> : null}
             <View style={styles.actions}>
               <View style={styles.action}>
-                <Button size="thin" variant="secondary" title="Редактировать профиль" onPress={() => router.push('/profile/edit')} />
+                <Button size="thin" variant="secondary" title={t('profile.editProfile')} onPress={() => router.push('/profile/edit')} />
               </View>
               <View style={styles.action}>
-                <Button size="thin" variant="secondary" title="Друзья" onPress={() => router.push('/friends')} />
+                <Button size="thin" variant="secondary" title={t('profile.friends.title')} onPress={() => router.push('/friends')} />
               </View>
               {/* Квадратная кнопка только с иконкой: меню «Поделиться» телефона */}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Поделиться профилем"
+                accessibilityLabel={t('profile.shareProfile')}
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                 onPress={() => void share()}
                 style={({ pressed }) => [styles.shareSquare, { backgroundColor: colors.fill, opacity: pressed ? 0.6 : 1 }]}
@@ -126,7 +128,7 @@ export default function MyProfileScreen() {
                 <ShareIcon color={colors.text} />
               </Pressable>
             </View>
-            {shareNote ? <Text style={[type.footnote, { color: colors.muted }]}>Поделиться с этого устройства пока нельзя</Text> : null}
+            {shareNote ? <Text style={[type.footnote, { color: colors.muted }]}>{t('profile.shareUnavailable')}</Text> : null}
           </View>
         }
       />
@@ -140,7 +142,7 @@ export default function MyProfileScreen() {
       <Popover visible={plusAt !== null} anchor={plusAt} onClose={() => setPlusAt(null)}>
         <PopoverItem
           first
-          title="Галерея"
+          title={t('profile.photoMenu.gallery')}
           icon={<GalleryIcon color={colors.textPrimary} />}
           onPress={() => {
             setPlusAt(null);
@@ -148,7 +150,7 @@ export default function MyProfileScreen() {
           }}
         />
         <PopoverItem
-          title="Камера"
+          title={t('profile.photoMenu.camera')}
           icon={<CameraIcon color={colors.textPrimary} />}
           onPress={() => {
             setPlusAt(null);
@@ -158,7 +160,7 @@ export default function MyProfileScreen() {
         {profile.avatarUrl ? (
           <PopoverItem
             danger
-            title="Удалить фото"
+            title={t('profile.photoMenu.remove')}
             icon={<TrashIcon color={colors.danger} />}
             onPress={() => {
               setPlusAt(null);
@@ -167,7 +169,7 @@ export default function MyProfileScreen() {
           />
         ) : null}
         <PopoverItem
-          title="Добавить историю"
+          title={t('profile.photoMenu.addStory')}
           icon={<StoryIcon color={colors.textPrimary} />}
           onPress={() => {
             setPlusAt(null);

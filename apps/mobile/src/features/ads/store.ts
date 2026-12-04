@@ -9,6 +9,7 @@ const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toI
 const author = (displayName: string) => ({ profileId: null, displayName, avatarUrl: null });
 const base: Pick<Ad, 'district' | 'rentTerm' | 'photos'> = { district: null, rentTerm: null, photos: [] };
 
+// i18n:off — тестовые данные, не переводятся
 let ads: Ad[] = [
   ...testAdsForPage(),
   ...testAdsForFilters(),
@@ -25,6 +26,7 @@ let ads: Ad[] = [
   { ...base, adId: 't11', section: 'jobs', kind: null, title: 'Бариста в кофейню у кампуса', description: 'Смены по 4–6 часов, можно совмещать с учёбой. Научим с нуля.', price: null, author: author('Кофейня «Перемена»'), createdAt: hoursAgo(8) },
   { ...base, adId: 't12', section: 'jobs', kind: null, title: 'Помощник в приёмную комиссию', description: 'Летняя подработка в вузе, июнь — август, полдня.', price: 25000, author: author('Сергей Ильич Петров'), createdAt: hoursAgo(50) },
 ];
+// i18n:on
 
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {

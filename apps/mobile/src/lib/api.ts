@@ -11,6 +11,7 @@ import {
   profileSchema,
   pushConfigResponseSchema,
   uploadMediaResponseSchema,
+  usernameAvailableResponseSchema,
   type AccountResponse,
   type AuthStartRequest,
   type AuthStartResponse,
@@ -25,6 +26,7 @@ import {
   type UploadMediaResponse,
 } from '@app/shared';
 import type { z } from 'zod';
+import { t } from '../i18n';
 
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
 
@@ -41,7 +43,11 @@ export class ApiError extends Error {
   }
 }
 
-const networkError = () => new ApiError('network_error', 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз');
+const networkError = () => new ApiError('network_error', t('errors.client.network'));
+
+// Текст ошибки сервера на языке интерфейса: по ключу key; нет перевода — русский message сервера
+export const serverErrorText = (error: { key?: string; params?: Record<string, string | number>; message: string }): string =>
+  error.key ? t(`errors.${error.key}`, { ...error.params, defaultValue: error.message }) : error.message;
 
 type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -74,11 +80,11 @@ export async function request<T>(path: string, schema: z.ZodType<T>, options: Re
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const parsed = errorResponseSchema.safeParse(json);
-    if (parsed.success) throw new ApiError(parsed.data.error.code, parsed.data.error.message);
-    throw new ApiError('internal_error', 'Что-то пошло не так. Попробуйте позже');
+    if (parsed.success) throw new ApiError(parsed.data.error.code, serverErrorText(parsed.data.error));
+    throw new ApiError('internal_error', t('errors.client.unknown'));
   }
   const parsed = schema.safeParse(json);
-  if (!parsed.success) throw new ApiError('internal_error', 'Сервер ответил непонятно. Попробуйте позже');
+  if (!parsed.success) throw new ApiError('internal_error', t('errors.client.badResponse'));
   return parsed.data;
 }
 
@@ -97,6 +103,10 @@ export const authVerify = (email: string, code: string): Promise<string> =>
 export const authLogin = (email: string, password: string): Promise<string> =>
   request('/auth/login', authVerifyResponseSchema, { method: 'POST', body: { email, password } }).then((response) => response.token);
 
+// Вход гостем без регистрации: сервер сразу выдаёт токен, смотреть можно, менять нельзя
+export const authGuest = (): Promise<string> =>
+  request('/auth/guest', authVerifyResponseSchema, { method: 'POST' }).then((response) => response.token);
+
 export const logout = (token: string) => request('/auth/logout', okResponseSchema, { method: 'POST', token });
 
 export const getAccount = (token: string): Promise<AccountResponse> =>
@@ -105,9 +115,18 @@ export const getAccount = (token: string): Promise<AccountResponse> =>
 export const getProfile = (token: string): Promise<Profile | null> =>
   request('/profile', myProfileResponseSchema, { token }).then((response: MyProfileResponse) => response.profile);
 
+// Свой профиль вместе с настройками «что видно в профиле»
+export const getMyProfile = (token: string): Promise<MyProfileResponse> => request('/profile', myProfileResponseSchema, { token });
+
+// Свободен ли публичный никнейм (свой нынешний считается свободным)
+export const checkUsername = (token: string, username: string): Promise<boolean> =>
+  request(`/profile/username-available?username=${encodeURIComponent(username)}`, usernameAvailableResponseSchema, { token }).then(
+    (response) => response.available,
+  );
+
 export const updateProfile = (token: string, body: UpdateProfileRequest): Promise<Profile> =>
   request('/profile', myProfileResponseSchema, { method: 'PUT', token, body }).then((response) => {
-    if (!response.profile) throw new ApiError('internal_error', 'Сервер ответил непонятно. Попробуйте позже');
+    if (!response.profile) throw new ApiError('internal_error', t('errors.client.badResponse'));
     return response.profile;
   });
 
@@ -125,7 +144,9 @@ export const uploadMedia = (token: string, purpose: MediaPurpose, blob: Blob): P
 // Картинки отдаются без токена; путь уже содержит /v1, поэтому склеиваем только с адресом сервера
 export const mediaUrl = (path: string | null): string | null => (path ? `${API_URL}${path}` : null);
 
-export const deleteAccount = (token: string) => request('/account', okResponseSchema, { method: 'DELETE', token });
+// Без верного кода из письма сервер аккаунт не удаляет (гость без почты удаляется без кода)
+export const deleteAccount = (token: string, code?: string) =>
+  request('/account', okResponseSchema, { method: 'DELETE', token, body: code ? { code } : {} });
 
 export const getPushConfig = (): Promise<PushConfigResponse> => request('/push/config', pushConfigResponseSchema);
 

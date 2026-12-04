@@ -193,11 +193,13 @@ describe('истории', () => {
       items: [
         { type: 'text', id: 't1', text: 'Привет', color: '#FFFFFF', font: 'bold', align: 'center', bg: 'soft', size: 32, x: 0.5, y: 0.3, scale: 1, rotation: 0 },
         { type: 'gif', id: 'g1', gifUrl: null, title: 'Ура', width: 200, height: 200, x: 0.3, y: 0.6, scale: 1, rotation: -0.2 },
-        { type: 'tag', id: 'a1', name: 'Борис', nickname: 'boris', profileId: null, x: 0.6, y: 0.7, scale: 1, rotation: 0 },
+        // Отметка: Борис разрешил отмечать всех; имя и никнейм сервер берёт из его профиля
+        { type: 'tag', id: 'a1', name: 'Борис', nickname: null, profileId: boris.profileId, x: 0.6, y: 0.7, scale: 1, rotation: 0 },
         { type: 'music', id: 'm1', title: 'Тест', artist: 'Исполнитель', x: 0.5, y: 0.8, scale: 1, rotation: 0 },
         { type: 'stroke', id: 's1', tool: 'neon', color: '#FF2D55', width: 8, points: [[0.1, 0.1], [0.2, 0.15]] },
       ],
     };
+    await call('PUT', '/v1/profile/privacy', boris.token, { mentions: 'all' });
     expect((await call('POST', '/v1/stories', anya.token, { mediaId: await upload(anya.token), caption: '', overlay })).statusCode).toBe(200);
     const story = (await list(boris.token))[0]!.stories[0]!;
     expect(story.overlay).toEqual(overlay);
@@ -355,7 +357,7 @@ describe('истории', () => {
     const borisStory = (await list(anya.token)).find((group) => !group.isMine)!.stories[0]!.storyId;
     await call('POST', `/v1/stories/${borisStory}/view`, anya.token);
 
-    await call('DELETE', '/v1/account', anya.token);
+    expect((await t.deleteAccountOf(anya.token)).statusCode).toBe(200);
     expect((await list(boris.token)).map((group) => group.author.displayName)).toEqual(['Борис']);
     expect(await t.db.select().from(storyViews)).toHaveLength(0);
     expect(t.media.files.size).toBe(1);

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { Avatar } from '../../ui/Avatar';
 import { breakWords } from '../../ui/breakWords';
-import { BackIcon, FlagIcon, LinkIcon } from '../../ui/icons';
+import { BackIcon, FlagIcon, LinkIcon, TrashIcon } from '../../ui/icons';
 import { copyText } from '../../ui/copyText';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
 import { type, useColors, useReduceMotion } from '../../ui/theme';
@@ -10,9 +11,9 @@ import { showToast } from '../../ui/toastStore';
 import { PhotoViewer } from '../ads/detail/AdGallery';
 import { BubbleAttachments } from './AttachmentParts';
 import { attachmentsPreview } from './attachments';
-import { replyPreview, timeLabel } from './chat';
+import { blockedMessage, replyPreview, timeLabel } from './chat';
 import { TickIcon } from './ForumIcons';
-import { REACTIONS, reactionsOf, toggleReaction, type Reply, type Topic } from './forum';
+import { LIKE_REACTION, REACTIONS, reactionsOf, toggleReaction, useMyReactions, type Reply, type Topic } from './forum';
 import { TeacherBadge } from './TopicBody';
 
 const native = Platform.OS !== 'web';
@@ -38,10 +39,13 @@ type Props = {
   onJump: (replyId: string) => void;
   onMarkBest: (reply: Reply) => void;
   onInvite: () => void;
+  // ❤️ — настоящий лайк сообщения
+  onLike: (reply: Reply) => void;
+  onDelete: (reply: Reply) => void;
 };
 
 // Сообщение чата: пузырь (мои справа, чужие слева), цитата, реакции; свайп вправо или долгое нажатие — «Ответить» и другое
-export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, canMark, appear, highlighted, onReply, onJump, onMarkBest, onInvite }: Props) {
+export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, canMark, appear, highlighted, onReply, onJump, onMarkBest, onInvite, onLike, onDelete }: Props) {
   const colors = useColors();
   const reduceMotion = useReduceMotion();
   const text = reply.text.trim();
@@ -50,7 +54,8 @@ export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, 
   const [viewer, setViewer] = useState<number | null>(null);
   const isBest = topic.bestReplyId === reply.replyId;
   const isTopicAuthor = reply.authorId === topic.authorId;
-  const reactions = reactionsOf(reply.replyId);
+  const reactions = reactionsOf(reply, useMyReactions());
+  const react = (emoji: string) => (emoji === LIKE_REACTION ? onLike(reply) : toggleReaction(reply.replyId, emoji));
   const anchor = useAnchor();
   const [menuAt, setMenuAt] = useState<Rect | null>(null);
   const [reported, setReported] = useState(false);
@@ -95,6 +100,22 @@ export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, 
 
   const close = () => setMenuAt(null);
 
+  // Сообщение от того, с кем блокировка: серая заглушка без реакций, меню и ответа
+  if (reply.fromBlocked) {
+    return (
+      <Animated.View style={{ opacity: progress }}>
+        <View style={[styles.wrap, { marginTop: first ? 12 : 2 }]}>
+          <View style={[styles.row, styles.rowTheirs]}>
+            <View style={styles.avatarCol} />
+            <View style={[styles.bubble, corners, { backgroundColor: colors.surfaceSecondary }]}>
+              <Text style={[type.body, breakWords, { color: colors.textSecondary, fontStyle: 'italic' }]}>{blockedMessage()}</Text>
+            </View>
+          </View>
+        </View>
+      </Animated.View>
+    );
+  }
+
   return (
     <Animated.View style={{ opacity: progress, transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>
       <View style={[styles.wrap, { marginTop: first ? 12 : 2 }]}>
@@ -104,7 +125,7 @@ export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, 
         <Animated.View {...pan.panHandlers} style={[styles.row, mine ? styles.rowMine : styles.rowTheirs, { transform: [{ translateX: shift }] }]}>
           {!mine ? (
             <View style={styles.avatarCol}>
-              {last ? <Avatar avatarUrl={null} name={reply.author} size={AVATAR} /> : null}
+              {last ? <Avatar avatarUrl={reply.authorAvatar ?? null} name={reply.author} size={AVATAR} /> : null}
             </View>
           ) : null}
           <View style={[styles.column, mine ? styles.columnMine : styles.columnTheirs]}>
@@ -116,7 +137,7 @@ export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, 
                 {reply.authorRole === 'teacher' ? <TeacherBadge /> : null}
                 {isTopicAuthor ? (
                   <View style={[styles.badge, { backgroundColor: colors.surfaceSecondary }]}>
-                    <Text style={[type.caption, styles.badgeText, { color: colors.textPrimary }]}>Автор</Text>
+                    <Text style={[type.caption, styles.badgeText, { color: colors.textPrimary }]}>{t('catalog.forum.bubble.author')}</Text>
                   </View>
                 ) : null}
               </View>
@@ -125,7 +146,7 @@ export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, 
               {/* Пузырь без роли «кнопка»: внутри есть своя кнопка-цитата, а кнопка в кнопке в браузере недопустима */}
               <Pressable
                 accessible
-                accessibilityLabel={`${mine ? 'Моё сообщение' : reply.author}: ${text || attachmentsPreview(attachments)}. Нажмите и удерживайте, чтобы открыть меню`}
+                accessibilityLabel={t('catalog.forum.bubble.label', { who: mine ? t('catalog.forum.bubble.mine') : reply.author, text: text || attachmentsPreview(attachments) })}
                 delayLongPress={350}
                 onLongPress={() => anchor.measure(setMenuAt)}
                 style={[styles.bubble, corners, { backgroundColor: bubbleColor }, isBest && { borderWidth: 1, borderColor: mine ? colors.onPrimary : colors.primary }]}
@@ -133,11 +154,11 @@ export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, 
                 {isBest ? (
                   <View style={styles.best}>
                     <TickIcon color={textColor} size={11} />
-                    <Text style={[type.caption, styles.bestText, { color: textColor }]}>Лучший ответ</Text>
+                    <Text style={[type.caption, styles.bestText, { color: textColor }]}>{t('catalog.forum.bubble.best')}</Text>
                   </View>
                 ) : null}
                 {quoted ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Перейти к сообщению: ${quoted.author}`} onPress={() => onJump(quoted.replyId)} style={styles.quote}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('catalog.forum.bubble.jump', { name: quoted.author })} onPress={() => onJump(quoted.replyId)} style={styles.quote}>
                     <View style={[styles.quoteTint, { backgroundColor: mine ? colors.onPrimary : colors.primary }]} />
                     <View style={[styles.quoteBar, { backgroundColor: mine ? colors.onPrimary : colors.primary }]} />
                     <View style={styles.quoteText}>
@@ -151,7 +172,7 @@ export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, 
                   </Pressable>
                 ) : null}
                 {attachments.length > 0 ? (
-                  <BubbleAttachments items={attachments} tone={mine ? 'onPrimary' : 'normal'} onOpenImage={setViewer} onOpenFile={() => showToast('Открытие файлов появится позже')} />
+                  <BubbleAttachments items={attachments} tone={mine ? 'onPrimary' : 'normal'} onOpenImage={setViewer} onOpenFile={() => showToast(t('catalog.forum.bubble.filesLater'))} />
                 ) : null}
                 {/* Невидимый хвост текста оставляет место под время в правом нижнем углу */}
                 {text ? (
@@ -172,8 +193,8 @@ export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, 
                   <Pressable
                     key={chip.emoji}
                     accessibilityRole="button"
-                    accessibilityLabel={`Реакция ${chip.emoji}: ${chip.count}${chip.mine ? ', ваша' : ''}`}
-                    onPress={() => (canReact ? toggleReaction(reply.replyId, chip.emoji) : onInvite())}
+                    accessibilityLabel={t(chip.mine ? 'catalog.forum.bubble.reactionCountMine' : 'catalog.forum.bubble.reactionCount', { emoji: chip.emoji, count: chip.count })}
+                    onPress={() => (canReact ? react(chip.emoji) : onInvite())}
                     style={[styles.chip, { backgroundColor: colors.fill, borderColor: chip.mine ? colors.primary : colors.border }]}
                   >
                     <Text style={styles.chipEmoji}>{chip.emoji}</Text>
@@ -193,10 +214,10 @@ export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, 
             <Pressable
               key={emoji}
               accessibilityRole="button"
-              accessibilityLabel={`Реакция ${emoji}`}
+              accessibilityLabel={t('catalog.forum.bubble.reaction', { emoji })}
               onPress={() => {
                 close();
-                if (canReact) toggleReaction(reply.replyId, emoji);
+                if (canReact) react(emoji);
                 else onInvite();
               }}
               style={({ pressed }) => [styles.emojiButton, { opacity: pressed ? 0.5 : 1 }]}
@@ -207,7 +228,7 @@ export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, 
         </View>
         <PopoverItem
           compact
-          title="Ответить"
+          title={t('catalog.forum.bubble.reply')}
           icon={<BackIcon color={colors.textPrimary} size={18} />}
           onPress={() => {
             close();
@@ -217,7 +238,7 @@ export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, 
         />
         <PopoverItem
           compact
-          title="Копировать"
+          title={t('common.copy')}
           icon={<LinkIcon color={colors.textPrimary} />}
           onPress={() => {
             close();
@@ -227,7 +248,7 @@ export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, 
         {canMark ? (
           <PopoverItem
             compact
-            title={isBest ? 'Снять отметку «Лучший ответ»' : 'Лучший ответ'}
+            title={isBest ? t('catalog.forum.bubble.unmarkBest') : t('catalog.forum.bubble.best')}
             icon={<TickIcon color={colors.textPrimary} size={16} />}
             onPress={() => {
               close();
@@ -235,10 +256,22 @@ export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, 
             }}
           />
         ) : null}
+        {reply.canDelete ? (
+          <PopoverItem
+            compact
+            danger
+            title={t('common.delete')}
+            icon={<TrashIcon color={colors.danger} />}
+            onPress={() => {
+              close();
+              onDelete(reply);
+            }}
+          />
+        ) : null}
         {!mine && !reported ? (
           <PopoverItem
             compact
-            title="Пожаловаться"
+            title={t('common.report')}
             icon={<FlagIcon color={colors.textPrimary} />}
             onPress={() => {
               close();

@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useDerivedValue, useFrameCallback, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { OrbitIcon, type OrbitIconName } from '../features/auth/OrbitIcons';
 import { useColors, useReduceMotion } from './theme';
+import { t } from '../i18n';
 
 // Иллюстрация стартового экрана: человек в центре и кружки с иконками разделов на трёх наклонных орбитах (как кольца планеты).
 // Кружок на дальней стороне орбиты меньше, бледнее и уходит ЗА человека, на ближней — крупнее, ярче и ПЕРЕД ним.
@@ -137,7 +138,7 @@ export function Emblem({ size = 260 }: { size?: number }) {
   const iconColor = (tone: Tone) => (tone === 'primary' ? colors.onPrimary : colors.textPrimary);
 
   return (
-    <View accessibilityRole="image" accessibilityLabel="Студенты вокруг общего центра" style={{ width: size, height: size }}>
+    <View accessibilityRole="image" accessibilityLabel={t('ui.emblem.label')} style={{ width: size, height: size }}>
       <Animated.View style={[StyleSheet.absoluteFill, scene]}>
         {/* Линии орбит: короткие отрезки между соседними точками orbitPoint. Дальняя часть бледнее и под человеком, ближняя ярче и над ним */}
         {ORBITS.flatMap((_orbit, orbit) => Array.from({ length: SEGMENTS }, (_, segment) => <OrbitSegment key={`${orbit}-${segment}`} orbit={orbit} segment={segment} params={params} size={size} color={colors.textSecondary} />))}

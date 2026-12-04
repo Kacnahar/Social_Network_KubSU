@@ -1,27 +1,27 @@
 import type { ReactElement } from 'react';
+import { t } from '../../i18n';
 import { DOCS } from './settingsContent';
 import { DeleteAccountPage, EmailChangePage, PasswordPage } from './AccountPages';
 import { DocPage, SocialsPage, WhatsNewPage } from './AboutBody';
-import { LoginHistoryPage, SessionsPage, TwoFactorPage } from './PrivacyBody';
+import { LoginHistoryPage } from './PrivacyBody';
 import { SupportForm } from './SupportPages';
 import { TranslateLanguagePage } from './TranslateBody';
 
 // Вложенные экраны настроек (`app/settings/more/[page].tsx`): заголовок и содержимое по ключу страницы
 type PageDef = { title: string; render: () => ReactElement };
 
+// Заголовки — геттеры: перевод берётся при открытии экрана, а не при запуске
 const PAGES: Record<string, PageDef> = {
-  email: { title: 'Электронная почта', render: () => <EmailChangePage /> },
-  password: { title: 'Изменение пароля', render: () => <PasswordPage /> },
-  'delete-account': { title: 'Удаление аккаунта', render: () => <DeleteAccountPage /> },
-  'translate-language': { title: 'Язык перевода', render: () => <TranslateLanguagePage /> },
-  'two-factor': { title: 'Двухфакторная аутентификация', render: () => <TwoFactorPage /> },
-  sessions: { title: 'Активные сеансы', render: () => <SessionsPage /> },
-  'login-history': { title: 'История входов', render: () => <LoginHistoryPage /> },
-  support: { title: 'Написать в поддержку', render: () => <SupportForm kind="support" /> },
-  report: { title: 'Сообщить о проблеме', render: () => <SupportForm kind="report" /> },
-  'whats-new': { title: 'Что нового', render: () => <WhatsNewPage /> },
-  socials: { title: 'Наши соцсети', render: () => <SocialsPage /> },
+  email: { get title() { return t('settings.pages.email'); }, render: () => <EmailChangePage /> },
+  password: { get title() { return t('settings.pages.password'); }, render: () => <PasswordPage /> },
+  'delete-account': { get title() { return t('settings.pages.deleteAccount'); }, render: () => <DeleteAccountPage /> },
+  'translate-language': { get title() { return t('settings.pages.translateLanguage'); }, render: () => <TranslateLanguagePage /> },
+  'login-history': { get title() { return t('settings.pages.loginHistory'); }, render: () => <LoginHistoryPage /> },
+  support: { get title() { return t('settings.pages.support'); }, render: () => <SupportForm kind="support" /> },
+  report: { get title() { return t('settings.pages.report'); }, render: () => <SupportForm kind="report" /> },
+  'whats-new': { get title() { return t('settings.pages.whatsNew'); }, render: () => <WhatsNewPage /> },
+  socials: { get title() { return t('settings.pages.socials'); }, render: () => <SocialsPage /> },
 };
-for (const [id, doc] of Object.entries(DOCS)) PAGES[`doc-${id}`] = { title: doc.title, render: () => <DocPage id={id} /> };
+for (const id of Object.keys(DOCS)) PAGES[`doc-${id}`] = { get title() { return DOCS[id]?.title ?? ''; }, render: () => <DocPage id={id} /> };
 
 export const settingsPage = (key: string | undefined): PageDef | undefined => (key ? PAGES[key] : undefined);

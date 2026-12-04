@@ -30,6 +30,7 @@ import {
   type ServiceDraft,
 } from './service';
 import { addAd } from './store';
+import { t } from '../../i18n';
 
 // «Предложить услугу»: одна страница, оформление и поведение как у «Продать вещь» и «Сдать жильё» (общие части — FormParts.tsx).
 // «Опубликовать» пока заглушка: объявление попадает в тестовые данные и появляется в сетке «Объявлений».
@@ -70,23 +71,23 @@ export function ServiceForm() {
   })();
 
   return (
-    <FormScreen title="Предложить услугу" ready={ready} touched={isServiceTouched(draft)} onPublish={publish}>
-      <PhotoSection photos={draft.photos} onChange={(photos) => set({ photos })} caption="Примеры работ. Можно без фото" />
+    <FormScreen title={t('ads.newTitle.services')} ready={ready} touched={isServiceTouched(draft)} onPublish={publish}>
+      <PhotoSection photos={draft.photos} onChange={(photos) => set({ photos })} caption={t('ads.serviceForm.photoCaption')} />
 
       <View>
         <View>
-          <FloatingField label="Название услуги" value={draft.title} onChangeText={(title) => set({ title })} maxLength={SERVICE_TITLE_MAX} autoCapitalize="sentences" />
-          {draft.title === '' ? <FieldHint>Например, репетитор по матанализу</FieldHint> : null}
+          <FloatingField label={t('ads.serviceForm.name')} value={draft.title} onChangeText={(title) => set({ title })} maxLength={SERVICE_TITLE_MAX} autoCapitalize="sentences" />
+          {draft.title === '' ? <FieldHint>{t('ads.serviceForm.nameHint')}</FieldHint> : null}
         </View>
-        <SelectRow label="Категория" value={categoryText} onPress={() => setCategorySheet(true)} />
+        <SelectRow label={t('ads.filterSheet.category')} value={categoryText} onPress={() => setCategorySheet(true)} />
         <Collapsible show={asksAudience(draft.category)}>
-          <ChoiceRow label="Для кого" value={draft.audience} options={SERVICE_AUDIENCES} onChange={(audience) => set({ audience })} />
+          <ChoiceRow label={t('ads.detail.specs.forWhom')} value={draft.audience} options={SERVICE_AUDIENCES} onChange={(audience) => set({ audience })} />
         </Collapsible>
         <View style={styles.priceRow}>
-          <InlineSelect label="Единица цены" value={draft.unit} options={PRICE_UNITS} onChange={(unit) => set({ unit })} disabled={draft.negotiable} align="start" />
+          <InlineSelect label={t('ads.serviceForm.priceUnit')} value={draft.unit} options={PRICE_UNITS} onChange={(unit) => set({ unit })} disabled={draft.negotiable} align="start" />
           <View style={styles.price}>
             <FloatingField
-              label="Цена"
+              label={t('ads.form.price')}
               value={draft.negotiable ? '' : groupDigits(draft.price)}
               onChangeText={(text) => set({ price: digitsOf(text) })}
               keyboardType="number-pad"
@@ -97,23 +98,23 @@ export function ServiceForm() {
           </View>
         </View>
         <CheckLine>
-          <Checkbox compact label="Договорная" checked={draft.negotiable} onChange={(negotiable) => set({ negotiable, price: negotiable ? '' : draft.price })} />
+          <Checkbox compact label={t('ads.price.negotiable')} checked={draft.negotiable} onChange={(negotiable) => set({ negotiable, price: negotiable ? '' : draft.price })} />
         </CheckLine>
       </View>
 
-      <SectionLabel>Параметры</SectionLabel>
+      <SectionLabel>{t('ads.form.parameters')}</SectionLabel>
       <View>
-        <MultiChoiceRow label="Формат" values={draft.formats} options={SERVICE_FORMATS} onChange={(formats) => set({ formats })} />
+        <MultiChoiceRow label={t('ads.detail.specs.format')} values={draft.formats} options={SERVICE_FORMATS} onChange={(formats) => set({ formats })} />
         <Collapsible show={showsDistrict(draft.formats)}>
-          <SelectRow label="Район" value={DISTRICTS.find((item) => item.value === draft.district)?.label ?? null} onPress={() => setDistrictSheet(true)} />
+          <SelectRow label={t('ads.filterSheet.district')} value={DISTRICTS.find((item) => item.value === draft.district)?.label ?? null} onPress={() => setDistrictSheet(true)} />
         </Collapsible>
-        <ChoiceRow label="Опыт" value={draft.experience} options={EXPERIENCES} onChange={(experience) => set({ experience })} />
-        <MultiChoiceRow label="Когда удобно" values={draft.times} options={TIME_SLOTS} onChange={(times) => set({ times })} exclusive="skip" last />
+        <ChoiceRow label={t('ads.detail.specs.experience')} value={draft.experience} options={EXPERIENCES} onChange={(experience) => set({ experience })} />
+        <MultiChoiceRow label={t('ads.detail.specs.whenConvenient')} values={draft.times} options={TIME_SLOTS} onChange={(times) => set({ times })} exclusive="skip" last />
       </View>
 
       <PhoneSection phone={draft.phone} messengers={draft.messengers} onChange={(patch) => set(patch)} />
 
-      <DescriptionField value={draft.description} onChange={(description) => set({ description })} placeholder="Расскажите подробнее: что входит, опыт, условия" max={SELL_DESCRIPTION_MAX} />
+      <DescriptionField value={draft.description} onChange={(description) => set({ description })} placeholder={t('ads.serviceForm.descriptionPlaceholder')} max={SELL_DESCRIPTION_MAX} />
 
       <CategorySheet
         visible={categorySheet}

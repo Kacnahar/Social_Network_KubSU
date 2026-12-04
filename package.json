@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev:server": "pnpm --filter @app/server dev",
+    "db:seed": "pnpm --filter @app/server db:seed",
     "dev:web": "pnpm --filter @app/mobile web",
     "dev:mobile": "pnpm --filter @app/mobile start",
     "test": "pnpm -r test",

@@ -1,15 +1,17 @@
+import { t } from '../../i18n';
+
 // Приветствие по времени суток: утро 5–12, день 12–17, вечер 17–23, ночь 23–5
 export function greetingFor(now: Date, firstName: string | null): string {
   const hour = now.getHours();
-  const [named, plain] =
+  const greeting =
     hour >= 5 && hour < 12
-      ? ['Доброе утро', 'Доброе утро']
+      ? t('catalog.greeting.morning')
       : hour >= 12 && hour < 17
-        ? ['Добрый день', 'Добрый день']
+        ? t('catalog.greeting.day')
         : hour >= 17 && hour < 23
-          ? ['Добрый вечер', 'Добрый вечер']
-          : ['Доброй ночи', 'Доброй ночи'];
-  return firstName ? `${named}, ${firstName}` : plain;
+          ? t('catalog.greeting.evening')
+          : t('catalog.greeting.night');
+  return firstName ? t('catalog.greeting.withName', { greeting, name: firstName }) : greeting;
 }
 
 // Имя для приветствия: первое слово из «Имя Фамилия»; у гостя имени нет

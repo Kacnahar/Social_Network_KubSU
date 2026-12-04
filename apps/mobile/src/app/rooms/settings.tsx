@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { NickEditor } from '../../features/rooms/NickEditor';
 import { usePref } from '../../features/settings/prefs';
+import { t } from '../../i18n';
 import { Screen, Title } from '../../ui/components';
 import { BackButton } from '../../ui/BackButton';
 import { IOSSwitch } from '../../ui/IOSSwitch';
@@ -11,12 +12,12 @@ import { showToast } from '../../ui/toastStore';
 import { checkVoiceNick } from '../../mocks/voice';
 import type { InputHandle } from '../../features/auth/FormKit';
 
-// Правила комнат — тестовый текст (макет, без сервера)
-const RULES = [
-  'Все в комнате анонимны: вас видят только под ником. Имя, фото и профиль не показываются.',
-  'Не оскорбляйте собеседников и не обсуждайте то, что может навредить другим.',
-  'Звук в комнатах не записывается. Но помните: вас слышат живые люди.',
-  'Если вам не по себе, нажмите «…» у участника и выберите «Пожаловаться».',
+// Правила комнат — тестовый текст (макет, без сервера); функция, чтобы тексты брались при показе, а не при загрузке файла
+const rules = () => [
+  t('rooms.settings.ruleAnon'),
+  t('rooms.settings.ruleRespect'),
+  t('rooms.settings.ruleNoRecord'),
+  t('rooms.settings.ruleReport'),
 ];
 
 // Настройки Войса: ник (хранится на устройстве), микрофон по умолчанию выключен, звук входа, правила
@@ -41,7 +42,7 @@ export default function VoiceSettingsScreen() {
   const save = () => {
     if (!valid) return;
     setNick(draft.trim());
-    showToast('Сохранено');
+    showToast(t('common.saved'));
   };
   const back = () => (router.canGoBack() ? router.back() : router.replace('/voice'));
 
@@ -50,41 +51,41 @@ export default function VoiceSettingsScreen() {
       <View style={styles.bar}>
         <BackButton inline onPress={back} />
       </View>
-      <Title>Настройки Войса</Title>
+      <Title>{t('rooms.settings.title')}</Title>
 
       <View style={styles.section}>
         <NickEditor value={draft} onChange={setDraft} inputRef={input} />
         {dirty ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Сохранить ник" disabled={!valid} onPress={save} style={[styles.save, { backgroundColor: colors.primary, opacity: valid ? 1 : 0.4 }]}>
-            <Text style={[styles.saveText, { color: colors.onPrimary }]}>Сохранить</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('rooms.settings.saveNick')} disabled={!valid} onPress={save} style={[styles.save, { backgroundColor: colors.primary, opacity: valid ? 1 : 0.4 }]}>
+            <Text style={[styles.saveText, { color: colors.onPrimary }]}>{t('common.save')}</Text>
           </Pressable>
         ) : null}
-        <Text style={[type.footnote, { color: colors.muted }]}>В комнате вас видят только под ником</Text>
+        <Text style={[type.footnote, { color: colors.muted }]}>{t('rooms.settings.seenByNick')}</Text>
       </View>
 
       <View style={[styles.list, { borderColor: colors.border }]}>
         <View style={[styles.row, { borderBottomColor: colors.border }]}>
           <View style={styles.rowText}>
-            <Text style={[type.body, { color: colors.text }]}>Микрофон по умолчанию выключен</Text>
-            <Text style={[type.footnote, { color: colors.muted }]}>Включайте сами, когда захотите говорить</Text>
+            <Text style={[type.body, { color: colors.text }]}>{t('rooms.settings.micOff')}</Text>
+            <Text style={[type.footnote, { color: colors.muted }]}>{t('rooms.settings.micOffHint')}</Text>
           </View>
-          <IOSSwitch value={micOff} onValueChange={setMicOff} accessibilityLabel="Микрофон по умолчанию выключен" />
+          <IOSSwitch value={micOff} onValueChange={setMicOff} accessibilityLabel={t('rooms.settings.micOff')} />
         </View>
         <View style={[styles.row, { borderBottomColor: colors.border }]}>
           <View style={styles.rowText}>
-            <Text style={[type.body, { color: colors.text }]}>Звук входа</Text>
-            <Text style={[type.footnote, { color: colors.muted }]}>Короткий сигнал, когда кто-то заходит</Text>
+            <Text style={[type.body, { color: colors.text }]}>{t('rooms.settings.joinSound')}</Text>
+            <Text style={[type.footnote, { color: colors.muted }]}>{t('rooms.settings.joinSoundHint')}</Text>
           </View>
-          <IOSSwitch value={joinSound} onValueChange={setJoinSound} accessibilityLabel="Звук входа" />
+          <IOSSwitch value={joinSound} onValueChange={setJoinSound} accessibilityLabel={t('rooms.settings.joinSound')} />
         </View>
 
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: rulesOpen }} onPress={() => setRulesOpen((open) => !open)} style={[styles.row, { borderBottomColor: colors.border }]}>
-          <Text style={[type.body, styles.rowText, { color: colors.text }]}>Правила комнат</Text>
+          <Text style={[type.body, styles.rowText, { color: colors.text }]}>{t('rooms.settings.rules')}</Text>
           <Text style={[type.body, { color: colors.muted }]}>{rulesOpen ? '˄' : '˅'}</Text>
         </Pressable>
         {rulesOpen ? (
           <View style={[styles.more, { borderBottomColor: colors.border }]}>
-            {RULES.map((rule) => (
+            {rules().map((rule) => (
               <Text key={rule} style={[type.subhead, { color: colors.muted }]}>• {rule}</Text>
             ))}
           </View>

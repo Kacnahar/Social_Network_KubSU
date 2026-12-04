@@ -37,7 +37,7 @@ export function registerRoomsRoutes(app: FastifyInstance, { db, voice }: RoomsDe
   // Вошедший пользователь соцсети → проверка роли → его анонимная персона комнат.
   // Через эту функцию проходит каждый запрос модуля: комнаты доступны только тем, у кого есть право rooms
   const whoIs = async (request: FastifyRequest) => {
-    const session = await authenticate(db, request.headers.authorization);
+    const session = await authenticate(db, request.headers.authorization, { presence: false });
     await requireCapability(db, session.accountId, 'rooms');
     return { accountId: session.accountId, personaId: await getOrCreatePersonaId(db, session.accountId, new Date()) };
   };

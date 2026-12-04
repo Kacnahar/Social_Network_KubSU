@@ -6,6 +6,7 @@ import { formatSlotStart, formatTimeUntil } from './slotTime';
 import { describeRooms } from './roomStatus';
 import type { SlotsState } from './useSlots';
 import { Orb } from './Orb';
+import { t } from '../../i18n';
 import { Button } from '../../ui/components';
 import { type, useColors } from '../../ui/theme';
 
@@ -19,15 +20,15 @@ export function RoomEntry({ state, persona }: { state: SlotsState; persona: Room
   const { kind, next, now } = describeRooms(state);
   const joinable = kind === 'open' || kind === 'live';
 
-  let headline = 'Комнат пока нет';
-  let detail = 'Как только появится расписание, вход будет здесь';
+  let headline = t('rooms.noRooms');
+  let detail = t('rooms.noRoomsHint');
   if (kind === 'loading') {
-    headline = 'Загружаем расписание…';
+    headline = t('rooms.loadingSchedule');
     detail = '';
   } else if (next && now) {
     headline = next.title;
-    if (kind === 'open') detail = 'Вход открыт — нажмите, чтобы войти';
-    else if (kind === 'live') detail = 'Идёт сейчас — нажмите, чтобы войти';
+    if (kind === 'open') detail = t('rooms.entry.openTap');
+    else if (kind === 'live') detail = t('rooms.entry.liveTap');
     else {
       const startsAt = new Date(next.startsAt);
       detail =
@@ -43,14 +44,14 @@ export function RoomEntry({ state, persona }: { state: SlotsState; persona: Room
       if (persona && persona.nickname === null) router.push('/rooms/nickname');
       else router.push({ pathname: '/rooms/call', params: { slotId: next.id } });
     } else if (next && now) {
-      setNotice(`Комната откроется ${formatSlotStart(new Date(next.startsAt), now)}`);
-    } else setNotice('Сейчас войти некуда');
+      setNotice(t('rooms.entry.opensAt', { when: formatSlotStart(new Date(next.startsAt), now) }));
+    } else setNotice(t('rooms.entry.nowhere'));
   };
 
   return (
     <View style={styles.wrap}>
       <Orb
-        label={joinable ? `Войти в комнату «${headline}»` : `Комната: ${headline}. ${detail}`}
+        label={joinable ? t('rooms.entry.joinLabel', { title: headline }) : t('rooms.entry.roomLabel', { title: headline, detail })}
         active={joinable}
         onPress={handlePress}
       />
@@ -68,7 +69,7 @@ export function RoomEntry({ state, persona }: { state: SlotsState; persona: Room
         ) : null}
       </View>
       <View style={styles.join}>
-        <Button title="Войти" onPress={handlePress} disabled={!joinable} />
+        <Button title={t('rooms.enter')} onPress={handlePress} disabled={!joinable} />
       </View>
     </View>
   );

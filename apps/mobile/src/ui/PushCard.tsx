@@ -2,11 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { disablePush, enablePush, getPushStatus, type PushStatus } from '../lib/push';
 import { Body, Button, Card, CardTitle, ErrorText } from './components';
+import { t } from '../i18n';
 
-const unsupportedText =
-  Platform.OS === 'web'
-    ? 'Этот браузер не поддерживает уведомления. На iPhone добавьте сайт на экран «Домой»'
-    : 'Напоминания в приложении появятся позже';
+const unsupportedText = () => (Platform.OS === 'web' ? t('ui.push.unsupportedWeb') : t('ui.push.unsupportedApp'));
 
 export function PushCard({ token, disabled = false }: { token: string; disabled?: boolean }) {
   const [status, setStatus] = useState<PushStatus | null>(null);
@@ -37,7 +35,7 @@ export function PushCard({ token, disabled = false }: { token: string; disabled?
           setStatus(await getPushStatus());
         }
       } catch (caught) {
-        setError(caught instanceof Error ? caught.message : 'Что-то пошло не так');
+        setError(caught instanceof Error ? caught.message : t('common.somethingWrong'));
       } finally {
         setBusy(false);
       }
@@ -48,21 +46,21 @@ export function PushCard({ token, disabled = false }: { token: string; disabled?
   if (status === null) return null;
   return (
     <Card>
-      <CardTitle>Напоминания</CardTitle>
+      <CardTitle>{t('ui.push.title')}</CardTitle>
       {status === 'on' && (
         <>
-          <Body muted>Напоминания включены: за час и за 5 минут до комнаты</Body>
-          <Button variant="secondary" title="Выключить" onPress={() => void toggle(false)} loading={busy} disabled={disabled} />
+          <Body muted>{t('ui.push.on')}</Body>
+          <Button variant="secondary" title={t('ui.push.turnOff')} onPress={() => void toggle(false)} loading={busy} disabled={disabled} />
         </>
       )}
       {status === 'off' && (
-        <Button variant="secondary" title="Включить напоминания" onPress={() => void toggle(true)} loading={busy} disabled={disabled} />
+        <Button variant="secondary" title={t('ui.push.turnOn')} onPress={() => void toggle(true)} loading={busy} disabled={disabled} />
       )}
       {status === 'blocked' && (
-        <Body muted>Уведомления запрещены в настройках браузера. Разрешите их для этого сайта и обновите страницу</Body>
+        <Body muted>{t('ui.push.blocked')}</Body>
       )}
-      {status === 'unsupported' && <Body muted>{unsupportedText}</Body>}
-      {status === 'unavailable' && <Body muted>Напоминания временно недоступны</Body>}
+      {status === 'unsupported' && <Body muted>{unsupportedText()}</Body>}
+      {status === 'unavailable' && <Body muted>{t('ui.push.unavailable')}</Body>}
       <ErrorText>{error}</ErrorText>
     </Card>
   );

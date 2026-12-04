@@ -28,6 +28,7 @@ import {
   listComments,
   listProfilePosts,
   report,
+  setCommentLike,
   setLike,
 } from './service';
 
@@ -108,6 +109,20 @@ export function registerPostsRoutes(app: FastifyInstance, { db, media }: PostsDe
     await deleteComment(db, me, idParam.parse(request.params.commentId));
     return { ok: true };
   });
+
+  for (const [method, liked] of [
+    ['PUT', true],
+    ['DELETE', false],
+  ] as const) {
+    app.route<{ Params: { commentId: string } }>({
+      method,
+      url: `${POSTS}/comments/:commentId/like`,
+      handler: async (request): Promise<LikeResponse> => {
+        const me = await requireProfile(db, await accountOf(request), 'react', liked ? 'new' : undefined);
+        return setCommentLike(db, me, idParam.parse(request.params.commentId), liked);
+      },
+    });
+  }
 
   // ---------- Жалобы: может любой вошедший, включая гостя ----------
 

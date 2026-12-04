@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
 import { CommentIcon, HeartIcon, ShareIcon } from './icons';
 import { type, useColors, useReduceMotion } from './theme';
+import { t } from '../i18n';
 
 // Кнопки под постом и под комментарием: «нравится», «комментарии», «поделиться».
 // Везде одинаковые: линия 1,8 px, размер 22 (в комментариях 18), область нажатия не меньше 44 px.
@@ -129,7 +130,7 @@ export function LikeButton({ liked, count, onPress, size = 22, label, idleColor 
   }, [liked, reduceMotion, pop, burst]);
 
   const tone = liked ? colors.danger : (idleColor ?? colors.muted);
-  const accessible = label ?? (onPress ? 'Нравится' : `Нравится: ${count ?? 0}`);
+  const accessible = label ?? (onPress ? t('ui.actions.like') : t('ui.actions.likeCount', { count: count ?? 0 }));
 
   return (
     <ActionShell label={accessible} role={onPress ? 'switch' : 'text'} checked={liked} onPress={onPress} size={size} count={count} countColor={tone}>
@@ -181,7 +182,7 @@ export function CommentButton({ count, onPress, size = 22, label }: { count?: nu
   const colors = useColors();
   return (
     <ActionShell
-      label={label ?? (count !== undefined ? `Комментарии: ${count}` : 'Комментарии')}
+      label={label ?? (count !== undefined ? t('ui.actions.commentsCount', { count }) : t('ui.actions.comments'))}
       onPress={onPress}
       size={size}
       count={count}
@@ -196,7 +197,7 @@ export function CommentButton({ count, onPress, size = 22, label }: { count?: nu
 export function ShareButton({ onPress, size = 22 }: { onPress?: () => void; size?: number }) {
   const colors = useColors();
   return (
-    <ActionShell label="Поделиться" onPress={onPress} size={size} countColor={colors.muted}>
+    <ActionShell label={t('common.share')} onPress={onPress} size={size} countColor={colors.muted}>
       {() => <ShareIcon color={colors.muted} size={size} />}
     </ActionShell>
   );

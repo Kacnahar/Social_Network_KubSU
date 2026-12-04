@@ -6,6 +6,7 @@ import { CommentComposer, CommentList } from '../features/posts/Comments';
 import { DEMO_POST_AUTHOR, useDemoComments } from '../features/posts/demoComments';
 import { BackButton } from '../ui/BackButton';
 import { type, useColors } from '../ui/theme';
+import { t } from '../i18n';
 
 // Пример веток комментариев на тестовых данных (открывается по адресу /comments-demo). Сервера для этого нет.
 export default function CommentsDemoScreen() {
@@ -22,7 +23,7 @@ export default function CommentsDemoScreen() {
           <View style={[styles.column, styles.bar]}>
             <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
             <Text accessibilityRole="header" style={[type.headline, { color: colors.text }]}>
-              Комментарии (пример)
+              {t('feed.comments.demoTitle')}
             </Text>
             <View style={styles.space} />
           </View>

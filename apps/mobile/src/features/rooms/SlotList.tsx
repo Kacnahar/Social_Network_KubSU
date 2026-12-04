@@ -3,6 +3,7 @@ import { Fragment } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { formatSlotStart, formatTimeUntil } from './slotTime';
 import type { SlotsState } from './useSlots';
+import { t } from '../../i18n';
 import { Body, Button, ErrorText, Separator } from '../../ui/components';
 import { type, useColors } from '../../ui/theme';
 
@@ -21,7 +22,7 @@ function SlotRow({ slot, now, showCountdown }: { slot: Slot; now: Date; showCoun
         <>
           <View style={styles.liveRow}>
             <View style={[styles.liveDot, { backgroundColor: colors.highlight }]} />
-            <Text style={[type.subhead, styles.live, { color: colors.live }]}>Идёт сейчас</Text>
+            <Text style={[type.subhead, styles.live, { color: colors.live }]}>{t('rooms.liveNow')}</Text>
           </View>
         </>
       ) : (
@@ -41,12 +42,12 @@ export function SlotList({ state, onRetry }: { state: SlotsState; onRetry: () =>
     return (
       <>
         <ErrorText>{state.message}</ErrorText>
-        <Button variant="secondary" title="Повторить" onPress={onRetry} />
+        <Button variant="secondary" title={t('common.retry')} onPress={onRetry} />
       </>
     );
   }
   const slots = state.slots.slice(0, MAX_SLOTS);
-  if (slots.length === 0) return <Body muted>Пока комнат в расписании нет</Body>;
+  if (slots.length === 0) return <Body muted>{t('rooms.slots.empty')}</Body>;
   const firstUpcomingId = slots.find((slot) => slot.state === 'upcoming')?.id;
   return (
     <View style={styles.list}>

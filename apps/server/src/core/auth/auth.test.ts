@@ -111,7 +111,9 @@ describe('вход', () => {
       expect(t.mailer.sent.filter((item) => item.email === 'stranger@example.com')).toHaveLength(0);
 
       for (const code of ['000000', '123456', '999999']) {
-        expect((await verify('stranger@example.com', code)).json().error.code).toBe('invalid_code');
+        const error = (await verify('stranger@example.com', code)).json().error;
+        expect(error.code).toBe('invalid_code');
+        expect(error.key).toBe('auth.invalidCode');
       }
     });
   });

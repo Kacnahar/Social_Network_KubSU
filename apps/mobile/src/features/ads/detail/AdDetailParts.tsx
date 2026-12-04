@@ -7,6 +7,7 @@ import { MESSENGERS, messengerLink, phoneDigitsOf, tel, type Messenger } from '.
 import { radius, type, useColors, useReduceMotion } from '../../../ui/theme';
 import type { Ad } from '../ads';
 import type { Spec } from '../adDetail';
+import { t } from '../../../i18n';
 
 const native = Platform.OS !== 'web';
 
@@ -101,7 +102,7 @@ export function ExpandableText({ text }: { text: string }) {
       </Animated.View>
       {long ? (
         <Pressable accessibilityRole="button" onPress={() => setOpen((value) => !value)} hitSlop={8} style={({ pressed }) => [styles.more, { opacity: pressed ? 0.5 : 1 }]}>
-          <Text style={[type.subhead, { color: colors.textPrimary, fontWeight: '600' }]}>{open ? 'Свернуть' : 'Показать полностью'}</Text>
+          <Text style={[type.subhead, { color: colors.textPrimary, fontWeight: '600' }]}>{open ? t('ads.detailScreen.collapse') : t('ads.detailScreen.showFull')}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -112,7 +113,7 @@ export function ExpandableText({ text }: { text: string }) {
 export function SellerCard({ ad, subtitle, onPress }: { ad: Ad; subtitle: readonly string[]; onPress: () => void }) {
   const colors = useColors();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${ad.author.displayName}. Открыть профиль`} onPress={onPress} style={({ pressed }) => [styles.seller, { opacity: pressed ? 0.6 : 1 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('ads.detailScreen.openProfile', { name: ad.author.displayName })} onPress={onPress} style={({ pressed }) => [styles.seller, { opacity: pressed ? 0.6 : 1 }]}>
       <Avatar avatarUrl={ad.author.avatarUrl} name={ad.author.displayName} size={48} />
       <View style={styles.sellerText}>
         <Text numberOfLines={1} style={[type.headline, { color: colors.textPrimary }]}>
@@ -140,8 +141,8 @@ export function BottomBar({ owner, actionLabel, phone, messengers = [], onAction
       <View style={styles.barInner}>
         {owner ? (
           <>
-            <ActionButton title="Редактировать" onPress={onEdit} primary />
-            <ActionButton title="Статистика" onPress={onStats} />
+            <ActionButton title={t('common.edit')} onPress={onEdit} primary />
+            <ActionButton title={t('ads.detailScreen.stats')} onPress={onStats} />
           </>
         ) : (
           <>
@@ -150,7 +151,7 @@ export function BottomBar({ owner, actionLabel, phone, messengers = [], onAction
               <>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Позвонить"
+                  accessibilityLabel={t('ads.detailScreen.call')}
                   onPress={() => void Linking.openURL(tel(digits))}
                   style={({ pressed }) => [styles.call, { borderColor: colors.border, opacity: pressed ? 0.5 : 1 }]}
                 >
@@ -160,7 +161,7 @@ export function BottomBar({ owner, actionLabel, phone, messengers = [], onAction
                   <Pressable
                     key={item.value}
                     accessibilityRole="button"
-                    accessibilityLabel={`Написать в ${item.label}`}
+                    accessibilityLabel={t('ads.detailScreen.writeIn', { name: item.label })}
                     hitSlop={{ top: 4, bottom: 4 }}
                     onPress={() => openMessenger(item.value, digits)}
                     style={({ pressed }) => [styles.messenger, { opacity: pressed ? 0.5 : 1 }]}
@@ -186,7 +187,7 @@ function openMessenger(kind: Messenger, digits: string) {
   }
   const number = `+7${digits}`;
   if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
-    void navigator.clipboard.writeText(number).then(() => showToast('Номер скопирован. Откройте MAX и вставьте его в поиск'));
+    void navigator.clipboard.writeText(number).then(() => showToast(t('ads.detailScreen.numberCopied')));
   } else {
     void Share.share({ message: number });
   }

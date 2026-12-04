@@ -8,22 +8,23 @@ import type { Employment, JobExperience, JobSchedule, WorkFormat } from './job';
 import type { ItemCondition } from './sell';
 import type { Experience, ServiceAudience, ServiceFormat, TimeSlot } from './service';
 import { asksAudience } from './service';
+import { t } from '../../i18n';
 
 export type FilterCategory = 'items' | 'housing' | 'services' | 'jobs';
 export type TimeToUniFilter = 'm15' | 'm30' | 'm60';
 
 export const FILTER_CATEGORIES: readonly { value: FilterCategory; label: string }[] = [
-  { value: 'items', label: 'Вещи' },
-  { value: 'housing', label: 'Жильё' },
-  { value: 'services', label: 'Услуги' },
-  { value: 'jobs', label: 'Вакансии' },
+  { value: 'items', get label() { return t('ads.filters.things'); } },
+  { value: 'housing', get label() { return t('ads.filters.housing'); } },
+  { value: 'services', get label() { return t('ads.sections.services.label'); } },
+  { value: 'jobs', get label() { return t('ads.sections.jobs.label'); } },
 ];
 
 // Время до университета в фильтре: «до 15 минут» — это варианты формы «до 10»; «до 30» — до 10 и 10–20; «до 60» — ещё и 20–40
 export const TIME_TO_UNI_FILTERS: readonly { value: TimeToUniFilter; label: string }[] = [
-  { value: 'm15', label: 'До 15 минут' },
-  { value: 'm30', label: 'До 30 минут' },
-  { value: 'm60', label: 'До 60 минут' },
+  { value: 'm15', get label() { return t('ads.filters.timeToUni.m15'); } },
+  { value: 'm30', get label() { return t('ads.filters.timeToUni.m30'); } },
+  { value: 'm60', get label() { return t('ads.filters.timeToUni.m60'); } },
 ];
 const TIME_ALLOWED: Record<TimeToUniFilter, readonly string[]> = { m15: ['m10'], m30: ['m10', 'm20'], m60: ['m10', 'm20', 'm40'] };
 
@@ -272,16 +273,13 @@ export function applyFilters(ads: readonly Ad[], filters: AdFilters, query: stri
 
 // «Показать 5 объявлений», «Показать 1 объявление»
 export function showCountText(count: number): string {
-  const last = count % 10;
-  const lastTwo = count % 100;
-  const word = lastTwo >= 11 && lastTwo <= 14 ? 'объявлений' : last === 1 ? 'объявление' : last >= 2 && last <= 4 ? 'объявления' : 'объявлений';
-  return `Показать ${count} ${word}`;
+  return t('ads.filters.showCount', { count });
 }
 
 // Что написать на закрытой строке фильтра: «Учёба, Красота» или «Выбрано: 5», если вариантов много
 export function multiSummary(labels: readonly string[], count: number = labels.length): string | null {
   if (labels.length === 0) return null;
-  return labels.length <= 2 ? labels.join(', ') : `Выбрано: ${count}`;
+  return labels.length <= 2 ? labels.join(', ') : t('ads.filters.selected', { count });
 }
 
 export type FilterGroup = { value: string; label: string; subs: readonly { value: string; label: string }[] };

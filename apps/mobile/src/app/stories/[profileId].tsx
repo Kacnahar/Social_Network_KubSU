@@ -2,6 +2,7 @@ import type { StoryGroup } from '@app/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
+import { t } from '../../i18n';
 import { useSignedIn } from '../../lib/session';
 import { useFail } from '../../lib/useFail';
 import { Body, Button, LoadingScreen, Screen, Title } from '../../ui/components';
@@ -43,10 +44,10 @@ export default function StoriesScreen() {
   return (
     <Screen>
       <StatusBar style="auto" />
-      <Title>{state.status === 'error' ? 'Не получилось загрузить' : 'Историй нет'}</Title>
+      <Title>{state.status === 'error' ? t('stories.profile.loadFailed') : t('stories.profile.empty')}</Title>
       {state.status === 'error' ? <Body muted>{state.message}</Body> : null}
-      {state.status === 'error' ? <Button title="Повторить" onPress={() => void load()} /> : null}
-      <Button variant={state.status === 'error' ? 'plain' : 'primary'} title="Закрыть" onPress={close} />
+      {state.status === 'error' ? <Button title={t('common.retry')} onPress={() => void load()} /> : null}
+      <Button variant={state.status === 'error' ? 'plain' : 'primary'} title={t('common.close')} onPress={close} />
     </Screen>
   );
 }

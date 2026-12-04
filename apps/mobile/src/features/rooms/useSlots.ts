@@ -1,5 +1,6 @@
 import type { Slot } from '@app/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { t } from '../../i18n';
 import { ApiError } from '../../lib/api';
 import { getSlots } from './api';
 
@@ -25,7 +26,7 @@ export function useSlots(token: string, onUnauthorized: () => void): { state: Sl
         onUnauthorizedRef.current();
         return;
       }
-      const message = error instanceof Error ? error.message : 'Не удалось загрузить расписание';
+      const message = error instanceof Error ? error.message : t('rooms.loadScheduleFailed');
       setState((current) => (current.status === 'ready' ? { ...current, now: new Date() } : { status: 'error', message }));
     }
   }, [token]);

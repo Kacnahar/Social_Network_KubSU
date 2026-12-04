@@ -107,7 +107,7 @@ describe('ник и аккаунт', () => {
 
     it('удаляется вместе с ником; почту и ник потом можно занять заново', async () => {
       await setNickname('Ночной_кот');
-      const removed = await t.app.inject({ method: 'DELETE', url: '/v1/account', headers: t.authed(token) });
+      const removed = await t.deleteAccountOf(token);
       expect(removed.statusCode).toBe(200);
       expect((await getMe()).statusCode).toBe(401);
 

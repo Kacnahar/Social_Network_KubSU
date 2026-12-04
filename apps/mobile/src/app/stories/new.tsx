@@ -1,6 +1,7 @@
 import { can } from '@app/shared';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
+import { t } from '../../i18n';
 import { StoryFlow } from '../../features/stories/StoryFlow';
 import { pausedBodyText } from '../../lib/banText';
 import { useSession, useSignedIn } from '../../lib/session';
@@ -28,9 +29,9 @@ export default function NewStoryScreen() {
   if (account.status === 'banned') {
     return (
       <Screen align="top">
-        <ScreenBar title="Публикации на паузе" onBack={back} />
+        <ScreenBar title={t('stories.paused.title')} onBack={back} />
         <Body>{pausedBodyText(account.bannedUntil)}</Body>
-        <Body muted>Если считаете это ошибкой, напишите организаторам</Body>
+        <Body muted>{t('stories.paused.mistake')}</Body>
       </Screen>
     );
   }

@@ -1,4 +1,5 @@
 import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { t } from '../../i18n';
 import { formatPostTime } from '../../lib/relativeTime';
 import { LikeButton } from '../../ui/ActionButtons';
 import { Avatar } from '../../ui/Avatar';
@@ -13,7 +14,7 @@ export function TeacherBadge() {
   return (
     <View style={[styles.teacher, { backgroundColor: colors.surfaceSecondary }]}>
       <Text numberOfLines={1} style={[type.caption, styles.teacherText, { color: colors.textPrimary }]}>
-        Преподаватель
+        {t('common.roles.teacher')}
       </Text>
     </View>
   );
@@ -29,7 +30,7 @@ export function TopicBody({ topic, now, liked, likes, onLike }: { topic: Topic; 
   return (
     <View style={styles.wrap}>
       <View style={styles.head}>
-        <Avatar avatarUrl={null} name={topic.author} size={40} />
+        <Avatar avatarUrl={topic.authorAvatar ?? null} name={topic.author} size={40} />
         <View style={styles.who}>
           <View style={styles.nameLine}>
             <Text numberOfLines={1} style={[type.headline, styles.name, { color: colors.text }]}>
@@ -49,7 +50,7 @@ export function TopicBody({ topic, now, liked, likes, onLike }: { topic: Topic; 
       {solved ? (
         <View style={[styles.solved, { backgroundColor: colors.surfaceSecondary }]}>
           <TickIcon color={colors.textPrimary} />
-          <Text style={[type.footnote, styles.solvedText, { color: colors.textPrimary }]}>Решено</Text>
+          <Text style={[type.footnote, styles.solvedText, { color: colors.textPrimary }]}>{t('catalog.forum.solved')}</Text>
         </View>
       ) : null}
       <Text style={[type.body, { color: colors.text }]}>{topic.text}</Text>
@@ -57,7 +58,7 @@ export function TopicBody({ topic, now, liked, likes, onLike }: { topic: Topic; 
       {topic.photos.length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos} style={styles.photoScroll}>
           {topic.photos.map((uri, index) => (
-            <Image key={uri} source={{ uri }} accessibilityLabel={`Фото ${index + 1} из ${topic.photos.length}`} style={[styles.photo, topic.photos.length === 1 && { width: singlePhotoWidth, height: (singlePhotoWidth * 3) / 4 }, { backgroundColor: colors.fill }]} />
+            <Image key={uri} source={{ uri }} accessibilityLabel={t('catalog.forum.topicPhoto', { n: index + 1, total: topic.photos.length })} style={[styles.photo, topic.photos.length === 1 && { width: singlePhotoWidth, height: (singlePhotoWidth * 3) / 4 }, { backgroundColor: colors.fill }]} />
           ))}
         </ScrollView>
       ) : null}

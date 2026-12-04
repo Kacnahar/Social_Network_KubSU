@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { authorSchema, postPhotoSchema } from '../posts/posts';
+import { authorSchema } from '../core/author';
+import { postPhotoSchema } from '../posts/posts';
 
 // Админка: разбор жалоб. Жалобы соцсети показывают профили, жалобы комнат — только ники;
 // профиль и ник в одном ответе не встречаются и здесь.

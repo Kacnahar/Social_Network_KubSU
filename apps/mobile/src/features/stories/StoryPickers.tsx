@@ -1,10 +1,13 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { t } from '../../i18n';
 import { Avatar } from '../../ui/Avatar';
 import { SearchField } from '../../ui/SearchField';
 import { ForceScheme, darkColors, type } from '../../ui/theme';
-import { TEST_FRIENDS, type Person } from '../friends/testData';
+import { useSignedIn } from '../../lib/session';
+import { getMentionable } from '../friends/api';
+import type { Person } from '../friends/testData';
 import { CHROME_ICON } from './StoryChrome';
 import { TEST_TRACKS } from './storyOverlay';
 
@@ -21,8 +24,8 @@ function PickerModal({ visible, title, onClose, children }: { visible: boolean; 
             <Text accessibilityRole="header" style={[type.headline, { color: D.textPrimary }]}>
               {title}
             </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Закрыть" hitSlop={10} onPress={onClose} style={styles.close}>
-              <Text style={[type.headline, { color: D.textPrimary }]}>Закрыть</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={10} onPress={onClose} style={styles.close}>
+              <Text style={[type.headline, { color: D.textPrimary }]}>{t('common.close')}</Text>
             </Pressable>
           </View>
           {children}
@@ -34,23 +37,39 @@ function PickerModal({ visible, title, onClose, children }: { visible: boolean; 
 
 // «Отметить»: поиск по друзьям, на истории появится плашка @имя. TODO backend: уведомление отмеченному — когда появятся настоящие друзья
 export function TagPicker({ visible, onPick, onClose }: { visible: boolean; onPick: (person: Person) => void; onClose: () => void }) {
+  const { token } = useSignedIn();
   const [query, setQuery] = useState('');
-  const words = query.trim().toLowerCase();
-  const shown = TEST_FRIENDS.filter((person) => !words || `${person.name} ${person.nickname}`.toLowerCase().includes(words)).slice(0, 60);
+  const [shown, setShown] = useState<Person[]>([]);
+  // Подсказки даёт сервер: в них только те, кто разрешил себя отмечать (настройка «Кто может отмечать меня»)
+  useEffect(() => {
+    if (!visible) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      getMentionable(token, query)
+        .then((people) => {
+          if (!cancelled) setShown(people.map((item) => ({ id: item.profileId, profileId: item.profileId, name: item.displayName, nickname: item.username ?? '', faculty: '', addedAt: 0 })));
+        })
+        .catch(() => !cancelled && setShown([]));
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [visible, query, token]);
   return (
-    <PickerModal visible={visible} title="Отметить друга" onClose={onClose}>
+    <PickerModal visible={visible} title={t('stories.pickers.tag')} onClose={onClose}>
       <View style={styles.search}>
-        <SearchField value={query} onChangeText={setQuery} placeholder="Поиск по друзьям" />
+        <SearchField value={query} onChangeText={setQuery} placeholder={t('stories.pickers.searchName')} />
       </View>
       <FlatList
         data={shown}
         keyExtractor={(person) => person.id}
         keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={<Text style={[type.body, styles.empty]}>Ничего не нашлось</Text>}
+        ListEmptyComponent={<Text style={[type.body, styles.empty]}>{t('stories.pickers.nothingFound')}</Text>}
         renderItem={({ item }) => (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Отметить ${item.name}`}
+            accessibilityLabel={t('stories.pickers.tagPerson', { name: item.name })}
             onPress={() => {
               onPick(item);
               setQuery('');
@@ -62,9 +81,11 @@ export function TagPicker({ visible, onPick, onClose }: { visible: boolean; onPi
               <Text numberOfLines={1} style={[type.body, { color: D.textPrimary, fontWeight: '600' }]}>
                 {item.name}
               </Text>
-              <Text numberOfLines={1} style={[type.footnote, { color: D.textSecondary }]}>
-                @{item.nickname}
-              </Text>
+              {item.nickname ? (
+                <Text numberOfLines={1} style={[type.footnote, { color: D.textSecondary }]}>
+                  @{item.nickname}
+                </Text>
+              ) : null}
             </View>
           </Pressable>
         )}
@@ -79,15 +100,15 @@ export function MusicPicker({ visible, onPick, onClose }: { visible: boolean; on
   const words = query.trim().toLowerCase();
   const shown = TEST_TRACKS.filter((track) => !words || `${track.title} ${track.artist}`.toLowerCase().includes(words));
   return (
-    <PickerModal visible={visible} title="Музыка" onClose={onClose}>
+    <PickerModal visible={visible} title={t('stories.pickers.music')} onClose={onClose}>
       <View style={styles.search}>
-        <SearchField value={query} onChangeText={setQuery} placeholder="Поиск треков" />
+        <SearchField value={query} onChangeText={setQuery} placeholder={t('stories.pickers.searchTracks')} />
       </View>
-      <Text style={[type.footnote, styles.note]}>Пока тестовый список: на истории появится плашка трека, звук не воспроизводится</Text>
+      <Text style={[type.footnote, styles.note]}>{t('stories.pickers.testNote')}</Text>
       <FlatList
         data={shown}
         keyExtractor={(track) => track.id}
-        ListEmptyComponent={<Text style={[type.body, styles.empty]}>Ничего не нашлось</Text>}
+        ListEmptyComponent={<Text style={[type.body, styles.empty]}>{t('stories.pickers.nothingFound')}</Text>}
         renderItem={({ item }) => (
           <Pressable
             accessibilityRole="button"

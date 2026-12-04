@@ -9,6 +9,7 @@ import { ME, PEOPLE, type Message } from '../../mocks/messages';
 import { PaperclipIcon } from '../forum/ForumIcons';
 import { previewOf } from './thread';
 import { MicIcon } from './MessageIcons';
+import { t } from '../../i18n';
 
 const MIN_H = 36;
 const MAX_H = 128; // примерно пять строк
@@ -38,28 +39,28 @@ export function ChatComposer({ replyTo, onCancelReply, onSend }: Props) {
           <View style={[styles.quoteBar, { backgroundColor: colors.primary }]} />
           <View style={styles.quoteText}>
             <Text numberOfLines={1} style={[type.footnote, { color: colors.textPrimary, fontWeight: '700' }]}>
-              Ответ для {replyTo.from === ME ? 'себя' : (PEOPLE[replyTo.from]?.name ?? '')}
+              {t('messages.composer.replyTo', { name: replyTo.from === ME ? t('messages.composer.replyToSelf') : (PEOPLE[replyTo.from]?.name ?? '') })}
             </Text>
             <Text numberOfLines={1} style={[type.footnote, { color: colors.textSecondary }]}>
               {previewOf(replyTo)}
             </Text>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Отменить ответ" hitSlop={16} onPress={onCancelReply} style={styles.quoteClose}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('messages.composer.cancelReply')} hitSlop={16} onPress={onCancelReply} style={styles.quoteClose}>
             <CloseIcon color={colors.textSecondary} size={12} />
           </Pressable>
         </View>
       ) : null}
       <View style={[styles.box, { backgroundColor: colors.fill }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Прикрепить" hitSlop={SLOP} onPress={() => showToast('Вложения скоро появятся')} style={({ pressed }) => [styles.side, { opacity: pressed ? 0.5 : 1 }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('messages.composer.attach')} hitSlop={SLOP} onPress={() => showToast(t('messages.composer.attachSoon'))} style={({ pressed }) => [styles.side, { opacity: pressed ? 0.5 : 1 }]}>
           <PaperclipIcon color={colors.textSecondary} />
         </Pressable>
         {/* Высоту поля считает невидимая копия текста: растёт до ~5 строк, дальше текст прокручивается внутри */}
         <View style={[styles.inputWrap, { height: draft === '' ? MIN_H : Math.max(MIN_H, Math.min(MAX_H, height + 12)) }]}>
           <TextInput
-            accessibilityLabel="Сообщение"
+            accessibilityLabel={t('messages.composer.message')}
             value={draft}
             onChangeText={setDraft}
-            placeholder="Сообщение"
+            placeholder={t('messages.composer.message')}
             placeholderTextColor={colors.muted}
             selectionColor={colors.accent}
             multiline
@@ -70,15 +71,15 @@ export function ChatComposer({ replyTo, onCancelReply, onSend }: Props) {
             {`${draft}​`}
           </Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="GIF" hitSlop={SLOP} onPress={() => showToast('GIF скоро появятся')} style={({ pressed }) => [styles.side, { opacity: pressed ? 0.5 : 1 }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="GIF" hitSlop={SLOP} onPress={() => showToast(t('messages.composer.gifSoon'))} style={({ pressed }) => [styles.side, { opacity: pressed ? 0.5 : 1 }]}>
           <Text style={[type.footnote, { color: colors.textSecondary, fontWeight: '900', letterSpacing: 0.3 }]}>GIF</Text>
         </Pressable>
         {hasText ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Отправить" hitSlop={SLOP} onPress={send} style={({ pressed }) => [styles.send, { backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('common.send')} hitSlop={SLOP} onPress={send} style={({ pressed }) => [styles.send, { backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}>
             <SendIcon color={colors.onPrimary} />
           </Pressable>
         ) : (
-          <Pressable accessibilityRole="button" accessibilityLabel="Голосовое сообщение" hitSlop={SLOP} onPress={() => showToast('Голосовые сообщения скоро появятся')} style={({ pressed }) => [styles.send, { opacity: pressed ? 0.5 : 1 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('messages.composer.voice')} hitSlop={SLOP} onPress={() => showToast(t('messages.composer.voiceSoon'))} style={({ pressed }) => [styles.send, { opacity: pressed ? 0.5 : 1 }]}>
             <MicIcon color={colors.textSecondary} />
           </Pressable>
         )}

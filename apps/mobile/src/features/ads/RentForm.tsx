@@ -36,6 +36,7 @@ import {
 } from './rent';
 import { digitsOf, groupDigits } from './sell';
 import { addAd } from './store';
+import { t } from '../../i18n';
 
 // «Сдать жильё»: одна страница, оформление и поведение как у «Продать вещь» (общие части — FormParts.tsx).
 // «Опубликовать» пока заглушка: объявление попадает в тестовые данные и появляется в сетке «Объявлений».
@@ -67,11 +68,11 @@ export function RentForm() {
   };
 
   return (
-    <FormScreen title="Сдать жильё" ready={ready} touched={isRentTouched(draft)} onPublish={publish}>
+    <FormScreen title={t('ads.newTitle.rent')} ready={ready} touched={isRentTouched(draft)} onPublish={publish}>
       <PhotoSection photos={draft.photos} onChange={(photos) => set({ photos })} />
 
       <View>
-        <ChoiceRow label="Тип жилья" value={draft.housingType} options={HOUSING_TYPES} onChange={(housingType) => set({ housingType })} />
+        <ChoiceRow label={t('ads.detail.specs.type')} value={draft.housingType} options={HOUSING_TYPES} onChange={(housingType) => set({ housingType })} />
         <FloatingField
           label={rentPriceLabel(draft.term)}
           value={draft.negotiable ? '' : groupDigits(draft.price)}
@@ -82,32 +83,32 @@ export function RentForm() {
           suffix="₽"
         />
         <CheckLine>
-          <Checkbox compact label="Договорная" checked={draft.negotiable} onChange={(negotiable) => set({ negotiable, price: negotiable ? '' : draft.price })} />
+          <Checkbox compact label={t('ads.price.negotiable')} checked={draft.negotiable} onChange={(negotiable) => set({ negotiable, price: negotiable ? '' : draft.price })} />
         </CheckLine>
         <AddressField value={draft.address} onChangeText={(address) => set({ address })} onPickDistrict={(district) => set({ district })} maxLength={RENT_ADDRESS_MAX} />
-        <SelectRow label="Район" value={DISTRICTS.find((item) => item.value === draft.district)?.label ?? null} onPress={() => setDistrictSheet(true)} />
-        <ChoiceRow label="Время до университета" value={draft.timeToUni} options={TIMES_TO_UNI} onChange={(timeToUni) => set({ timeToUni })} />
-        <ChoiceRow label="Срок аренды" value={draft.term} options={RENT_TERM_CHOICES} onChange={(term) => set({ term })} last />
+        <SelectRow label={t('ads.filterSheet.district')} value={DISTRICTS.find((item) => item.value === draft.district)?.label ?? null} onPress={() => setDistrictSheet(true)} />
+        <ChoiceRow label={t('ads.filterSheet.timeToUni')} value={draft.timeToUni} options={TIMES_TO_UNI} onChange={(timeToUni) => set({ timeToUni })} />
+        <ChoiceRow label={t('ads.rentForm.term')} value={draft.term} options={RENT_TERM_CHOICES} onChange={(term) => set({ term })} last />
       </View>
 
-      <SectionLabel>Параметры</SectionLabel>
+      <SectionLabel>{t('ads.form.parameters')}</SectionLabel>
       <View>
         <Collapsible show={!hidesRooms(draft.housingType)}>
-          <ChoiceRow label="Комнат" value={draft.rooms} options={ROOMS_COUNTS} onChange={(rooms) => set({ rooms })} />
-          <FloatingField label="Площадь" value={draft.area} onChangeText={(text) => set({ area: digitsOf(text).slice(0, 4) })} keyboardType="number-pad" inputMode="numeric" suffix="м²" />
+          <ChoiceRow label={t('ads.filterSheet.rooms')} value={draft.rooms} options={ROOMS_COUNTS} onChange={(rooms) => set({ rooms })} />
+          <FloatingField label={t('ads.rentForm.area')} value={draft.area} onChangeText={(text) => set({ area: digitsOf(text).slice(0, 4) })} keyboardType="number-pad" inputMode="numeric" suffix={t('ads.filterSheet.areaUnit')} />
         </Collapsible>
         <Collapsible show={!hidesFloors(draft.housingType)}>
           <View style={styles.pair}>
             <View style={styles.half}>
-              <FloatingField label="Этаж" value={draft.floor} onChangeText={(text) => set({ floor: digitsOf(text).slice(0, 3) })} keyboardType="number-pad" inputMode="numeric" />
+              <FloatingField label={t('ads.rentForm.floor')} value={draft.floor} onChangeText={(text) => set({ floor: digitsOf(text).slice(0, 3) })} keyboardType="number-pad" inputMode="numeric" />
             </View>
             <View style={styles.half}>
-              <FloatingField label="Этажей в доме" value={draft.floors} onChangeText={(text) => set({ floors: digitsOf(text).slice(0, 3) })} keyboardType="number-pad" inputMode="numeric" />
+              <FloatingField label={t('ads.rentForm.floors')} value={draft.floors} onChangeText={(text) => set({ floors: digitsOf(text).slice(0, 3) })} keyboardType="number-pad" inputMode="numeric" />
             </View>
           </View>
         </Collapsible>
         <FloatingField
-          label="Залог"
+          label={t('ads.detail.specs.deposit')}
           value={draft.noDeposit ? '' : groupDigits(draft.deposit)}
           onChangeText={(text) => set({ deposit: digitsOf(text) })}
           keyboardType="number-pad"
@@ -116,13 +117,13 @@ export function RentForm() {
           suffix="₽"
         />
         <CheckLine>
-          <Checkbox compact label="Без залога" checked={draft.noDeposit} onChange={(noDeposit) => set({ noDeposit, deposit: noDeposit ? '' : draft.deposit })} />
+          <Checkbox compact label={t('ads.detail.noDeposit')} checked={draft.noDeposit} onChange={(noDeposit) => set({ noDeposit, deposit: noDeposit ? '' : draft.deposit })} />
         </CheckLine>
-        <ChoiceRow label="Коммунальные услуги" value={draft.utilities} options={UTILITIES} onChange={(utilities) => set({ utilities })} />
-        <ChoiceRow label="Для кого" value={draft.audience} options={AUDIENCES} onChange={(audience) => set({ audience })} />
-        <MultiChoiceRow label="Удобства" values={draft.amenities} options={AMENITIES} onChange={(amenities) => set({ amenities })} />
-        <ChoiceRow label="Можно с животными" value={draft.pets} options={YES_NO} onChange={(pets) => set({ pets })} />
-        <ChoiceRow label="Можно курить" value={draft.smoking} options={YES_NO} onChange={(smoking) => set({ smoking })} last />
+        <ChoiceRow label={t('ads.detail.specs.utilities')} value={draft.utilities} options={UTILITIES} onChange={(utilities) => set({ utilities })} />
+        <ChoiceRow label={t('ads.detail.specs.forWhom')} value={draft.audience} options={AUDIENCES} onChange={(audience) => set({ audience })} />
+        <MultiChoiceRow label={t('ads.filterSheet.amenities')} values={draft.amenities} options={AMENITIES} onChange={(amenities) => set({ amenities })} />
+        <ChoiceRow label={t('ads.filterSheet.pets')} value={draft.pets} options={YES_NO} onChange={(pets) => set({ pets })} />
+        <ChoiceRow label={t('ads.rentForm.smoking')} value={draft.smoking} options={YES_NO} onChange={(smoking) => set({ smoking })} last />
       </View>
 
       <DistrictSheet
@@ -137,7 +138,7 @@ export function RentForm() {
 
       <PhoneSection phone={draft.phone} messengers={draft.messengers} onChange={(patch) => set(patch)} />
 
-      <DescriptionField value={draft.description} onChange={(description) => set({ description })} placeholder="Расскажите подробнее: что рядом, правила, условия заселения" max={RENT_DESCRIPTION_MAX} />
+      <DescriptionField value={draft.description} onChange={(description) => set({ description })} placeholder={t('ads.rentForm.descriptionPlaceholder')} max={RENT_DESCRIPTION_MAX} />
     </FormScreen>
   );
 }

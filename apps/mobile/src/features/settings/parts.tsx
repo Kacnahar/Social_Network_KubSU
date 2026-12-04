@@ -1,3 +1,4 @@
+import { hasLongWord } from '../../ui/components';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ChevronRightIcon } from '../../ui/icons';
@@ -123,7 +124,7 @@ const styles = StyleSheet.create({
 export function PageTitle({ children }: { children: string }) {
   const colors = useColors();
   return (
-    <Text accessibilityRole="header" style={[children.length > 20 ? type.title : type.largeTitle, { color: colors.text }]}>
+    <Text accessibilityRole="header" style={[children.length > 20 || hasLongWord(children) ? type.title : type.largeTitle, { color: colors.text }]}>
       {children}
     </Text>
   );

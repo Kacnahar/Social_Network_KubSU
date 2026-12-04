@@ -6,6 +6,7 @@ import { EventCard } from '../../features/events/EventCard';
 import { EventSheet } from '../../features/events/EventSheet';
 import { EVENT_FILTER_OPTIONS, groupEvents } from '../../features/events/eventsView';
 import { useEvents } from '../../features/events/useEvents';
+import { t } from '../../i18n';
 import { useSignedIn } from '../../lib/session';
 import { BackButton } from '../../ui/BackButton';
 import { Button, ErrorText, ListScreen, Title } from '../../ui/components';
@@ -38,15 +39,15 @@ export default function EventsScreen() {
       <View style={styles.top}>
         <BackButton inline onPress={back} />
       </View>
-      <Title>Афиша</Title>
+      <Title>{t('catalog.events.title')}</Title>
       <View style={styles.searchRow}>
         <View style={styles.search}>
-          <SearchField value={query} onChangeText={setQuery} placeholder="Поиск по афише" />
+          <SearchField value={query} onChangeText={setQuery} placeholder={t('catalog.events.search')} />
         </View>
         <View ref={anchor.ref} collapsable={false}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={category === null ? 'Фильтр' : `Фильтр: ${EVENT_FILTER_OPTIONS.find((item) => item.value === category)?.label}`}
+            accessibilityLabel={category === null ? t('catalog.events.filter') : t('catalog.events.filterValue', { value: EVENT_FILTER_OPTIONS.find((item) => item.value === category)?.label })}
             onPress={() => anchor.measure(setFilterAt)}
             style={({ pressed }) => [styles.filter, { opacity: pressed ? 0.4 : 1 }]}
           >
@@ -77,14 +78,14 @@ export default function EventsScreen() {
         )}
         ListEmptyComponent={
           state.status === 'loading' ? (
-            <ActivityIndicator accessibilityLabel="Загрузка" color={colors.accent} style={styles.spinner} />
+            <ActivityIndicator accessibilityLabel={t('common.loading')} color={colors.accent} style={styles.spinner} />
           ) : state.status === 'error' ? (
             <View style={styles.empty}>
               <ErrorText>{state.message}</ErrorText>
-              <Button variant="secondary" title="Повторить" onPress={retry} />
+              <Button variant="secondary" title={t('common.retry')} onPress={retry} />
             </View>
           ) : (
-            <Text style={[type.body, styles.emptyText, { color: colors.muted }]}>{filtering ? 'Ничего не найдено' : 'Пока событий нет'}</Text>
+            <Text style={[type.body, styles.emptyText, { color: colors.muted }]}>{filtering ? t('common.nothingFound') : t('catalog.events.empty')}</Text>
           )
         }
         contentContainerStyle={styles.content}

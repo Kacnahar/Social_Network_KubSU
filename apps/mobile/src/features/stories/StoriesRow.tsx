@@ -2,6 +2,7 @@ import { can, type StoryGroup } from '@app/shared';
 import { useRouter } from 'expo-router';
 import { useRef, type ReactNode } from 'react';
 import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { useSignedIn } from '../../lib/session';
 import { Avatar } from '../../ui/Avatar';
 import { PlusBoldIcon } from '../../ui/icons';
@@ -45,7 +46,7 @@ function Circle({ label, accessibilityLabel, onPress, onPlus, children }: Circle
         // «+» — отдельная кнопка поверх кружка (кнопка в кнопке в вебе недопустима): сразу открывает камеру
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Добавить историю"
+          accessibilityLabel={t('stories.row.add')}
           // Видимый кружок 24 px, нажимается область не меньше 44×44 px; отдельная кнопка, поэтому просмотр истории не открывается
           hitSlop={10}
           onPress={onPlus}
@@ -86,13 +87,13 @@ export function StoriesRow({ groups }: { groups: StoryGroup[] | null }) {
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.row}>
       {canPublish ? (
         mine && mine.stories.length > 0 ? (
-          <Circle label="Ваша история" accessibilityLabel="Ваша история" onPress={() => open(mine.author.profileId)} onPlus={() => router.push('/stories/new')}>
+          <Circle label={t('stories.row.yours')} accessibilityLabel={t('stories.row.yours')} onPress={() => open(mine.author.profileId)} onPlus={() => router.push('/stories/new')}>
             <Ring unseen={mine.hasUnseen}>
               <Avatar avatarUrl={mine.author.avatarUrl} name={mine.author.displayName} size={AVATAR} />
             </Ring>
           </Circle>
         ) : (
-          <Circle label="Ваша история" accessibilityLabel="Ваша история. Добавить" onPress={() => router.push('/stories/new')} onPlus={() => router.push('/stories/new')}>
+          <Circle label={t('stories.row.yours')} accessibilityLabel={t('stories.row.yoursAdd')} onPress={() => router.push('/stories/new')} onPlus={() => router.push('/stories/new')}>
             <View style={styles.ring}>
               <Avatar avatarUrl={profile?.avatarUrl ?? null} name={profile?.displayName ?? ''} size={AVATAR} />
             </View>
@@ -104,7 +105,7 @@ export function StoriesRow({ groups }: { groups: StoryGroup[] | null }) {
         <Circle
           key={group.author.profileId}
           label={group.author.displayName}
-          accessibilityLabel={`История: ${group.author.displayName}${group.hasUnseen ? ', есть новые' : ''}`}
+          accessibilityLabel={t('stories.row.of', { name: group.author.displayName }) + (group.hasUnseen ? t('stories.row.hasNew') : '')}
           onPress={() => open(group.author.profileId)}
         >
           <Ring unseen={group.hasUnseen}>
