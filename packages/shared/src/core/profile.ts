@@ -29,12 +29,14 @@ export const profilePrivacySchema = z.object({
   mentions: audienceSchema,
   // Кто видит, когда я в сети (взаимно: скрыл от кого-то — и сам не видишь его точное время)
   lastSeen: audienceSchema,
+  // Кто может писать мне в личные сообщения
+  messages: audienceSchema,
   showBirth: z.boolean(),
   showFriends: z.boolean(),
   showOnline: z.boolean(),
 });
 export type ProfilePrivacy = z.infer<typeof profilePrivacySchema>;
-export const DEFAULT_PROFILE_PRIVACY: ProfilePrivacy = { isPrivate: false, mentions: 'friends', lastSeen: 'all', showBirth: false, showFriends: true, showOnline: true };
+export const DEFAULT_PROFILE_PRIVACY: ProfilePrivacy = { isPrivate: false, mentions: 'friends', lastSeen: 'all', messages: 'all', showBirth: false, showFriends: true, showOnline: true };
 
 // Открытый профиль соцсети. Здесь никогда не бывает ника комнат и personaId.
 export const profileSchema = z.object({

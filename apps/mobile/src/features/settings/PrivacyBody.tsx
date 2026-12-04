@@ -134,13 +134,13 @@ export function PrivacyBody() {
         />
         <PickRow title={t('settings.privacy.mentions')} value={privacy.mentions} options={AUDIENCE_CHOICES} onChange={(mentions) => void change({ mentions })} />
         <PickRow title={t('settings.privacy.lastSeen')} value={privacy.lastSeen} options={AUDIENCE_CHOICES} onChange={(lastSeen) => void change({ lastSeen })} />
-        <SoonRow title={privacySoon()[0]} />
+        <PickRow title={t('settings.privacy.messages')} value={privacy.messages} options={AUDIENCE_CHOICES} onChange={(messages) => void change({ messages })} />
         <NavRow title={t('settings.items.blocked')} value={blockedTotal === null ? undefined : String(blockedTotal)} onPress={() => router.push({ pathname: '/settings/[item]', params: { item: 'blocked' } })} last />
       </Section>
       <Note>{t('settings.privacy.lastSeenNote')}</Note>
       <Section title={t('settings.privacy.security')}>
+        <SoonRow title={privacySoon()[0]} />
         <SoonRow title={privacySoon()[1]} />
-        <SoonRow title={privacySoon()[2]} />
         <NavRow title={t('settings.privacy.loginHistory')} onPress={() => router.push({ pathname: '/settings/more/[page]', params: { page: 'login-history' } })} last />
       </Section>
       <EndOthers />

@@ -4,12 +4,9 @@
     "labelUnread": "Messages, {{count}} unread"
   },
   "bubble": {
-    "storyMine": "You replied to a story",
-    "storyTheir": "Replied to your story",
     "forwardedFrom": "Forwarded from {{name}}",
     "you": "You",
     "photo": "Photo",
-    "voice": "Voice message",
     "attachment": "Attachment",
     "collapse": "Show less",
     "readFull": "Read more",
@@ -17,59 +14,68 @@
     "profile": "Profile: {{name}}",
     "reaction": "Reaction {{emoji}}",
     "reply": "Reply",
-    "copy": "Copy",
     "forward": "Forward",
-    "forwardSoon": "Forwarding is coming soon",
-    "deleteSoon": "Deleting is coming soon",
     "nothingToCopy": "Nothing to copy",
-    "story": "Story: {{name}}"
+    "story": "Story: {{name}}",
+    "edit": "Edit",
+    "edited": "edited",
+    "failed": "Not sent · Retry",
+    "openQuote": "Show the message being replied to"
   },
   "composer": {
     "replyTo": "Replying to {{name}}",
     "replyToSelf": "yourself",
     "cancelReply": "Cancel reply",
     "attach": "Attach",
-    "attachSoon": "Attachments are coming soon",
     "message": "Message",
-    "gifSoon": "GIFs are coming soon",
-    "send": "Send",
     "voice": "Voice message",
-    "voiceSoon": "Voice messages are coming soon"
+    "voiceSoon": "Voice messages are coming soon",
+    "camera": "Camera",
+    "photo": "Photo",
+    "file": "File",
+    "cancelEdit": "Cancel editing",
+    "editing": "Editing message",
+    "fileFail": "Couldn't pick the file",
+    "photoFail": "Couldn't pick the photo",
+    "limit": "No more than {{max}} attachments",
+    "removeGif": "Remove GIF"
   },
   "list": {
     "title": "Messages",
     "new": "New message",
-    "newSoon": "New messages are coming soon",
     "searchLabel": "Search chats",
     "search": "Search",
     "muted": "Mute",
     "soon": "Coming soon",
-    "deleteSoon": "Deleting is coming soon",
     "chat": "Chat: {{title}}",
     "typing": "typing…",
-    "typingBy": "{{name}} is typing…",
-    "you": "You: "
+    "you": "You: ",
+    "deleteTitle": "Delete chat?",
+    "deleteMessage": "The chat with {{name}} will disappear only for you",
+    "empty": "No messages",
+    "mutedOn": "Muted",
+    "mutedOff": "Unmuted",
+    "unmute": "Unmute"
   },
   "chat": {
-    "members_one": "{{count}} member",
-    "members_other": "{{count}} members",
-    "online": "online",
     "typing": "typing",
-    "typingBy": "{{name}} is typing",
-    "groupInfo": "Group info: {{title}}",
     "profile": "Profile: {{title}}",
     "menu": "Chat menu",
     "media": "Media",
     "search": "Search in chat",
     "clear": "Clear history",
-    "block": "Block"
-  },
-  "group": {
-    "title": "Group info",
-    "members": "Members",
-    "course": "Year {{course}}",
-    "you": "You",
-    "andMore": "and {{count}} more"
+    "block": "Block",
+    "cannotBlocked": "You can't message this person",
+    "cannotFriendsOnly": "This person only accepts messages from friends",
+    "cannotNobody": "This person has limited who can message them",
+    "cannotGuest": "Guests can't send messages",
+    "clearTitle": "Clear history?",
+    "clearMessage": "Messages will disappear only for you; the other person keeps them",
+    "clearConfirm": "Clear",
+    "deleteTitle": "Delete message?",
+    "deleteForAll": "Also delete for {{name}}",
+    "empty": "No messages",
+    "quoteMissing": "This message is further up — scroll up"
   },
   "media": {
     "tabPhotos": "Photos and videos",
@@ -78,17 +84,35 @@
     "tabVoices": "Voice",
     "empty": "Nothing here yet",
     "title": "Media",
-    "video": "Video",
-    "photo": "Photo",
-    "voiceMessage": "Voice message · {{duration}}",
-    "you": "You",
-    "videoDuration": "Video · {{duration}}",
-    "counter": "{{page}} of {{total}}"
+    "photo": "Photo"
   },
   "thread": {
-    "voice": "Voice message",
     "photo": "Photo",
     "file": "File: {{name}}",
-    "event": "Event: {{title}}"
+    "event": "Event: {{title}}",
+    "post": "Post",
+    "profile": "Profile"
+  },
+  "file": {
+    "downloadError": "Couldn't download the file",
+    "webOnly": "For now, files can only be downloaded in the browser"
+  },
+  "picker": {
+    "shareTitle": "Share",
+    "forwardTitle": "Forward",
+    "search": "Search people",
+    "otherApps": "Other apps",
+    "recent": "Recent",
+    "noRecent": "No chats yet — find someone with search",
+    "sent": "Sent"
+  },
+  "share": {
+    "post": "Post",
+    "profile": "Profile",
+    "postGone": "Post unavailable",
+    "profileGone": "Profile unavailable",
+    "eventGone": "Event unavailable",
+    "openPost": "Open post by {{name}}",
+    "openEvent": "Open event {{title}}"
   }
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from './components';
 import { radius, type, useColors } from './theme';
@@ -14,10 +15,12 @@ type ConfirmDialogProps = {
   loading?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  // Дополнительное под текстом (например, галочка «Удалить и у собеседника»)
+  children?: ReactNode;
 };
 
 // Окно подтверждения по центру экрана: вопрос и две кнопки. Тёмная подложка закрывает всё остальное
-export function ConfirmDialog({ visible, title, message, confirmTitle, cancelTitle = t('common.cancel'), danger = false, loading = false, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({ visible, title, message, confirmTitle, cancelTitle = t('common.cancel'), danger = false, loading = false, onConfirm, onCancel, children }: ConfirmDialogProps) {
   const colors = useColors();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
@@ -28,6 +31,7 @@ export function ConfirmDialog({ visible, title, message, confirmTitle, cancelTit
             {title}
           </Text>
           {message ? <Text style={[type.subhead, styles.center, { color: colors.muted }]}>{message}</Text> : null}
+          {children}
           <View style={styles.buttons}>
             <View style={styles.button}>
               <Button size="compact" square variant="secondary" title={cancelTitle} onPress={onCancel} disabled={loading} />

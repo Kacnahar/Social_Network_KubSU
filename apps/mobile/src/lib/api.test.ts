@@ -37,7 +37,7 @@ const profile = {
   friendship: 'self',
   lastSeen: { state: 'online', at: null },
 };
-const privacy = { isPrivate: false, mentions: 'friends', lastSeen: 'all', showBirth: false, showFriends: true, showOnline: true };
+const privacy = { isPrivate: false, mentions: 'friends', messages: 'all', lastSeen: 'all', showBirth: false, showFriends: true, showOnline: true };
 
 function mockFetch(status: number, body: unknown) {
   const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify(body), { status }));

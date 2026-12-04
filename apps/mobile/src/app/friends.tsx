@@ -5,6 +5,7 @@ import { ActivityIndicator, Animated, Platform, Pressable, RefreshControl, Style
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addFriend, getFriendRequests, getFriends, removeFriend } from '../features/friends/api';
 import { FriendRow } from '../features/friends/FriendRow';
+import { openConversation } from '../features/messages/api';
 import { DEFAULT_SORT, SORT_OPTIONS, sortPeople, type SortMode } from '../features/friends/sort';
 import { useFail } from '../lib/useFail';
 import { useSignedIn } from '../lib/session';
@@ -317,8 +318,16 @@ export default function FriendsScreen() {
           title={t('profile.friends.write')}
           icon={<CommentIcon color={colors.textPrimary} background={colors.surface} />}
           onPress={() => {
+            const person = menuFor?.person;
             setMenuFor(null);
-            showToast(t('profile.friends.messagesSoon'));
+            if (!person) return;
+            // Открыть (или создать) переписку с другом
+            openConversation(token, person.profileId)
+              .then((conversation) => router.push({ pathname: '/messages/[chatId]', params: { chatId: conversation.conversationId } }))
+              .catch(async (caught) => {
+                const message = await fail(caught);
+                if (message !== null) showToast(message);
+              });
           }}
         />
         <PopoverItem

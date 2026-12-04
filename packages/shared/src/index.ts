@@ -36,3 +36,6 @@ export * from './forum/forum';
 
 // «Мне нравится»
 export * from './likes/likes';
+
+// Модуль «Личные сообщения»
+export * from './messages/messages';

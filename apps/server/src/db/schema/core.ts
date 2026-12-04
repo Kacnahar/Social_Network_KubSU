@@ -211,7 +211,8 @@ export const mediaFiles = pgTable('media_files', {
   ownerAccountId: uuid('owner_account_id')
     .notNull()
     .references(() => accounts.id, { onDelete: 'cascade' }),
-  purpose: text('purpose', { enum: MEDIA_PURPOSES }).notNull(),
+  // message_file — файл в личном сообщении (не фото): отдаётся только участникам переписки
+  purpose: text('purpose', { enum: [...MEDIA_PURPOSES, 'message_file'] as const }).notNull(),
   // Где лежит сам файл: на диске при разработке, в облачном хранилище при запуске
   storageKey: text('storage_key').notNull().unique(),
   mime: text('mime').notNull(),
@@ -248,6 +249,8 @@ export const profiles = pgTable('profiles', {
   isPrivate: boolean('is_private').notNull().default(false),
   mentionPolicy: text('mention_policy', { enum: AUDIENCES }).notNull().default('friends'),
   lastSeenPolicy: text('last_seen_policy', { enum: AUDIENCES }).notNull().default('all'),
+  // Кто может писать мне в личные сообщения
+  messagePolicy: text('message_policy', { enum: AUDIENCES }).notNull().default('all'),
   // Последнее действие в соцсети (запросы комнат его не обновляют — правило 2)
   lastSeenAt: time('last_seen_at'),
   showBirth: boolean('show_birth').notNull().default(false),
