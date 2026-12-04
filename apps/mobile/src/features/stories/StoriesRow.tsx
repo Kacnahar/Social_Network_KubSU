@@ -2,9 +2,10 @@ import { can, type StoryGroup } from '@app/shared';
 import { useRouter } from 'expo-router';
 import { useRef, type ReactNode } from 'react';
 import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { useSignedIn } from '../../lib/session';
 import { Avatar } from '../../ui/Avatar';
-import { PlusIcon } from '../../ui/icons';
+import { PlusBoldIcon } from '../../ui/icons';
 import { type, useColors, useReduceMotion } from '../../ui/theme';
 
 const AVATAR = 64;
@@ -13,10 +14,10 @@ const GAP = 3;
 const OUTER = AVATAR + 2 * (RING + GAP);
 const ITEM_WIDTH = OUTER + 8;
 
-type CircleProps = { label: string; accessibilityLabel: string; onPress: () => void; children: ReactNode };
+type CircleProps = { label: string; accessibilityLabel: string; onPress: () => void; onPlus?: () => void; children: ReactNode };
 
 // Кружок с подписью; отклик на касание — сразу, пружиной без отскока
-function Circle({ label, accessibilityLabel, onPress, children }: CircleProps) {
+function Circle({ label, accessibilityLabel, onPress, onPlus, children }: CircleProps) {
   const colors = useColors();
   const reduceMotion = useReduceMotion();
   const scale = useRef(new Animated.Value(1)).current;
@@ -41,6 +42,19 @@ function Circle({ label, accessibilityLabel, onPress, children }: CircleProps) {
           {label}
         </Text>
       </Pressable>
+      {onPlus ? (
+        // «+» — отдельная кнопка поверх кружка (кнопка в кнопке в вебе недопустима): сразу открывает камеру
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('stories.row.add')}
+          // Видимый кружок 24 px, нажимается область не меньше 44×44 px; отдельная кнопка, поэтому просмотр истории не открывается
+          hitSlop={10}
+          onPress={onPlus}
+          style={[styles.plus, { backgroundColor: colors.primary, borderColor: colors.background }]}
+        >
+          <PlusBoldIcon color={colors.onPrimary} size={12} />
+        </Pressable>
+      ) : null}
     </Animated.View>
   );
 }
@@ -73,18 +87,15 @@ export function StoriesRow({ groups }: { groups: StoryGroup[] | null }) {
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.row}>
       {canPublish ? (
         mine && mine.stories.length > 0 ? (
-          <Circle label="Ваша история" accessibilityLabel="Ваша история" onPress={() => open(mine.author.profileId)}>
+          <Circle label={t('stories.row.yours')} accessibilityLabel={t('stories.row.yours')} onPress={() => open(mine.author.profileId)} onPlus={() => router.push('/stories/new')}>
             <Ring unseen={mine.hasUnseen}>
               <Avatar avatarUrl={mine.author.avatarUrl} name={mine.author.displayName} size={AVATAR} />
             </Ring>
           </Circle>
         ) : (
-          <Circle label="Ваша история" accessibilityLabel="Ваша история. Добавить" onPress={() => router.push('/stories/new')}>
+          <Circle label={t('stories.row.yours')} accessibilityLabel={t('stories.row.yoursAdd')} onPress={() => router.push('/stories/new')} onPlus={() => router.push('/stories/new')}>
             <View style={styles.ring}>
               <Avatar avatarUrl={profile?.avatarUrl ?? null} name={profile?.displayName ?? ''} size={AVATAR} />
-              <View style={[styles.plus, { backgroundColor: colors.primary, borderColor: colors.background }]}>
-                <PlusIcon color={colors.onPrimary} size={10} />
-              </View>
             </View>
           </Circle>
         )
@@ -94,7 +105,7 @@ export function StoriesRow({ groups }: { groups: StoryGroup[] | null }) {
         <Circle
           key={group.author.profileId}
           label={group.author.displayName}
-          accessibilityLabel={`История: ${group.author.displayName}${group.hasUnseen ? ', есть новые' : ''}`}
+          accessibilityLabel={t('stories.row.of', { name: group.author.displayName }) + (group.hasUnseen ? t('stories.row.hasNew') : '')}
           onPress={() => open(group.author.profileId)}
         >
           <Ring unseen={group.hasUnseen}>
@@ -125,8 +136,8 @@ const styles = StyleSheet.create({
   label: { maxWidth: ITEM_WIDTH, textAlign: 'center' },
   plus: {
     position: 'absolute',
-    right: -2,
-    bottom: -2,
+    right: (ITEM_WIDTH - OUTER) / 2 - 4,
+    top: OUTER - 21,
     width: 24,
     height: 24,
     borderRadius: 12,

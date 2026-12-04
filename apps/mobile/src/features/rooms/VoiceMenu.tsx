@@ -1,6 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { useSession, useSignedIn } from '../../lib/session';
 import { Button, ErrorText } from '../../ui/components';
 import { IconButton } from '../../ui/IconButton';
@@ -39,8 +40,8 @@ export function VoiceMenu() {
   let when = '';
   if (next && now) {
     const startsAt = new Date(next.startsAt);
-    if (kind === 'live') when = 'Идёт сейчас';
-    else if (kind === 'open') when = 'Вход открыт';
+    if (kind === 'live') when = t('rooms.liveNow');
+    else if (kind === 'open') when = t('rooms.entryOpen');
     else when = startsAt.getTime() - now.getTime() < DAY_MS ? `${formatSlotStart(startsAt, now)} · ${formatTimeUntil(startsAt, now)}` : formatSlotStart(startsAt, now);
   }
 
@@ -57,7 +58,7 @@ export function VoiceMenu() {
     <View style={styles.wrap}>
       <View style={styles.top}>
         <Text accessibilityRole="header" style={[type.largeTitle, { color: colors.text }]}>
-          Войс
+          {t('rooms.menu.title')}
         </Text>
         <View style={styles.topActions}>
           {/* «Знакомые» — люди, с которыми совпало «хочу пообщаться ещё» */}
@@ -67,22 +68,22 @@ export function VoiceMenu() {
             onPress={() => router.push('/rooms/friends')}
             style={({ pressed }) => [styles.pill, { backgroundColor: colors.fill, opacity: pressed ? 0.6 : 1 }]}
           >
-            <Text style={[type.subhead, styles.pillText, { color: colors.text }]}>Знакомые</Text>
+            <Text style={[type.subhead, styles.pillText, { color: colors.text }]}>{t('rooms.menu.friends')}</Text>
           </Pressable>
-          <IconButton label="Настройки войса" onPress={() => router.push('/rooms/settings')}>
+          <IconButton label={t('rooms.menu.settingsLabel')} onPress={() => router.push('/rooms/settings')}>
             <GearIcon color={colors.text} />
           </IconButton>
         </View>
       </View>
-      <Text style={[type.body, styles.subtitle, { color: colors.muted }]}>Анонимные комнаты для знакомства</Text>
+      <Text style={[type.body, styles.subtitle, { color: colors.muted }]}>{t('rooms.menu.subtitle')}</Text>
 
       {/* Крупная карточка ближайшей комнаты */}
       <View style={[styles.card, { backgroundColor: colors.fill }]}>
         {kind === 'loading' ? <ActivityIndicator color={colors.accent} /> : null}
         {kind === 'none' ? (
           <>
-            <Text style={[type.title, { color: colors.text }]}>Комнат пока нет</Text>
-            <Text style={[type.subhead, { color: colors.muted }]}>Как только появится расписание, вход будет здесь</Text>
+            <Text style={[type.title, { color: colors.text }]}>{t('rooms.noRooms')}</Text>
+            <Text style={[type.subhead, { color: colors.muted }]}>{t('rooms.noRoomsHint')}</Text>
           </>
         ) : null}
         {next ? (
@@ -95,13 +96,13 @@ export function VoiceMenu() {
               {next.title}
             </Text>
             <Text style={[type.subhead, { color: colors.muted }]}>
-              Начало в {formatClock(new Date(next.startsAt))} · {next.durationMinutes} мин
+              {t('rooms.menu.startsAt', { time: formatClock(new Date(next.startsAt)), duration: t('rooms.time.minutesShort', { minutes: next.durationMinutes }) })}
             </Text>
             <View style={styles.cardButton}>
               {joinable ? (
-                <Button title="Войти" onPress={enter} />
+                <Button title={t('rooms.enter')} onPress={enter} />
               ) : (
-                <Button variant="secondary" title="Напомнить" onPress={() => router.push('/rooms/settings')} />
+                <Button variant="secondary" title={t('rooms.menu.remind')} onPress={() => router.push('/rooms/settings')} />
               )}
             </View>
           </>
@@ -110,16 +111,16 @@ export function VoiceMenu() {
 
       <View style={styles.schedule}>
         <Text accessibilityRole="header" style={[type.title, { color: colors.text }]}>
-          Расписание на неделю
+          {t('rooms.menu.week')}
         </Text>
         {slots.status === 'error' ? (
           <View style={styles.notice}>
             <ErrorText>{slots.message}</ErrorText>
-            <Button variant="secondary" title="Повторить" onPress={reload} />
+            <Button variant="secondary" title={t('common.retry')} onPress={reload} />
           </View>
         ) : null}
         {slots.status === 'ready' && groups.length === 0 ? (
-          <Text style={[type.body, styles.empty, { color: colors.muted }]}>На этой неделе комнат нет</Text>
+          <Text style={[type.body, styles.empty, { color: colors.muted }]}>{t('rooms.menu.emptyWeek')}</Text>
         ) : null}
         {groups.map((group) => (
           <View key={group.key}>
@@ -134,10 +135,10 @@ export function VoiceMenu() {
                   {slot.state === 'live' ? (
                     <View style={styles.whenRow}>
                       <View style={[styles.liveDot, { backgroundColor: colors.highlight }]} />
-                      <Text style={[type.footnote, styles.when, { color: colors.live }]}>Идёт сейчас</Text>
+                      <Text style={[type.footnote, styles.when, { color: colors.live }]}>{t('rooms.liveNow')}</Text>
                     </View>
                   ) : (
-                    <Text style={[type.footnote, { color: colors.muted }]}>{slot.durationMinutes} мин</Text>
+                    <Text style={[type.footnote, { color: colors.muted }]}>{t('rooms.time.minutesShort', { minutes: slot.durationMinutes })}</Text>
                   )}
                 </View>
               </View>

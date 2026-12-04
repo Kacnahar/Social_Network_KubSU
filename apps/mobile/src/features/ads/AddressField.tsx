@@ -4,6 +4,7 @@ import { radius, type, useColors } from '../../ui/theme';
 import { getAddressIndex, searchAddresses, type KnownDistrict, type Suggestion } from './addressSearch';
 import { Collapsible } from './Collapsible';
 import { FloatingField } from './FloatingField';
+import { t } from '../../i18n';
 
 const MAX_SUGGESTIONS = 8;
 // Список не выше 4–5 строк (около 4,5, чтобы было видно, что он листается); остальное листается внутри, форма не двигается
@@ -13,7 +14,7 @@ const PAUSE_MS = 150;
 
 // Поле «Адрес» с подсказками как в поисковике: от двух букв снизу появляется список до 8 улиц, а после улицы и номера — дома.
 // Совпавшая часть жирным, справа серым город. Список плавно (150 мс) появляется и исчезает; адрес всегда можно ввести вручную.
-export function AddressField({ value, onChangeText, onPickDistrict, label = 'Адрес', maxLength }: { value: string; onChangeText: (text: string) => void; onPickDistrict: (district: Exclude<KnownDistrict, null>) => void; label?: string; maxLength?: number }) {
+export function AddressField({ value, onChangeText, onPickDistrict, label = t('ads.address.label'), maxLength }: { value: string; onChangeText: (text: string) => void; onPickDistrict: (district: Exclude<KnownDistrict, null>) => void; label?: string; maxLength?: number }) {
   const colors = useColors();
   const [focused, setFocused] = useState(false);
   // Поиск с небольшой паузой, чтобы не тормозить при вводе
@@ -66,7 +67,7 @@ export function AddressField({ value, onChangeText, onPickDistrict, label = 'А�
         >
           <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator style={[styles.scroll, scrollWeb]}>
           {shown.length === 0 ? (
-            <Text style={[type.subhead, styles.empty, { color: colors.muted }]}>Ничего не найдено</Text>
+            <Text style={[type.subhead, styles.empty, { color: colors.muted }]}>{t('common.nothingFound')}</Text>
           ) : (
             shown.map((item, index) => (
               <Pressable

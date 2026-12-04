@@ -13,6 +13,7 @@ import { type DistrictChoice, AMENITIES, AUDIENCES, DISTRICTS, HOUSING_TYPES, RE
 import { EMPLOYMENTS, JOB_EXPERIENCES, JOB_FIELDS, SCHEDULES, WORK_FORMATS, type JobSchedule } from './job';
 import { digitsOf, groupDigits, ITEM_CATEGORIES, ITEM_CONDITIONS } from './sell';
 import { EXPERIENCES, SERVICE_AUDIENCES, SERVICE_CATEGORIES, SERVICE_FORMATS, TIME_SLOTS, type Experience, type ServiceAudience, type TimeSlot } from './service';
+import { t } from '../../i18n';
 
 // Варианты без «Не указать»: в фильтре он не нужен
 type Without<T extends string> = Exclude<T, 'skip'>;
@@ -43,18 +44,18 @@ export function FilterSheet({ visible, filters, ads, query, onApply, onClose }: 
   return (
     <BottomSheet
       visible={visible}
-      title="Фильтры"
+      title={t('ads.filterSheet.title')}
       height={0.94}
       onClose={onClose}
       headerRight={
-        <Pressable accessibilityRole="button" accessibilityLabel="Сбросить" disabled={!active} hitSlop={10} onPress={() => setDraft(emptyFilters())} style={({ pressed }) => ({ opacity: !active ? 0.35 : pressed ? 0.5 : 1 })}>
-          <Text style={[type.subhead, { color: colors.textPrimary, fontWeight: '600' }]}>Сбросить</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('ads.filterSheet.reset')} disabled={!active} hitSlop={10} onPress={() => setDraft(emptyFilters())} style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: !active ? 0.35 : pressed ? 0.5 : 1 })}>
+          <Text style={[type.subhead, { color: colors.textPrimary, fontWeight: '600' }]}>{t('ads.filterSheet.reset')}</Text>
         </Pressable>
       }
     >
       <View style={styles.fill}>
         <ScrollView style={styles.fill} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          <SectionLabel>Категории</SectionLabel>
+          <SectionLabel>{t('ads.filterSheet.categories')}</SectionLabel>
           {/* Плитки по размеру надписи, по две в ряду (2×2) */}
           <View style={styles.tiles}>
             {[FILTER_CATEGORIES.slice(0, 2), FILTER_CATEGORIES.slice(2, 4)].map((row, index) => (
@@ -67,6 +68,7 @@ export function FilterSheet({ visible, filters, ads, query, onApply, onClose }: 
                       accessibilityRole="button"
                       accessibilityLabel={item.label}
                       accessibilityState={{ selected }}
+                      hitSlop={{ top: 6, bottom: 6 }}
                       onPress={() => setDraft((current) => selectCategory(current, item.value))}
                       style={({ pressed }) => [styles.tile, { backgroundColor: selected ? colors.primary : colors.fill, opacity: pressed ? 0.8 : 1 }]}
                     >
@@ -78,31 +80,31 @@ export function FilterSheet({ visible, filters, ads, query, onApply, onClose }: 
             ))}
           </View>
 
-          <SectionLabel>Общие</SectionLabel>
+          <SectionLabel>{t('ads.filterSheet.general')}</SectionLabel>
           <View>
             <View style={styles.pair}>
               <View style={styles.half}>
-                <FloatingField label="Цена от" value={groupDigits(draft.priceFrom)} onChangeText={(text) => set({ priceFrom: digitsOf(text) })} keyboardType="number-pad" inputMode="numeric" suffix="₽" />
+                <FloatingField label={t('ads.filterSheet.priceFrom')} value={groupDigits(draft.priceFrom)} onChangeText={(text) => set({ priceFrom: digitsOf(text) })} keyboardType="number-pad" inputMode="numeric" suffix={t('ads.filterSheet.currency')} />
               </View>
               <View style={styles.half}>
-                <FloatingField label="Цена до" value={groupDigits(draft.priceTo)} onChangeText={(text) => set({ priceTo: digitsOf(text) })} keyboardType="number-pad" inputMode="numeric" suffix="₽" />
+                <FloatingField label={t('ads.filterSheet.priceTo')} value={groupDigits(draft.priceTo)} onChangeText={(text) => set({ priceTo: digitsOf(text) })} keyboardType="number-pad" inputMode="numeric" suffix={t('ads.filterSheet.currency')} />
               </View>
             </View>
-            <GroupedFilterRow label="Район" groups={DISTRICT_GROUPS} keys={draft.districts.map((value) => `${value}|`)} onChange={(keys) => set({ districts: keys.map((key) => key.split('|')[0] as DistrictChoice) })} empty="Любой" />
+            <GroupedFilterRow label={t('ads.filterSheet.district')} groups={DISTRICT_GROUPS} keys={draft.districts.map((value) => `${value}|`)} onChange={(keys) => set({ districts: keys.map((key) => key.split('|')[0] as DistrictChoice) })} empty={t('ads.filterSheet.anyM')} />
             <CheckLine>
-              <Checkbox compact label="Только с фото" checked={draft.withPhoto} onChange={(withPhoto) => set({ withPhoto })} />
+              <Checkbox compact label={t('ads.filterSheet.withPhoto')} checked={draft.withPhoto} onChange={(withPhoto) => set({ withPhoto })} />
             </CheckLine>
           </View>
 
           {/* Вещи */}
           <Collapsible show={draft.category === 'items'}>
             <View style={styles.block}>
-              <SectionLabel>Вещи</SectionLabel>
+              <SectionLabel>{t('ads.filters.things')}</SectionLabel>
               <View>
-                <GroupedFilterRow label="Категория" groups={ITEM_CATEGORIES} keys={draft.itemKeys} onChange={(itemKeys) => set({ itemKeys })} />
-                <FilterMultiRow label="Состояние" values={draft.condition} options={ITEM_CONDITIONS} onChange={(condition) => set({ condition })} />
+                <GroupedFilterRow label={t('ads.filterSheet.category')} groups={ITEM_CATEGORIES} keys={draft.itemKeys} onChange={(itemKeys) => set({ itemKeys })} />
+                <FilterMultiRow label={t('ads.filterSheet.condition')} values={draft.condition} options={ITEM_CONDITIONS} onChange={(condition) => set({ condition })} />
                 <CheckLine>
-                  <Checkbox compact label="Договорная" checked={draft.negotiable} onChange={(negotiable) => set({ negotiable })} />
+                  <Checkbox compact label={t('ads.price.negotiable')} checked={draft.negotiable} onChange={(negotiable) => set({ negotiable })} />
                 </CheckLine>
               </View>
             </View>
@@ -111,27 +113,27 @@ export function FilterSheet({ visible, filters, ads, query, onApply, onClose }: 
           {/* Жильё */}
           <Collapsible show={draft.category === 'housing'}>
             <View style={styles.block}>
-              <SectionLabel>Жильё</SectionLabel>
+              <SectionLabel>{t('ads.filters.housing')}</SectionLabel>
               <View>
-                <FilterMultiRow label="Что сдаётся" values={draft.housingType} options={HOUSING_TYPES} onChange={(housingType) => set({ housingType })} />
-                <FilterMultiRow label="Срок" values={draft.term} options={RENT_TERM_CHOICES} onChange={(term) => set({ term })} />
-                <FilterMultiRow label="Комнат" values={draft.rooms} options={ROOMS_COUNTS} onChange={(rooms) => set({ rooms })} />
+                <FilterMultiRow label={t('ads.filterSheet.housingType')} values={draft.housingType} options={HOUSING_TYPES} onChange={(housingType) => set({ housingType })} />
+                <FilterMultiRow label={t('ads.filterSheet.term')} values={draft.term} options={RENT_TERM_CHOICES} onChange={(term) => set({ term })} />
+                <FilterMultiRow label={t('ads.filterSheet.rooms')} values={draft.rooms} options={ROOMS_COUNTS} onChange={(rooms) => set({ rooms })} />
                 <View style={styles.pair}>
                   <View style={styles.half}>
-                    <FloatingField label="Площадь от" value={draft.areaFrom} onChangeText={(text) => set({ areaFrom: digitsOf(text).slice(0, 4) })} keyboardType="number-pad" inputMode="numeric" suffix="м²" />
+                    <FloatingField label={t('ads.filterSheet.areaFrom')} value={draft.areaFrom} onChangeText={(text) => set({ areaFrom: digitsOf(text).slice(0, 4) })} keyboardType="number-pad" inputMode="numeric" suffix={t('ads.filterSheet.areaUnit')} />
                   </View>
                   <View style={styles.half}>
-                    <FloatingField label="до" value={draft.areaTo} onChangeText={(text) => set({ areaTo: digitsOf(text).slice(0, 4) })} keyboardType="number-pad" inputMode="numeric" suffix="м²" />
+                    <FloatingField label={t('ads.filterSheet.areaTo')} value={draft.areaTo} onChangeText={(text) => set({ areaTo: digitsOf(text).slice(0, 4) })} keyboardType="number-pad" inputMode="numeric" suffix={t('ads.filterSheet.areaUnit')} />
                   </View>
                 </View>
-                <FilterMultiRow label="С кем" values={draft.audience} options={AUDIENCES} onChange={(audience) => set({ audience })} />
-                <FilterMultiRow label="Время до университета" values={draft.timeToUni} options={TIME_TO_UNI_FILTERS} onChange={(timeToUni) => set({ timeToUni })} />
-                <FilterMultiRow label="Удобства" values={draft.amenities} options={AMENITIES} onChange={(amenities) => set({ amenities })} empty="Любые" />
+                <FilterMultiRow label={t('ads.filterSheet.audience')} values={draft.audience} options={AUDIENCES} onChange={(audience) => set({ audience })} />
+                <FilterMultiRow label={t('ads.filterSheet.timeToUni')} values={draft.timeToUni} options={TIME_TO_UNI_FILTERS} onChange={(timeToUni) => set({ timeToUni })} />
+                <FilterMultiRow label={t('ads.filterSheet.amenities')} values={draft.amenities} options={AMENITIES} onChange={(amenities) => set({ amenities })} empty={t('ads.filterSheet.anyP')} />
                 <CheckLine>
-                  <Checkbox compact label="Коммунальные включены" checked={draft.utilitiesIncluded} onChange={(utilitiesIncluded) => set({ utilitiesIncluded })} />
+                  <Checkbox compact label={t('ads.filterSheet.utilitiesIncluded')} checked={draft.utilitiesIncluded} onChange={(utilitiesIncluded) => set({ utilitiesIncluded })} />
                 </CheckLine>
                 <CheckLine>
-                  <Checkbox compact label="Можно с животными" checked={draft.pets} onChange={(pets) => set({ pets })} />
+                  <Checkbox compact label={t('ads.filterSheet.pets')} checked={draft.pets} onChange={(pets) => set({ pets })} />
                 </CheckLine>
               </View>
             </View>
@@ -140,15 +142,15 @@ export function FilterSheet({ visible, filters, ads, query, onApply, onClose }: 
           {/* Услуги */}
           <Collapsible show={draft.category === 'services'}>
             <View style={styles.block}>
-              <SectionLabel>Услуги</SectionLabel>
+              <SectionLabel>{t('ads.sections.services.label')}</SectionLabel>
               <View>
-                <GroupedFilterRow label="Категория" groups={SERVICE_CATEGORIES} keys={draft.serviceKeys} onChange={(serviceKeys) => set({ serviceKeys, serviceAudience: asksAudienceIn(serviceKeys) ? draft.serviceAudience : [] })} />
+                <GroupedFilterRow label={t('ads.filterSheet.category')} groups={SERVICE_CATEGORIES} keys={draft.serviceKeys} onChange={(serviceKeys) => set({ serviceKeys, serviceAudience: asksAudienceIn(serviceKeys) ? draft.serviceAudience : [] })} />
                 <Collapsible show={asksAudienceIn(draft.serviceKeys)}>
-                  <FilterMultiRow label="Для кого" values={draft.serviceAudience} options={AUDIENCE_OPTIONS} onChange={(serviceAudience) => set({ serviceAudience })} />
+                  <FilterMultiRow label={t('ads.detail.specs.forWhom')} values={draft.serviceAudience} options={AUDIENCE_OPTIONS} onChange={(serviceAudience) => set({ serviceAudience })} />
                 </Collapsible>
-                <FilterMultiRow label="Формат" values={draft.serviceFormats} options={SERVICE_FORMATS} onChange={(serviceFormats) => set({ serviceFormats })} empty="Любой" />
-                <FilterMultiRow label="Опыт" values={draft.serviceExperience} options={EXPERIENCE_OPTIONS} onChange={(serviceExperience) => set({ serviceExperience })} />
-                <FilterMultiRow label="Когда удобно" values={draft.serviceTimes} options={TIME_OPTIONS} onChange={(serviceTimes) => set({ serviceTimes })} empty="Любое" last />
+                <FilterMultiRow label={t('ads.detail.specs.format')} values={draft.serviceFormats} options={SERVICE_FORMATS} onChange={(serviceFormats) => set({ serviceFormats })} empty={t('ads.filterSheet.anyM')} />
+                <FilterMultiRow label={t('ads.detail.specs.experience')} values={draft.serviceExperience} options={EXPERIENCE_OPTIONS} onChange={(serviceExperience) => set({ serviceExperience })} />
+                <FilterMultiRow label={t('ads.detail.specs.whenConvenient')} values={draft.serviceTimes} options={TIME_OPTIONS} onChange={(serviceTimes) => set({ serviceTimes })} empty={t('ads.filterSheet.anyN')} last />
               </View>
             </View>
           </Collapsible>
@@ -156,16 +158,16 @@ export function FilterSheet({ visible, filters, ads, query, onApply, onClose }: 
           {/* Вакансии */}
           <Collapsible show={draft.category === 'jobs'}>
             <View style={styles.block}>
-              <SectionLabel>Вакансии</SectionLabel>
+              <SectionLabel>{t('ads.sections.jobs.label')}</SectionLabel>
               <View>
-                <GroupedFilterRow label="Сфера" groups={JOB_FIELDS} keys={draft.jobKeys} onChange={(jobKeys) => set({ jobKeys })} />
-                <FilterMultiRow label="Занятость" values={draft.employment} options={EMPLOYMENTS} onChange={(employment) => set({ employment })} empty="Любая" />
-                <FilterMultiRow label="График" values={draft.schedule} options={SCHEDULE_OPTIONS} onChange={(schedule) => set({ schedule })} empty="Любой" />
-                <FilterMultiRow label="Формат" values={draft.workFormat} options={WORK_FORMATS} onChange={(workFormat) => set({ workFormat })} />
-                <FilterMultiRow label="Опыт" values={draft.jobExperience} options={JOB_EXPERIENCES} onChange={(jobExperience) => set({ jobExperience })} />
-                <FloatingField label="Зарплата от" value={groupDigits(draft.salaryFrom)} onChangeText={(text) => set({ salaryFrom: digitsOf(text) })} keyboardType="number-pad" inputMode="numeric" suffix="₽" />
+                <GroupedFilterRow label={t('ads.detail.specs.field')} groups={JOB_FIELDS} keys={draft.jobKeys} onChange={(jobKeys) => set({ jobKeys })} />
+                <FilterMultiRow label={t('ads.filterSheet.employment')} values={draft.employment} options={EMPLOYMENTS} onChange={(employment) => set({ employment })} empty={t('ads.filterSheet.anyF')} />
+                <FilterMultiRow label={t('ads.detail.specs.schedule')} values={draft.schedule} options={SCHEDULE_OPTIONS} onChange={(schedule) => set({ schedule })} empty={t('ads.filterSheet.anyM')} />
+                <FilterMultiRow label={t('ads.detail.specs.format')} values={draft.workFormat} options={WORK_FORMATS} onChange={(workFormat) => set({ workFormat })} />
+                <FilterMultiRow label={t('ads.detail.specs.experience')} values={draft.jobExperience} options={JOB_EXPERIENCES} onChange={(jobExperience) => set({ jobExperience })} />
+                <FloatingField label={t('ads.filterSheet.salaryFrom')} value={groupDigits(draft.salaryFrom)} onChangeText={(text) => set({ salaryFrom: digitsOf(text) })} keyboardType="number-pad" inputMode="numeric" suffix={t('ads.filterSheet.currency')} />
                 <CheckLine>
-                  <Checkbox compact label="Можно совмещать с учёбой" checked={draft.studyFriendly} onChange={(studyFriendly) => set({ studyFriendly })} />
+                  <Checkbox compact label={t('ads.detail.studyFriendly')} checked={draft.studyFriendly} onChange={(studyFriendly) => set({ studyFriendly })} />
                 </CheckLine>
               </View>
             </View>

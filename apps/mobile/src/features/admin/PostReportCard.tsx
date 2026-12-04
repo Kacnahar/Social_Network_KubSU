@@ -13,6 +13,7 @@ import { radius, type, useColors } from '../../ui/theme';
 import { banAccount, dismissPostReport, removeReportedRecord, unbanAccount } from './api';
 import { BanControl } from './BanControl';
 import { ACCOUNT_BAN_DAY_OPTIONS, offenderBannedText, photoPreview, postReportTitle, postReporterLabel, reportsOnTargetNote, resolutionLabel } from './format';
+import { t } from '../../i18n';
 
 const THUMB = 72;
 
@@ -52,14 +53,14 @@ export function PostReportCard({ report, now, onDone }: Props) {
         <Text style={[type.footnote, { color: colors.muted }]}>{formatPostTime(new Date(report.createdAt), now)}</Text>
       </View>
       {note ? <Body muted>{note}</Body> : null}
-      <Body>Причина: {report.reason || 'не указана'}</Body>
+      <Body>{t('admin.reason', { reason: report.reason || t('admin.notSpecifiedF') })}</Body>
       <Body muted>{postReporterLabel(report.reporter)}</Body>
 
       {target ? (
         <View style={[styles.record, { backgroundColor: colors.fill }]}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Открыть профиль: ${target.author.displayName}`}
+            accessibilityLabel={t('admin.openProfile', { name: target.author.displayName })}
             onPress={() => router.push(`/profiles/${target.author.profileId}`)}
             style={({ pressed }) => [styles.author, { opacity: pressed ? 0.7 : 1 }]}
           >
@@ -76,17 +77,17 @@ export function PostReportCard({ report, now, onDone }: Props) {
                 <Image
                   key={`${photo.url}-${index}`}
                   source={{ uri: mediaUrl(photo.url) ?? undefined }}
-                  accessibilityLabel={`Фото ${index + 1}`}
+                  accessibilityLabel={t('admin.photoN', { n: index + 1 })}
                   style={[styles.thumb, { backgroundColor: colors.card }]}
                   resizeMode="cover"
                 />
               ))}
-              {more > 0 ? <Text style={[type.subhead, { color: colors.muted }]}>ещё {more}</Text> : null}
+              {more > 0 ? <Text style={[type.subhead, { color: colors.muted }]}>{t('admin.morePhotos', { count: more })}</Text> : null}
             </View>
           ) : null}
         </View>
       ) : (
-        <Body muted>Запись уже удалена</Body>
+        <Body muted>{t('admin.recordDeleted')}</Body>
       )}
 
       {offender ? (
@@ -94,12 +95,12 @@ export function PostReportCard({ report, now, onDone }: Props) {
           {target === null ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Открыть профиль: ${offender.displayName}`}
+              accessibilityLabel={t('admin.openProfile', { name: offender.displayName })}
               onPress={() => router.push(`/profiles/${offender.profileId}`)}
               style={({ pressed }) => [styles.author, { opacity: pressed ? 0.7 : 1 }]}
             >
               <Text numberOfLines={1} style={[type.headline, styles.authorName, { color: colors.text }]}>
-                Автор записи: {offender.displayName}
+                {t('admin.recordAuthor', { name: offender.displayName })}
               </Text>
             </Pressable>
           ) : null}
@@ -108,7 +109,7 @@ export function PostReportCard({ report, now, onDone }: Props) {
               <Body muted>{offenderBannedText(offender.bannedUntil)}</Body>
               <Button
                 variant="secondary"
-                title="Снять запрет"
+                title={t('admin.unban')}
                 onPress={() => void act('unban', () => unbanAccount(token, offender.profileId))}
                 loading={busy === 'unban'}
                 disabled={busy !== null}
@@ -117,9 +118,9 @@ export function PostReportCard({ report, now, onDone }: Props) {
           ) : (
             <BanControl
               options={ACCOUNT_BAN_DAY_OPTIONS}
-              startTitle="Запретить автору публиковать"
-              confirmTitle="Запретить"
-              hint="Он сможет входить и смотреть, но не публиковать, лайкать и комментировать"
+              startTitle={t('admin.banAuthor')}
+              confirmTitle={t('admin.banConfirm')}
+              hint={t('admin.banHint')}
               busy={busy === 'ban'}
               disabled={busy !== null}
               onConfirm={(days) => void act('ban', () => banAccount(token, offender.profileId, days))}
@@ -131,17 +132,17 @@ export function PostReportCard({ report, now, onDone }: Props) {
       {report.status === 'closed' ? (
         <Body muted>{resolutionLabel(report.resolution)}</Body>
       ) : target === null ? (
-        <Button variant="secondary" title="Закрыть жалобу" onPress={() => void act('remove')} loading={busy === 'remove'} />
+        <Button variant="secondary" title={t('admin.closeReport')} onPress={() => void act('remove')} loading={busy === 'remove'} />
       ) : confirming ? (
         <>
-          <Body>Удалить запись без возможности вернуть?</Body>
-          <Button variant="danger" title="Да, удалить" onPress={() => void act('remove')} loading={busy === 'remove'} disabled={busy !== null} />
-          <Button variant="plain" title="Отмена" onPress={() => setConfirming(false)} disabled={busy !== null} />
+          <Body>{t('admin.deleteRecordConfirm')}</Body>
+          <Button variant="danger" title={t('admin.yesDelete')} onPress={() => void act('remove')} loading={busy === 'remove'} disabled={busy !== null} />
+          <Button variant="plain" title={t('common.cancel')} onPress={() => setConfirming(false)} disabled={busy !== null} />
         </>
       ) : (
         <>
-          <Button variant="danger" title="Удалить запись" onPress={() => setConfirming(true)} disabled={busy !== null} />
-          <Button variant="secondary" title="Оставить запись" onPress={() => void act('dismiss')} loading={busy === 'dismiss'} disabled={busy !== null} />
+          <Button variant="danger" title={t('admin.deleteRecord')} onPress={() => setConfirming(true)} disabled={busy !== null} />
+          <Button variant="secondary" title={t('admin.keepRecord')} onPress={() => void act('dismiss')} loading={busy === 'dismiss'} disabled={busy !== null} />
         </>
       )}
       <ErrorText>{error}</ErrorText>

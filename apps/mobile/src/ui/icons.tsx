@@ -138,6 +138,15 @@ export function PlusIcon({ color, size = 18 }: { color: string; size?: number })
   );
 }
 
+// Жирный плюс для маленьких кнопок-значков на аватарках (виден и в кружке 24 px)
+export function PlusBoldIcon({ color, size = 12 }: { color: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M12 3.5V20.5M3.5 12H20.5" stroke={color} strokeWidth={3.6} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
 // Шеврон «назад»: тонкий уголок, линия той же толщины, что у «+»
 export function BackIcon({ color, size = 22 }: { color: string; size?: number }) {
   return (
@@ -334,14 +343,13 @@ export function BellIcon({ color }: { color: string }) {
   );
 }
 
-// Динамик с волной — звук
-export function SpeakerIcon({ color }: { color: string }) {
+// Перевод: знак иероглифа и буква «A»
+export function TranslateIcon({ color }: { color: string }) {
   return (
-    <View style={styles.box}>
-      <View style={{ position: 'absolute', left: 3, top: 9, width: 5, height: 6, backgroundColor: color, borderRadius: 1 }} />
-      <View style={{ position: 'absolute', left: 8, top: 5, width: 0, height: 0, borderTopWidth: 7, borderBottomWidth: 7, borderRightWidth: 7, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderRightColor: color }} />
-      <View style={{ position: 'absolute', left: 14, top: 8, width: 6, height: 8, borderRightWidth: W, borderRadius: 4, borderColor: color }} />
-    </View>
+    <Svg width={24} height={24} viewBox="0 0 24 24">
+      <Path d="M4 6h9M8.5 4v2M6 6c0 3.5 2.2 6 5.5 7.5M12 6c-.5 3-3 6-7 8" stroke={color} strokeWidth={W} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <Path d="M13 20l3.5-9 3.5 9M14.3 17h4.4" stroke={color} strokeWidth={W} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </Svg>
   );
 }
 

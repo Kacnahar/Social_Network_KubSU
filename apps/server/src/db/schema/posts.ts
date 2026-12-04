@@ -1,7 +1,7 @@
 // Таблицы МОДУЛЯ «Посты». Работают с открытым профилем; о комнатах и персоне ничего не знают.
 
 import type { Gif } from '@app/shared';
-import { integer, jsonb, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
+import { index, integer, jsonb, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
 import { id, time } from './columns';
 import { mediaFiles, profiles } from './core';
 
@@ -42,7 +42,7 @@ export const postLikes = pgTable(
       .references(() => profiles.id, { onDelete: 'cascade' }),
     createdAt: time('created_at').notNull(),
   },
-  (table) => [primaryKey({ columns: [table.postId, table.profileId] })],
+  (table) => [primaryKey({ columns: [table.postId, table.profileId] }), index('post_likes_profile_created_idx').on(table.profileId, table.createdAt)],
 );
 
 export const postComments = pgTable('post_comments', {
@@ -57,6 +57,20 @@ export const postComments = pgTable('post_comments', {
   gif: jsonb('gif').$type<Gif>(),
   createdAt: time('created_at').notNull(),
 });
+
+export const commentLikes = pgTable(
+  'comment_likes',
+  {
+    commentId: uuid('comment_id')
+      .notNull()
+      .references(() => postComments.id, { onDelete: 'cascade' }),
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    createdAt: time('created_at').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.commentId, table.profileId] }), index('comment_likes_profile_created_idx').on(table.profileId, table.createdAt)],
+);
 
 // Жалобы на посты и комментарии. Разбирать их будет админ (админка — позже)
 export const postReports = pgTable('post_reports', {

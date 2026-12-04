@@ -11,14 +11,17 @@ import { Avatar } from '../../ui/Avatar';
 import { Button, ErrorText, noOutline } from '../../ui/components';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { CommentButton, LikeButton } from '../../ui/ActionButtons';
-import { CloseIcon, DotsIcon, FlagIcon, GifIcon, SendIcon, TrashIcon } from '../../ui/icons';
+import { BlockIcon, CloseIcon, DotsIcon, FlagIcon, GifIcon, SendIcon, TrashIcon } from '../../ui/icons';
 import { useNickname } from '../../ui/nicknameStore';
 import { Popover, PopoverItem, PopoverSeparator, useAnchor, type Rect } from '../../ui/Popover';
-import { plural } from '../../ui/plural';
+import { showToast } from '../../ui/toastStore';
 import { type, useColors, useReduceMotion } from '../../ui/theme';
 import { GIF_PLACEHOLDER, rememberCommentGif, useCommentGif, visibleCommentText } from './commentGifs';
-import { addComment, deleteComment, getComments, reportComment } from './api';
-import { ancestorsOf, buildTree, isCommentLiked, likeCountOf, parentOfComment, rememberReply, toggleCommentLike, visibleReplies, type TreeNode } from './commentThreads';
+import { addComment, deleteComment, getComments, reportComment, setCommentLike } from './api';
+import { ancestorsOf, buildTree, parentOfComment, rememberReply, visibleReplies, withoutBlocked, type TreeNode } from './commentThreads';
+import { useBlockedIds } from '../blocks/store';
+import { useBlockAction } from '../blocks/useBlockAction';
+import { t } from '../../i18n';
 
 type State =
   | { status: 'loading' }
@@ -110,7 +113,22 @@ export function useComments(postId: string, onCountChange: (delta: number) => vo
     onCountChange(-1);
   };
 
-  return { state, load, loadMore, loadingMore, moreError, draft, setDraft, draftGif, setDraftGif, replyTo, setReplyTo, send, sending, sendError, removed, lastAdded };
+  // Лайк комментария хранит сервер; на экране показываем его ответ
+  const like = async (comment: Comment) => {
+    try {
+      const result = await setCommentLike(token, comment.commentId, !comment.likedByMe);
+      setState((current) =>
+        current.status === 'ready'
+          ? { ...current, comments: current.comments.map((item) => (item.commentId === comment.commentId ? { ...item, ...result } : item)) }
+          : current,
+      );
+    } catch (caught) {
+      const message = await fail(caught);
+      if (message !== null) showToast(message);
+    }
+  };
+
+  return { like, state, load, loadMore, loadingMore, moreError, draft, setDraft, draftGif, setDraftGif, replyTo, setReplyTo, send, sending, sendError, removed, lastAdded };
 }
 
 type CommentsApi = ReturnType<typeof useComments>;
@@ -134,12 +152,16 @@ type CommentListProps = {
   onReply: (comment: Comment) => void;
   // Номер профиля автора поста: у его комментариев значок «Автор»
   postAuthorId?: string;
+  // Комментарий, к которому надо прокрутить и подсветить (переход из «Мне нравится»)
+  highlightId?: string;
+  onFocusRow?: (row: ComponentRef<typeof View>) => void;
 };
 
-export function CommentList({ comments, now, canReact, onReply, postAuthorId }: CommentListProps) {
+export function CommentList({ comments, now, canReact, onReply, postAuthorId, highlightId, onFocusRow }: CommentListProps) {
   const colors = useColors();
   const { state } = comments;
-  const tree = state.status === 'ready' ? buildTree(state.comments, parentOfComment) : [];
+  const blockedIds = useBlockedIds();
+  const tree = state.status === 'ready' ? buildTree(withoutBlocked(state.comments, blockedIds, parentOfComment), parentOfComment) : [];
 
   // Раскрытые «Показать ещё» (по номеру комментария-родителя)
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
@@ -156,6 +178,20 @@ export function CommentList({ comments, now, canReact, onReply, postAuthorId }: 
     if (added?.parentId) expand([added.parentId, ...ancestorsOf(added.parentId)]);
   }, [added]);
 
+  // Нужный комментарий может быть в следующей порции или в свёрнутой ветке: догружаем и раскрываем
+  const present = state.status === 'ready' && highlightId !== undefined && state.comments.some((comment) => comment.commentId === highlightId);
+  const missingReported = useRef(false);
+  useEffect(() => {
+    if (!highlightId || state.status !== 'ready') return;
+    if (present) return expand(ancestorsOf(highlightId));
+    if (state.nextCursor) {
+      if (!comments.loadingMore && !comments.moreError) void comments.loadMore();
+    } else if (!missingReported.current) {
+      missingReported.current = true;
+      showToast(t('feed.comments.deleted'));
+    }
+  }, [highlightId, present, state, comments.loadingMore, comments.moreError]);
+
   // Что уже было на экране: всё новое появляется плавно
   const known = useRef<Set<string> | null>(null);
   const firstLoad = known.current === null;
@@ -166,7 +202,7 @@ export function CommentList({ comments, now, canReact, onReply, postAuthorId }: 
     known.current = new Set(ids);
   });
 
-  const shared = { now, canReact, onReply, postAuthorId, expanded, expand, isNew: (id: string) => !firstLoad && knownNow !== null && !knownNow.has(id), onRemoved: comments.removed };
+  const shared = { highlightId, onFocusRow, onLike: comments.like, now, canReact, onReply, postAuthorId, expanded, expand, isNew: (id: string) => !firstLoad && knownNow !== null && !knownNow.has(id), onRemoved: comments.removed };
 
   return (
     <View style={styles.list}>
@@ -174,12 +210,12 @@ export function CommentList({ comments, now, canReact, onReply, postAuthorId }: 
       {state.status === 'error' ? (
         <View style={styles.notice}>
           <ErrorText>{state.message}</ErrorText>
-          <Button variant="secondary" title="Повторить" onPress={() => void comments.load()} />
+          <Button variant="secondary" title={t('common.retry')} onPress={() => void comments.load()} />
         </View>
       ) : null}
       {state.status === 'ready' && tree.length === 0 ? (
         <Text style={[type.body, styles.empty, { color: colors.muted }]}>
-          Пока нет комментариев.{canReact ? ' Будьте первым' : ''}
+          {canReact ? t('feed.comments.emptyFirst') : t('feed.comments.empty')}
         </Text>
       ) : null}
 
@@ -190,7 +226,7 @@ export function CommentList({ comments, now, canReact, onReply, postAuthorId }: 
       {state.status === 'ready' && state.nextCursor ? (
         <View style={styles.notice}>
           <ErrorText>{comments.moreError}</ErrorText>
-          <Button variant="secondary" title="Показать ещё" onPress={() => void comments.loadMore()} loading={comments.loadingMore} />
+          <Button variant="secondary" title={t('common.showMore')} onPress={() => void comments.loadMore()} loading={comments.loadingMore} />
         </View>
       ) : null}
     </View>
@@ -206,6 +242,9 @@ type Shared = {
   expand: (ids: string[]) => void;
   isNew: (commentId: string) => boolean;
   onRemoved: (commentId: string) => void;
+  onLike: (comment: Comment) => Promise<void>;
+  highlightId?: string;
+  onFocusRow?: (row: ComponentRef<typeof View>) => void;
 };
 
 // Появление: прозрачность и лёгкий сдвиг (при «Уменьшении движения» — сразу)
@@ -252,7 +291,7 @@ function NodeView({ node, sibling, animate = false, ...shared }: { node: TreeNod
                 <View pointerEvents="none" style={[styles.elbow, { borderColor: colors.border }]} />
                 <Pressable accessibilityRole="button" hitSlop={8} onPress={() => shared.expand([node.comment.commentId])} style={({ pressed }) => [styles.moreReplies, { opacity: pressed ? 0.6 : 1 }]}>
                   <Text style={[type.footnote, styles.link, { color: colors.muted }]}>
-                    Показать ещё {hidden} {plural(hidden, 'ответ', 'ответа', 'ответов')}
+                    {t('feed.comments.showMoreReplies', { count: hidden })}
                   </Text>
                 </Pressable>
               </View>
@@ -276,7 +315,7 @@ function MentionLine({ comment, mention }: { comment: Comment; mention: Comment 
   const localGif = useCommentGif(comment.commentId);
   // GIF с сервера; тестовая плитка — из памяти приложения
   const gif = comment.gif ?? localGif;
-  const text = visibleCommentText(comment.text, gif);
+  const text = visibleCommentText(comment.text, localGif);
   return (
     <View style={styles.mentionLine}>
       {text !== '' || mention ? (
@@ -295,7 +334,7 @@ function MentionLine({ comment, mention }: { comment: Comment; mention: Comment 
   );
 }
 
-function CommentRow({ node, lineBelow, now, canReact, onReply, onRemoved, postAuthorId }: { node: TreeNode; lineBelow: boolean } & Shared) {
+function CommentRow({ node, lineBelow, now, canReact, onReply, onRemoved, onLike, highlightId, onFocusRow, postAuthorId }: { node: TreeNode; lineBelow: boolean } & Shared) {
   const { comment } = node;
   const router = useRouter();
   const colors = useColors();
@@ -310,10 +349,29 @@ function CommentRow({ node, lineBelow, now, canReact, onReply, onRemoved, postAu
   const [busy, setBusy] = useState<'delete' | 'report' | null>(null);
   const [reported, setReported] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [liked, setLiked] = useState(() => isCommentLiked(comment.commentId));
   const canReport = !isMine && canReact && !reported;
-  const hasMenu = canReport || comment.canDelete;
-  const likes = likeCountOf(comment.commentId);
+  const canBlock = !isMine && canReact;
+  const block = useBlockAction();
+  const hasMenu = canReport || canBlock || comment.canDelete;
+
+  // Подсветка найденного комментария: сначала прокрутка к нему, потом мягкая вспышка
+  const highlighted = highlightId === comment.commentId;
+  const rowRef = useRef<ComponentRef<typeof View>>(null);
+  const flash = useRef(new Animated.Value(0)).current;
+  const focus = useRef(onFocusRow);
+  focus.current = onFocusRow;
+  useEffect(() => {
+    if (!highlighted) return;
+    const timer = setTimeout(() => {
+      if (rowRef.current) focus.current?.(rowRef.current);
+      Animated.sequence([
+        Animated.timing(flash, { toValue: 0.16, duration: 200, useNativeDriver: Platform.OS !== 'web' }),
+        Animated.delay(900),
+        Animated.timing(flash, { toValue: 0, duration: 700, useNativeDriver: Platform.OS !== 'web' }),
+      ]).start();
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [highlighted, flash]);
 
   const remove = async () => {
     setError(null);
@@ -342,17 +400,13 @@ function CommentRow({ node, lineBelow, now, canReact, onReply, onRemoved, postAu
     }
   };
 
-  const like = () => {
-    toggleCommentLike(comment.commentId);
-    setLiked(isCommentLiked(comment.commentId));
-  };
-
   return (
-    <View style={styles.row}>
+    <View ref={rowRef} collapsable={false} style={styles.row}>
+      {highlighted ? <Animated.View pointerEvents="none" style={[styles.flash, { backgroundColor: colors.primary, opacity: flash }]} /> : null}
       <View style={styles.avatarCol}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Открыть профиль: ${comment.author.displayName}`}
+          accessibilityLabel={t('feed.comments.openProfile', { name: comment.author.displayName })}
           onPress={() => router.push(isMine ? '/profile' : `/profiles/${comment.author.profileId}`)}
           style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
         >
@@ -372,7 +426,7 @@ function CommentRow({ node, lineBelow, now, canReact, onReply, onRemoved, postAu
           </Text>
           {isPostAuthor ? (
             <View style={[styles.badge, { backgroundColor: colors.surfaceSecondary }]}>
-              <Text style={[type.caption, styles.badgeText, { color: colors.textPrimary }]}>Автор</Text>
+              <Text style={[type.caption, styles.badgeText, { color: colors.textPrimary }]}>{t('feed.comments.author')}</Text>
             </View>
           ) : null}
           <View style={styles.flex} />
@@ -380,7 +434,7 @@ function CommentRow({ node, lineBelow, now, canReact, onReply, onRemoved, postAu
             <Pressable
               ref={anchor.ref}
               accessibilityRole="button"
-              accessibilityLabel={`Действия с комментарием: ${comment.author.displayName}`}
+              accessibilityLabel={t('feed.comments.actionsWith', { name: comment.author.displayName })}
               onPress={() =>
                 anchor.measure((rect) => {
                   setMenuAt(rect);
@@ -397,31 +451,45 @@ function CommentRow({ node, lineBelow, now, canReact, onReply, onRemoved, postAu
         <MentionLine comment={comment} mention={node.mentionOf} />
 
         <View style={styles.actions}>
-          <LikeButton liked={liked} count={likes} onPress={canReact ? like : undefined} size={18} />
+          <LikeButton liked={comment.likedByMe} count={comment.likeCount} onPress={canReact ? () => void onLike(comment) : undefined} size={18} />
           <CommentButton
             count={node.children.length}
             size={18}
-            label={`Ответить: ${comment.author.displayName}. Ответов: ${node.children.length}`}
+            label={t('feed.comments.replyLabel', { name: comment.author.displayName, count: node.children.length })}
             onPress={canReact ? () => onReply(comment) : undefined}
           />
         </View>
 
-        {reported ? <Text style={[type.footnote, { color: colors.muted }]}>Спасибо, мы проверим</Text> : null}
+        {reported ? <Text style={[type.footnote, { color: colors.muted }]}>{t('feed.comments.thanks')}</Text> : null}
 
         <Popover visible={menu === 'open'} anchor={menuAt} onClose={() => setMenu('closed')}>
           {canReport ? (
-            <PopoverItem compact first title="Пожаловаться" icon={<FlagIcon color={colors.textPrimary} />} onPress={() => { setMenu('closed'); void report(); }} />
+            <PopoverItem compact first title={t('common.report')} icon={<FlagIcon color={colors.textPrimary} />} onPress={() => { setMenu('closed'); void report(); }} />
           ) : null}
-          {comment.canDelete && canReport ? <PopoverSeparator /> : null}
+          {canBlock ? (
+            <PopoverItem
+              compact
+              danger
+              first={!canReport}
+              title={t('feed.comments.block')}
+              icon={<BlockIcon color={colors.danger} />}
+              onPress={() => {
+                setMenu('closed');
+                block.ask({ profileId: comment.author.profileId, displayName: comment.author.displayName });
+              }}
+            />
+          ) : null}
+          {comment.canDelete && (canReport || canBlock) ? <PopoverSeparator /> : null}
           {comment.canDelete ? (
-            <PopoverItem compact danger first={!canReport} title="Удалить" icon={<TrashIcon color={colors.danger} />} onPress={() => setMenu('confirm')} />
+            <PopoverItem compact danger first={!canReport && !canBlock} title={t('common.delete')} icon={<TrashIcon color={colors.danger} />} onPress={() => setMenu('confirm')} />
           ) : null}
         </Popover>
+        {block.dialog}
         <ConfirmDialog
           visible={menu === 'confirm'}
-          title="Удалить комментарий?"
-          message="Это действие нельзя отменить"
-          confirmTitle="Удалить"
+          title={t('feed.comments.deleteTitle')}
+          message={t('feed.comments.irreversible')}
+          confirmTitle={t('common.delete')}
           danger
           loading={busy === 'delete'}
           onConfirm={() => void remove()}
@@ -467,9 +535,9 @@ export function CommentComposer({ comments, focusKey }: { comments: CommentsApi;
       {comments.replyTo ? (
         <View style={[styles.replyChip, { backgroundColor: colors.accentTint }]}>
           <Text numberOfLines={1} style={[type.footnote, styles.replyText, { color: colors.accent }]}>
-            Ответ для @{replyHandle ?? comments.replyTo.author.displayName}
+            {t('feed.comments.replyTo', { name: replyHandle ?? comments.replyTo.author.displayName })}
           </Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Отменить ответ" hitSlop={10} onPress={() => comments.setReplyTo(null)}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('feed.comments.cancelReply')} hitSlop={10} onPress={() => comments.setReplyTo(null)}>
             <CloseIcon color={colors.accent} size={11} />
           </Pressable>
         </View>
@@ -482,7 +550,7 @@ export function CommentComposer({ comments, focusKey }: { comments: CommentsApi;
             <GifPreview gif={comments.draftGif} width={120} onFill />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Убрать GIF"
+              accessibilityLabel={t('feed.comments.removeGif')}
               hitSlop={11}
               onPress={() => comments.setDraftGif(null)}
               style={[styles.removeGif, { backgroundColor: colors.card, shadowColor: colors.shadow }]}
@@ -496,10 +564,10 @@ export function CommentComposer({ comments, focusKey }: { comments: CommentsApi;
           <Animated.View style={[styles.inputWrap, { height: inputH }]}>
             <TextInput
               ref={input}
-              accessibilityLabel="Написать комментарий"
+              accessibilityLabel={t('feed.comments.write')}
               value={comments.draft}
               onChangeText={comments.setDraft}
-              placeholder="Комментарий…"
+              placeholder={t('feed.comments.placeholder')}
               placeholderTextColor={colors.muted}
               selectionColor={colors.accent}
               maxLength={COMMENT_TEXT_MAX}
@@ -533,7 +601,7 @@ export function CommentComposer({ comments, focusKey }: { comments: CommentsApi;
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Отправить"
+            accessibilityLabel={t('common.send')}
             accessibilityState={{ disabled: !canSend, busy: comments.sending }}
             disabled={!canSend}
             onPress={() => void comments.send()}
@@ -563,6 +631,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', gap: 10, paddingVertical: ROW_PAD },
   avatarCol: { width: AVATAR },
+  flash: { position: 'absolute', left: -8, right: -8, top: 2, bottom: 2, borderRadius: 10 },
   // Линия вниз от аватарки к ответам
   stem: { position: 'absolute', left: LINE_X, top: AVATAR + 4, bottom: -ROW_PAD, width: LINE, borderRadius: 1 },
   body: { flex: 1, gap: 3, minWidth: 0 },

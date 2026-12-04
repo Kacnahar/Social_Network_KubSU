@@ -1,4 +1,5 @@
-import { ROLE_LABEL, PROFILE_NAME_MAX, updateProfileRequestSchema, type Profile } from '@app/shared';
+import { PROFILE_ABOUT_MAX, PROFILE_NAME_MAX, updateProfileRequestSchema, type Profile } from '@app/shared';
+import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -14,11 +15,11 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ApiError, updateProfile } from '../../lib/api';
+import { ApiError, checkUsername, updateProfile } from '../../lib/api';
 import { useSession, useSignedIn } from '../../lib/session';
 import { Avatar } from '../../ui/Avatar';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
-import { noOutline } from '../../ui/components';
+import { Button, noOutline } from '../../ui/components';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { CakeIcon, CameraIcon, CheckIcon, ChevronRightIcon, CloseIcon, GalleryIcon, OnlineIcon, PeopleIcon } from '../../ui/icons';
 import { CollapseRow } from '../../ui/CollapseRow';
@@ -27,10 +28,13 @@ import { RoleIcon } from '../auth/RoleIcon';
 import { useAvatarPhoto } from './useAvatarPhoto';
 import { BirthPicker } from './BirthPicker';
 import { birthLine, formatDate } from './birth';
-import { checkNickname, NICK_MAX, NICK_RULES, normalizeNickname } from '../../ui/nickname';
-import { setNickname, useNickname } from '../../ui/nicknameStore';
+import { checkNickname, NICK_MAX, nickRules, normalizeNickname } from '../../ui/nickname';
+import { roleName } from '../../ui/RoleBadge';
+import { t } from '../../i18n';
+import { useNickname } from '../../ui/nicknameStore';
 import { joinName, splitName } from '../../ui/plural';
-import { RoleBadge } from '../../ui/RoleBadge';
+import { RoleLabel } from '../../ui/RoleLabel';
+import { badgeFaculty, verificationOf } from '../../ui/verification';
 import { SearchField } from '../../ui/SearchField';
 import { type, useColors, useReduceMotion } from '../../ui/theme';
 import { showToast } from '../../ui/toastStore';
@@ -38,9 +42,12 @@ import { filterFaculties, shortFaculty } from './faculties';
 import { detectService, MAX_LINKS, normalizeLink } from './links';
 import { ServiceLogo } from './ServiceLogo';
 import { DEFAULT_EXTRAS, type ProfileExtras } from './profileExtras';
-import { setExtras, useExtras } from './profileExtrasStore';
+import { useExtras } from './profileExtrasStore';
+import { toIsoDate } from './isoDate';
+import { rememberProfile } from './profileCache';
 
-const ABOUT_MAX = 150;
+// Лимит «О себе» — общий с сервером
+const ABOUT_MAX = PROFILE_ABOUT_MAX;
 const COURSES = ['1', '2', '3', '4', '5'] as const;
 
 type Props = { initial: Profile; onSaved: (profile: Profile) => void; onClose: () => void };
@@ -52,6 +59,11 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
   const { token, account } = useSignedIn();
   const { forgetSession } = useSession();
   const isStudent = account.role === 'student';
+  const router = useRouter();
+  // Факультет и курс студента задаёт только подтверждение статуса: подтверждённому они видны без права менять, неподтверждённому их нет
+  const verification = verificationOf(initial.displayName);
+  const verifiedStudent = isStudent && badgeFaculty(verification) !== null;
+  const unverifiedStudent = isStudent && !verifiedStudent;
   const savedNick = useNickname(initial.profileId);
   const savedExtras = useExtras(initial.profileId);
   // Начальные значения запоминаем один раз: «изменено» — это отличие от них
@@ -104,24 +116,40 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
 
   const setExtra = <K extends keyof ProfileExtras>(key: K, value: ProfileExtras[K]) => setExtrasState((current) => ({ ...current, [key]: value }));
 
-  // Проверка никнейма: неверная запись — сразу; верная — «проверяем» и через мгновение ответ (заглушка вместо сервера)
+  // Проверка никнейма: неверная запись — сразу; верная — «проверяем» и спрашиваем сервер, свободен ли он
   const nickCheck = nick === '' ? null : checkNickname(nick);
-  const nickSyntaxBad = nickCheck !== null && !nickCheck.ok && nickCheck.reason !== 'Этот никнейм занят';
+  const nickSyntaxBad = nickCheck !== null && !nickCheck.ok;
   const [nickState, setNickState] = useState<NickState>(nick === '' ? 'idle' : 'ok');
+  // Никнейм, про который сервер ответил «занят»
+  const [takenNick, setTakenNick] = useState<string | null>(null);
   useEffect(() => {
     if (nick === '') return setNickState('idle');
     if (nickSyntaxBad) return setNickState('bad');
     if (nick === start.nick) return setNickState('ok');
     setNickState('checking');
-    const timer = setTimeout(() => setNickState(checkNickname(nick).ok ? 'ok' : 'bad'), 450);
-    return () => clearTimeout(timer);
-  }, [nick, nickSyntaxBad, start.nick]);
-  const nickError = nickCheck && !nickCheck.ok && nickState !== 'checking' ? nickCheck.reason : null;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      checkUsername(token, nick)
+        .then((available) => {
+          if (cancelled) return;
+          setTakenNick(available ? null : nick);
+          setNickState(available ? 'ok' : 'bad');
+        })
+        // Нет связи — не мешаем: занятый никнейм сервер всё равно не сохранит
+        .catch(() => !cancelled && setNickState('ok'));
+    }, 450);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [nick, nickSyntaxBad, start.nick, token]);
+  const nickTaken = takenNick !== null && takenNick === nick;
+  const nickError = nickState === 'checking' ? null : nickCheck && !nickCheck.ok ? nickCheck.reason : nickTaken ? t('profile.edit.nickTaken') : null;
 
-  const linkErrors = extras.links.map((link) => (link.trim() !== '' && normalizeLink(link) === null ? 'Это не похоже на адрес' : null));
-  const nameError = submitted && firstName.trim() === '' ? 'Введите имя' : null;
-  const lastNameError = submitted && lastName.trim() === '' ? 'Введите фамилию' : null;
-  const aboutError = about.length > ABOUT_MAX ? `Не больше ${ABOUT_MAX} знаков` : null;
+  const linkErrors = extras.links.map((link) => (link.trim() !== '' && normalizeLink(link) === null ? t('profile.edit.badLink') : null));
+  const nameError = submitted && firstName.trim() === '' ? t('profile.edit.enterFirst') : null;
+  const lastNameError = submitted && lastName.trim() === '' ? t('profile.edit.enterLast') : null;
+  const aboutError = about.length > ABOUT_MAX ? t('profile.form.errMax', { max: ABOUT_MAX }) : null;
 
   const snapshot = (value: unknown) => JSON.stringify(value);
   const initialSnap = useRef(
@@ -156,32 +184,38 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
     setSubmitted(true);
     setError(null);
     const links = extras.links.map((link) => link.trim()).filter(Boolean);
-    if (firstName.trim() === '' || lastName.trim() === '' || (nickCheck && !nickCheck.ok) || nickState === 'checking' || aboutError || linkErrors.some(Boolean)) {
-      setError('Проверьте выделенные поля');
+    if (firstName.trim() === '' || lastName.trim() === '' || (nickCheck && !nickCheck.ok) || nickTaken || nickState === 'checking' || aboutError || linkErrors.some(Boolean)) {
+      setError(t('profile.edit.checkMarked'));
       return;
     }
+    const privacy = { showBirth: extras.showBirth, showFriends: extras.showFriends, showOnline: extras.showOnline };
     const parsed = updateProfileRequestSchema.safeParse({
       displayName,
       faculty,
       about,
       ...(isStudent ? { course: course === '' ? null : Number(course) } : {}),
       ...(avatarMediaId === undefined ? {} : { avatarMediaId }),
+      // Никнейм, ссылки, дата рождения и «что видно в профиле» хранятся на сервере
+      username: nickCheck?.ok ? nickCheck.value : null,
+      links: links.map((link) => normalizeLink(link) ?? link),
+      birthDate: extras.birth ? toIsoDate(extras.birth) : null,
+      privacy,
+      ...(account.role === 'teacher' ? { department: extras.chair } : {}),
     });
     if (!parsed.success) {
-      setError('Проверьте выделенные поля');
+      setError(t('profile.edit.checkMarked'));
       return;
     }
     setSaving(true);
     try {
       const saved = await updateProfile(token, parsed.data);
-      // Никнейм и остальное пока хранятся на устройстве
-      setNickname(saved.profileId, nickCheck?.ok ? nickCheck.value : '');
-      setExtras(saved.profileId, { ...extras, links: links.map((link) => normalizeLink(link) ?? link) });
-      showToast('Сохранено');
+      rememberProfile(saved, privacy);
+      showToast(t('common.saved'));
       onSaved(saved);
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === 'unauthorized') return void (await forgetSession());
-      setError(caught instanceof Error ? caught.message : 'Что-то пошло не так');
+      if (caught instanceof ApiError && caught.code === 'username_taken') setTakenNick(nick);
+      setError(caught instanceof Error ? caught.message : t('common.somethingWrong'));
       setSaving(false);
     }
   };
@@ -189,38 +223,33 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
   const canDone = dirty && !saving && !uploading;
 
   // Подписи в «Что видно в профиле» — настоящие данные с экрана, обновляются сразу, без сохранения
-  const missingFaculty = faculty === '';
-  const missingCourse = isStudent && course === '';
-  const facultyNote = [missingFaculty ? 'Факультет не выбран' : shortFaculty(faculty), isStudent ? (missingCourse ? 'Курс не выбран' : `${course} курс`) : null].filter(Boolean).join(' · ');
-  const birthNote = extras.birth ? birthLine(extras.birth, new Date()) : 'Дата рождения не указана';
+  const birthNote = extras.birth ? birthLine(extras.birth, new Date()) : t('profile.edit.birthNone');
   const goTo = (y: number, then: () => void) => {
     scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
     setTimeout(then, 380);
   };
-  const toFaculty = () => goTo(groupY.study, () => { setFacultyQuery(''); facultyAnchor.measure(setFacultyAt); });
   const toBirth = () => goTo(groupY.personal, () => birthAnchor.measure(setBirthAt));
-  const meta = [faculty ? shortFaculty(faculty) : '', isStudent && course ? `${course} курс` : ''].filter(Boolean).join(' · ');
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
       <SafeAreaView style={styles.fill}>
         <View style={styles.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Отмена" hitSlop={10} onPress={cancel} style={styles.headerSide}>
-            <Text style={[type.body, { color: colors.muted }]}>Отмена</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('common.cancel')} hitSlop={10} onPress={cancel} style={styles.headerSide}>
+            <Text style={[type.body, { color: colors.muted }]}>{t('common.cancel')}</Text>
           </Pressable>
           <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[type.headline, styles.headerTitle, { color: colors.text }]}>
-            Редактировать профиль
+            {t('profile.editProfile')}
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Готово"
+            accessibilityLabel={t('common.done')}
             accessibilityState={{ disabled: !canDone }}
             disabled={!canDone}
             hitSlop={10}
             onPress={() => void submit()}
             style={[styles.headerSide, styles.headerRight]}
           >
-            {saving ? <ActivityIndicator color={colors.primary} /> : <Text style={[type.body, styles.done, { color: colors.primary, opacity: canDone ? 1 : 0.35 }]}>Готово</Text>}
+            {saving ? <ActivityIndicator color={colors.primary} /> : <Text style={[type.body, styles.done, { color: colors.primary, opacity: canDone ? 1 : 0.35 }]}>{t('common.done')}</Text>}
           </Pressable>
         </View>
 
@@ -243,30 +272,23 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
                 <Animated.View style={{ opacity: avatarFade }}>
                   <Avatar avatarUrl={shownRemoteUrl} localUri={localUri} name={displayName || ' '} size={96} busy={uploading} />
                 </Animated.View>
-                <Pressable ref={photoAnchor.ref} accessibilityRole="button" accessibilityLabel="Изменить фото" hitSlop={8} onPress={() => photoAnchor.measure(setPhotoAt)}>
-                  <Text style={[type.subhead, styles.photoLink, { color: colors.text }]}>{hasPhoto ? 'Изменить фото' : 'Добавить фото'}</Text>
+                <Pressable ref={photoAnchor.ref} accessibilityRole="button" accessibilityLabel={t('profile.form.changePhoto')} hitSlop={8} onPress={() => photoAnchor.measure(setPhotoAt)}>
+                  <Text style={[type.subhead, styles.photoLink, { color: colors.text }]}>{hasPhoto ? t('profile.form.changePhoto') : t('profile.edit.addPhoto')}</Text>
                 </Pressable>
                 {photoError ? <ErrorLine>{photoError}</ErrorLine> : null}
               </View>
 
               {/* Живое превью: меняется сразу, пока печатаете */}
-              <View accessibilityLabel="Так вас увидят в профиле" style={[styles.preview, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View accessibilityLabel={t('profile.edit.previewLabel')} style={[styles.preview, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <View style={styles.previewTop}>
                   <Avatar avatarUrl={shownRemoteUrl} localUri={localUri} name={displayName || ' '} size={44} />
                   <View style={styles.previewText}>
-                    <FadeText numberOfLines={1} style={[type.headline, { color: displayName ? colors.text : colors.muted }]} text={displayName || 'Имя Фамилия'} />
-                    <FadeText numberOfLines={1} style={[type.footnote, { color: colors.muted }]} text={nick ? `@${nick}` : '@никнейм'} />
+                    <FadeText numberOfLines={1} style={[type.headline, { color: displayName ? colors.text : colors.muted }]} text={displayName || t('profile.edit.namePlaceholder')} />
+                    <FadeText numberOfLines={1} style={[type.footnote, { color: colors.muted }]} text={nick ? `@${nick}` : t('profile.edit.nickPlaceholder')} />
                   </View>
                 </View>
                 <View style={styles.previewMeta}>
-                  <RoleBadge role={account.role} />
-                  {meta ? (
-                    <FadeText
-                      numberOfLines={1}
-                      style={[type.footnote, styles.previewFaculty, { color: colors.muted, opacity: extras.showFaculty ? 1 : 0.4 }]}
-                      text={`· ${meta}`}
-                    />
-                  ) : null}
+                  <RoleLabel role={account.role} displayName={initial.displayName} />
                 </View>
                 {extras.birth ? (
                   <View style={[styles.previewBirth, { opacity: extras.showBirth ? 1 : 0.4 }]}>
@@ -285,18 +307,18 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
               </View>
 
               <View onLayout={(event) => (groupY.personal = event.nativeEvent.layout.y)}>
-              <Group title="Личные данные">
-                <Row label="Имя" error={nameError}>
-                  <TextInput accessibilityLabel="Имя" autoCorrect={false} spellCheck={false} value={firstName} onChangeText={setFirstName} maxLength={PROFILE_NAME_MAX} autoCapitalize="words" autoComplete="given-name" placeholder="Обязательно" placeholderTextColor={colors.muted} style={[type.body, styles.input, noOutline, { color: colors.text }]} />
+              <Group title={t('profile.edit.groupPersonal')}>
+                <Row label={t('profile.form.firstName')} error={nameError}>
+                  <TextInput accessibilityLabel={t('profile.form.firstName')} autoCorrect={false} spellCheck={false} value={firstName} onChangeText={setFirstName} maxLength={PROFILE_NAME_MAX} autoCapitalize="words" autoComplete="given-name" placeholder={t('profile.edit.required')} placeholderTextColor={colors.muted} style={[type.body, styles.input, noOutline, { color: colors.text }]} />
                 </Row>
-                <Row label="Фамилия" error={lastNameError}>
-                  <TextInput accessibilityLabel="Фамилия" autoCorrect={false} spellCheck={false} value={lastName} onChangeText={setLastName} maxLength={PROFILE_NAME_MAX} autoCapitalize="words" autoComplete="family-name" placeholder="Обязательно" placeholderTextColor={colors.muted} style={[type.body, styles.input, noOutline, { color: colors.text }]} />
+                <Row label={t('profile.form.lastName')} error={lastNameError}>
+                  <TextInput accessibilityLabel={t('profile.form.lastName')} autoCorrect={false} spellCheck={false} value={lastName} onChangeText={setLastName} maxLength={PROFILE_NAME_MAX} autoCapitalize="words" autoComplete="family-name" placeholder={t('profile.edit.required')} placeholderTextColor={colors.muted} style={[type.body, styles.input, noOutline, { color: colors.text }]} />
                 </Row>
-                <Row label="Никнейм" error={nickError}>
+                <Row label={t('profile.form.nickname')} error={nickError}>
                   <View style={styles.nickWrap}>
                     <Text style={[type.body, { color: colors.muted }]}>@</Text>
                     <TextInput
-                      accessibilityLabel="Никнейм"
+                      accessibilityLabel={t('profile.form.nickname')}
                       autoCorrect={false}
                       spellCheck={false}
                       autoComplete="off"
@@ -314,63 +336,86 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
                 <Pressable
                   ref={birthAnchor.ref}
                   accessibilityRole="button"
-                  accessibilityLabel={extras.birth ? `Дата рождения: ${formatDate(extras.birth)}` : 'Дата рождения: не выбрана'}
+                  accessibilityLabel={extras.birth ? t('profile.edit.birthLabel', { date: formatDate(extras.birth) }) : t('profile.edit.birthNotChosen')}
                   onPress={() => birthAnchor.measure(setBirthAt)}
                   style={styles.row}
                 >
-                  <Text style={[type.body, styles.birthLabel, { color: colors.muted }]}>Дата рождения</Text>
-                  <Text style={[type.body, styles.faculty, { color: extras.birth ? colors.text : colors.muted }]}>{extras.birth ? formatDate(extras.birth) : 'Выбрать'}</Text>
+                  <Text style={[type.body, styles.birthLabel, { color: colors.muted }]}>{t('profile.birth.title')}</Text>
+                  <Text style={[type.body, styles.faculty, { color: extras.birth ? colors.text : colors.muted }]}>{extras.birth ? formatDate(extras.birth) : t('profile.edit.choose')}</Text>
                   <ChevronRightIcon color={colors.muted} />
                 </Pressable>
               </Group>
               </View>
-              <Hint>{NICK_RULES}</Hint>
+              <Hint>{nickRules()}</Hint>
 
               <View onLayout={(event) => (groupY.study = event.nativeEvent.layout.y)}>
-              <Group title="Учёба">
-                <Pressable ref={facultyAnchor.ref} accessibilityRole="button" accessibilityLabel={`Факультет: ${faculty || 'не выбран'}`} onPress={() => { setFacultyQuery(''); facultyAnchor.measure(setFacultyAt); }} style={[styles.row, styles.rowBorder, { borderBottomColor: colors.border }]}>
-                  <Text style={[type.body, styles.label, { color: colors.muted }]}>Факультет</Text>
-                  <Text numberOfLines={3} style={[type.body, styles.faculty, { color: faculty ? colors.text : colors.muted }]}>{faculty ? shortFaculty(faculty) : 'Выбрать'}</Text>
-                  <ChevronRightIcon color={colors.muted} />
-                </Pressable>
-                {isStudent ? (
-                  <View style={styles.courseRow}>
-                    <Text style={[type.body, { color: colors.muted }]}>Курс</Text>
-                    <View accessibilityRole="radiogroup" style={styles.segments}>
-                      {COURSES.map((value) => {
-                        const selected = course === value;
-                        return (
-                          <Pressable
-                            key={value}
-                            accessibilityRole="radio"
-                            accessibilityLabel={`${value} курс`}
-                            accessibilityState={{ selected, checked: selected }}
-                            onPress={() => setCourse(selected ? '' : value)}
-                            style={[styles.segment, { backgroundColor: selected ? colors.primary : colors.fill }]}
-                          >
-                            <Text style={[type.subhead, styles.segmentText, { color: selected ? colors.onPrimary : colors.text }]}>{value}</Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
+              {unverifiedStudent ? (
+                <Group title={t('profile.edit.groupStudy')}>
+                  <View style={styles.lockedBox}>
+                    <Text style={[type.subhead, { color: colors.muted, lineHeight: 21 }]}>{t('profile.edit.facultyAfterVerify')}</Text>
+                    <Button variant="secondary" size="compact" square title={t('profile.edit.verify')} onPress={() => router.push('/profile/verify')} />
                   </View>
-                ) : (
-                  <Row label="Кафедра" last>
-                    <TextInput accessibilityLabel="Кафедра" value={extras.chair} onChangeText={(text) => setExtra('chair', text.slice(0, 100))} placeholder="Например, кафедра алгебры" placeholderTextColor={colors.muted} style={[type.body, styles.input, noOutline, { color: colors.text }]} />
-                  </Row>
-                )}
-              </Group>
+                </Group>
+              ) : verifiedStudent ? (
+                <>
+                  <Group title={t('profile.edit.groupStudy')}>
+                    <View style={[styles.row, styles.rowBorder, { borderBottomColor: colors.border }]}>
+                      <Text style={[type.body, styles.label, { color: colors.muted }]}>{t('profile.form.faculty')}</Text>
+                      <Text numberOfLines={3} style={[type.body, styles.faculty, { color: colors.muted }]}>{initial.faculty ? shortFaculty(initial.faculty) : verification.faculty}</Text>
+                    </View>
+                    <View style={styles.row}>
+                      <Text style={[type.body, styles.label, { color: colors.muted }]}>{t('profile.edit.course')}</Text>
+                      <Text style={[type.body, styles.faculty, { color: colors.muted }]}>{initial.course ? t('profile.edit.courseN', { course: initial.course }) : '—'}</Text>
+                    </View>
+                  </Group>
+                  <Hint>{t('profile.edit.fromVerification')}</Hint>
+                </>
+              ) : (
+              <Group title={t('profile.edit.groupStudy')}>
+                  <Pressable ref={facultyAnchor.ref} accessibilityRole="button" accessibilityLabel={t('profile.edit.facultyLabel', { faculty: faculty || t('profile.edit.notChosen') })} onPress={() => { setFacultyQuery(''); facultyAnchor.measure(setFacultyAt); }} style={[styles.row, styles.rowBorder, { borderBottomColor: colors.border }]}>
+                    <Text style={[type.body, styles.label, { color: colors.muted }]}>{t('profile.form.faculty')}</Text>
+                    <Text numberOfLines={3} style={[type.body, styles.faculty, { color: faculty ? colors.text : colors.muted }]}>{faculty ? shortFaculty(faculty) : t('profile.edit.choose')}</Text>
+                    <ChevronRightIcon color={colors.muted} />
+                  </Pressable>
+                  {isStudent ? (
+                    <View style={styles.courseRow}>
+                      <Text style={[type.body, { color: colors.muted }]}>{t('profile.edit.course')}</Text>
+                      <View accessibilityRole="radiogroup" style={styles.segments}>
+                        {COURSES.map((value) => {
+                          const selected = course === value;
+                          return (
+                            <Pressable
+                              key={value}
+                              accessibilityRole="radio"
+                              accessibilityLabel={t('profile.edit.courseN', { course: value })}
+                              accessibilityState={{ selected, checked: selected }}
+                              onPress={() => setCourse(selected ? '' : value)}
+                              style={[styles.segment, { backgroundColor: selected ? colors.primary : colors.fill }]}
+                            >
+                              <Text style={[type.subhead, styles.segmentText, { color: selected ? colors.onPrimary : colors.text }]}>{value}</Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  ) : (
+                    <Row label={t('profile.edit.chair')} last>
+                      <TextInput accessibilityLabel={t('profile.edit.chair')} value={extras.chair} onChangeText={(text) => setExtra('chair', text.slice(0, 100))} placeholder={t('profile.edit.chairPlaceholder')} placeholderTextColor={colors.muted} style={[type.body, styles.input, noOutline, { color: colors.text }]} />
+                    </Row>
+                  )}
+                </Group>
+              )}
               </View>
 
-              <Group title="О себе">
+              <Group title={t('profile.form.about')}>
                 <View style={styles.aboutBox}>
                   <TextInput
-                    accessibilityLabel="О себе"
+                    accessibilityLabel={t('profile.form.about')}
                     value={about}
                     onChangeText={setAbout}
                     maxLength={ABOUT_MAX}
                     multiline
-                    placeholder="Расскажите коротко о себе"
+                    placeholder={t('profile.edit.aboutPlaceholder')}
                     placeholderTextColor={colors.muted}
                     textAlignVertical="top"
                     style={[type.body, styles.aboutInput, noOutline, { color: colors.text }]}
@@ -380,7 +425,7 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
                 {aboutError ? <View style={styles.errorPad}><ErrorLine>{aboutError}</ErrorLine></View> : null}
               </Group>
 
-              <Group title="Ссылки">
+              <Group title={t('profile.edit.groupLinks')}>
                 {extras.links.map((link, index) => (
                   <CollapseRow key={linkKeys[index] ?? index} onRemove={() => removeLink(index)}>
                     {(remove) => (
@@ -388,7 +433,7 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
                         <View style={[styles.linkRow, { borderBottomColor: colors.border }]}>
                           <ServiceLogo service={detectService(link)} />
                           <TextInput
-                            accessibilityLabel={`Ссылка ${index + 1}`}
+                            accessibilityLabel={t('profile.edit.linkN', { n: index + 1 })}
                             autoFocus={focusKey !== null && linkKeys[index] === focusKey}
                             value={link}
                             onChangeText={(text) => setExtra('links', extras.links.map((item, i) => (i === index ? text : item)))}
@@ -399,11 +444,11 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
                             keyboardType="url"
                             inputMode="url"
                             textContentType="URL"
-                            placeholder="t.me/ник, github.com/ник или сайт"
+                            placeholder={t('profile.edit.linkPlaceholder')}
                             placeholderTextColor={colors.muted}
                             style={[type.body, styles.input, noOutline, { color: colors.text }]}
                           />
-                          <Pressable accessibilityRole="button" accessibilityLabel={`Удалить ссылку ${index + 1}`} hitSlop={10} onPress={remove} style={({ pressed }) => [styles.removeLink, { opacity: pressed ? 0.5 : 1 }]}>
+                          <Pressable accessibilityRole="button" accessibilityLabel={t('profile.edit.removeLinkN', { n: index + 1 })} hitSlop={10} onPress={remove} style={({ pressed }) => [styles.removeLink, { opacity: pressed ? 0.5 : 1 }]}>
                             <View style={[styles.removeCircle, { borderColor: colors.muted }]}>
                               <CloseIcon color={colors.muted} size={9} />
                             </View>
@@ -415,33 +460,32 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
                   </CollapseRow>
                 ))}
                 {extras.links.length < MAX_LINKS ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel="Добавить ссылку" onPress={addLink} style={styles.addLink}>
-                    <Text style={[type.subhead, { color: colors.text }]}>+ Добавить ссылку</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('profile.edit.addLink')} onPress={addLink} style={styles.addLink}>
+                    <Text style={[type.subhead, { color: colors.text }]}>{t('profile.edit.addLinkPlus')}</Text>
                   </Pressable>
                 ) : null}
               </Group>
 
-              <Group title="Что видно в профиле">
-                <ToggleRow icon={<RoleIcon role="student" color={colors.text} />} iconScale={0.72} title="Показывать факультет и курс" note={facultyNote} onNotePress={missingFaculty || missingCourse ? toFaculty : undefined} value={extras.showFaculty} onChange={(v) => setExtra('showFaculty', v)} />
-                <ToggleRow icon={<CakeIcon color={colors.text} />} title="Показывать дату рождения" note={birthNote} onNotePress={extras.birth ? undefined : toBirth} value={extras.showBirth} onChange={(v) => setExtra('showBirth', v)} />
-                <ToggleRow icon={<PeopleIcon color={colors.text} />} title="Показывать список друзей" note="Кто у вас в друзьях" value={extras.showFriends} onChange={(v) => setExtra('showFriends', v)} />
-                <ToggleRow icon={<OnlineIcon color={colors.text} />} title="Показывать, когда я в сети" note="Отметка «в сети» рядом с именем" value={extras.showOnline} onChange={(v) => setExtra('showOnline', v)} last />
+              <Group title={t('profile.edit.groupVisible')}>
+                <ToggleRow icon={<CakeIcon color={colors.text} />} title={t('profile.edit.showBirth')} note={birthNote} onNotePress={extras.birth ? undefined : toBirth} value={extras.showBirth} onChange={(v) => setExtra('showBirth', v)} />
+                <ToggleRow icon={<PeopleIcon color={colors.text} />} title={t('profile.edit.showFriends')} note={t('profile.edit.showFriendsNote')} value={extras.showFriends} onChange={(v) => setExtra('showFriends', v)} />
+                <ToggleRow icon={<OnlineIcon color={colors.text} />} title={t('profile.edit.showOnline')} note={t('profile.edit.showOnlineNote')} value={extras.showOnline} onChange={(v) => setExtra('showOnline', v)} last />
               </Group>
-              <Hint>Скрытое видите только вы</Hint>
+              <Hint>{t('profile.edit.hiddenHint')}</Hint>
 
               {error ? <View style={styles.errorPad}><ErrorLine>{error}</ErrorLine></View> : null}
-              <Text style={[type.footnote, styles.role, { color: colors.muted }]}>Роль: {ROLE_LABEL[account.role].toLowerCase()}. Изменить её нельзя</Text>
+              <Text style={[type.footnote, styles.role, { color: colors.muted }]}>{t('profile.form.subtitleEdit', { role: roleName(account.role).toLowerCase() })}</Text>
             </View>
           </ScrollView>
         </View>
       </SafeAreaView>
 
       <Popover visible={photoAt !== null} anchor={photoAt} onClose={() => setPhotoAt(null)}>
-        <PopoverItem first title={hasPhoto ? 'Выбрать другое фото' : 'Выбрать фото'} icon={<GalleryIcon color={colors.textPrimary} />} onPress={() => { setPhotoAt(null); void photo.pick('library'); }} />
-        <PopoverItem title="Сделать снимок" icon={<CameraIcon color={colors.textPrimary} />} onPress={() => { setPhotoAt(null); void photo.pick('camera'); }} />
+        <PopoverItem first title={hasPhoto ? t('profile.edit.pickAnother') : t('profile.form.pickPhoto')} icon={<GalleryIcon color={colors.textPrimary} />} onPress={() => { setPhotoAt(null); void photo.pick('library'); }} />
+        <PopoverItem title={t('profile.edit.takePhoto')} icon={<CameraIcon color={colors.textPrimary} />} onPress={() => { setPhotoAt(null); void photo.pick('camera'); }} />
         {hasPhoto ? (
           <PopoverItem
-            title="Убрать фото"
+            title={t('profile.edit.removePhoto')}
             icon={<CloseIcon color={colors.textPrimary} size={14} />}
             onPress={() => {
               setPhotoAt(null);
@@ -464,7 +508,7 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
 
       <Popover visible={facultyAt !== null} anchor={facultyAt} size="large" onClose={() => setFacultyAt(null)}>
         <View style={styles.facultySearch}>
-          <SearchField value={facultyQuery} onChangeText={setFacultyQuery} placeholder="Поиск" />
+          <SearchField value={facultyQuery} onChangeText={setFacultyQuery} placeholder={t('common.search')} />
         </View>
         <ScrollView style={{ maxHeight: Math.round(screenH * 0.6) - 70 }} keyboardShouldPersistTaps="handled">
           {filterFaculties(facultyQuery).map(({ name, short }) => (
@@ -485,13 +529,13 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
               {faculty === name ? <CheckIcon color={colors.textPrimary} /> : null}
             </Pressable>
           ))}
-          {filterFaculties(facultyQuery).length === 0 ? <Text style={[type.body, styles.noResults, { color: colors.muted }]}>Ничего не нашли</Text> : null}
+          {filterFaculties(facultyQuery).length === 0 ? <Text style={[type.body, styles.noResults, { color: colors.muted }]}>{t('profile.edit.nothingFound')}</Text> : null}
         </ScrollView>
       </Popover>
 
       {photo.cropper}
 
-      <ConfirmDialog visible={confirmCancel} title="Отменить изменения?" message="Всё, что вы изменили, пропадёт" confirmTitle="Да, отменить" cancelTitle="Продолжить" danger onConfirm={onClose} onCancel={() => setConfirmCancel(false)} />
+      <ConfirmDialog visible={confirmCancel} title={t('profile.edit.discardTitle')} message={t('profile.edit.discardMessage')} confirmTitle={t('profile.edit.discardConfirm')} cancelTitle={t('common.continue')} danger onConfirm={onClose} onCancel={() => setConfirmCancel(false)} />
     </View>
   );
 }
@@ -546,7 +590,7 @@ function ToggleRow({ icon, iconScale = 1, title, note, onNotePress, value, onCha
       <View style={styles.toggleText}>
         <Text style={[type.body, { color: colors.text }]}>{title}</Text>
         {onNotePress ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`${note}. Перейти к полю`} hitSlop={6} onPress={onNotePress}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('profile.edit.goToField', { note })} hitSlop={6} onPress={onNotePress}>
             <Text numberOfLines={2} style={[type.footnote, { color: colors.textSecondary }]}>{note}</Text>
           </Pressable>
         ) : (
@@ -616,7 +660,6 @@ const styles = StyleSheet.create({
   previewTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   previewText: { flex: 1, gap: 1 },
   previewMeta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  previewFaculty: { flexShrink: 1 },
   previewLinks: { flexDirection: 'row', gap: 8 },
   group: { marginTop: 14 },
   groupTitle: { textTransform: 'uppercase', letterSpacing: 0.6, paddingLeft: 4, paddingBottom: 6 },
@@ -651,5 +694,6 @@ const styles = StyleSheet.create({
   facultySearch: { padding: 8 },
   facultyItem: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingVertical: 8, paddingHorizontal: 14, borderTopWidth: StyleSheet.hairlineWidth },
   facultyName: { flex: 1, gap: 1 },
+  lockedBox: { gap: 12, padding: 14, alignItems: 'flex-start' },
   noResults: { textAlign: 'center', paddingVertical: 28 },
 });

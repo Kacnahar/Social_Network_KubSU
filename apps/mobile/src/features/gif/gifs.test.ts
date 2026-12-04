@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchGifs } from './api';
-import { appendGifs, searchTestGifs, splitColumns, toServerGif, type Gif } from './gifs';
+import { appendGifs, fromServerGif, searchTestGifs, splitColumns, toServerGif } from './gifs';
 
-const real: Gif = { id: 'a', previewUrl: 'https://media1.gifs.ru/a_300.webp', url: 'https://media1.gifs.ru/a_500.webp', width: 889, height: 500 };
+const real = { id: 'a', previewUrl: 'https://media1.gifs.ru/a_300.webp', url: 'https://media1.gifs.ru/a_500.webp', width: 889, height: 500 };
 
 describe('GIF', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -18,16 +18,17 @@ describe('GIF', () => {
   });
 
   it('на сервер уходит только настоящий GIF с адресами gifs.ru', () => {
-    expect(toServerGif(real)).toEqual(real);
+    expect(toServerGif(fromServerGif(real))).toEqual(real);
     expect(toServerGif({ ...real, title: 'Кот' })).toEqual(real);
     expect(toServerGif(searchTestGifs('привет')[0]!)).toBeUndefined();
-    expect(toServerGif({ ...real, url: 'https://example.com/x.gif' })).toBeUndefined();
+    expect(toServerGif({ ...real, title: '', url: 'https://example.com/x.gif' })).toBeUndefined();
     expect(toServerGif(null)).toBeUndefined();
   });
 
   it('подгруженная порция добавляется без повторов', () => {
-    const second = { ...real, id: 'b' };
-    expect(appendGifs([real], [real, second]).map((gif) => gif.id)).toEqual(['a', 'b']);
+    const first = fromServerGif(real);
+    const second = { ...first, id: 'b' };
+    expect(appendGifs([first], [first, second]).map((gif) => gif.id)).toEqual(['a', 'b']);
   });
 
   it('ходит за GIF на наш сервер, а не в gifs.ru напрямую', async () => {

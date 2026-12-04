@@ -1,8 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { radius, type, useColors } from '../../ui/theme';
 import { formatEventDate, type UniEvent } from './events';
-
-const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+import { monthShort } from './months';
 
 // Строка события: «обложка» с числом и месяцем, справа название, дата с временем и место
 export function EventRow({ event, onPress }: { event: UniEvent; onPress: () => void }) {
@@ -17,7 +16,7 @@ export function EventRow({ event, onPress }: { event: UniEvent; onPress: () => v
     >
       <View style={[styles.cover, { backgroundColor: colors.primary }]}>
         <Text style={[type.title, { color: colors.onPrimary }]}>{date.getDate()}</Text>
-        <Text style={[type.footnote, { color: colors.onPrimary }]}>{MONTHS[date.getMonth()]}</Text>
+        <Text style={[type.footnote, { color: colors.onPrimary }]}>{monthShort(date)}</Text>
       </View>
       <View style={styles.text}>
         <Text numberOfLines={2} style={[type.headline, { color: colors.text }]}>

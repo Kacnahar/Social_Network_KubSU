@@ -1,5 +1,6 @@
 // Форма «Продать вещь»: категории, состояния и проверки. Сервера для объявлений пока нет — всё живёт в приложении.
 import type { Messenger } from './contact';
+import { t } from '../../i18n';
 
 export type ItemCategory = string;
 export type ItemCondition = 'new' | 'used';
@@ -10,36 +11,36 @@ const named = (items: readonly string[]): Named[] => items.map((label, index) =>
 
 // Категории с подкатегориями. У «Другого» подкатегорий нет — оно выбирается сразу.
 export const ITEM_CATEGORIES: readonly { value: ItemCategory; label: string; subs: readonly Named[] }[] = [
-  { value: 'books', label: 'Учебники и книги', subs: named(['Учебники', 'Конспекты и методички', 'Художественная литература', 'Словари и справочники', 'Другое']) },
-  { value: 'stationery', label: 'Канцелярия и для учёбы', subs: named(['Тетради и блокноты', 'Ручки и карандаши', 'Калькуляторы', 'Чертёжные принадлежности', 'Рюкзаки и пеналы']) },
-  { value: 'electronics', label: 'Электроника', subs: named(['Наушники и колонки', 'Планшеты и электронные книги', 'Фото и видео', 'Умные часы и браслеты', 'Другое']) },
-  { value: 'computers', label: 'Компьютеры и комплектующие', subs: named(['Ноутбуки', 'Мониторы', 'Клавиатуры и мыши', 'Комплектующие', 'Кабели и переходники']) },
-  { value: 'phones', label: 'Телефоны и аксессуары', subs: named(['Смартфоны', 'Чехлы и защитные стёкла', 'Зарядки и кабели', 'Повербанки', 'Другое']) },
-  { value: 'clothes', label: 'Одежда и обувь', subs: named(['Верхняя одежда', 'Кофты и футболки', 'Брюки и джинсы', 'Обувь', 'Спортивная одежда']) },
-  { value: 'accessories', label: 'Аксессуары и сумки', subs: named(['Сумки и рюкзаки', 'Часы', 'Украшения', 'Шарфы и шапки', 'Очки']) },
-  { value: 'home', label: 'Для дома и общежития', subs: named(['Мебель', 'Посуда', 'Постельное бельё', 'Освещение', 'Хранение и организация']) },
-  { value: 'appliances', label: 'Бытовая техника', subs: named(['Холодильники', 'Чайники и микроволновки', 'Стиральные машины', 'Обогреватели и вентиляторы', 'Другое']) },
-  { value: 'sport', label: 'Спорт и отдых', subs: named(['Велосипеды и самокаты', 'Тренажёры и гантели', 'Командные виды спорта', 'Туризм и кемпинг', 'Другое']) },
-  { value: 'beauty', label: 'Красота и здоровье', subs: named(['Уход за кожей', 'Косметика', 'Парфюмерия', 'Приборы для ухода', 'Другое']) },
-  { value: 'hobby', label: 'Хобби и творчество', subs: named(['Настольные игры', 'Рукоделие', 'Рисование', 'Конструкторы', 'Другое']) },
-  { value: 'music', label: 'Музыкальные инструменты', subs: named(['Гитары', 'Клавишные', 'Ударные', 'Аксессуары', 'Другое']) },
-  { value: 'tickets', label: 'Билеты и мероприятия', subs: named(['Концерты', 'Театр и кино', 'Спортивные события', 'Вечеринки', 'Другое']) },
-  { value: 'other', label: 'Другое', subs: [] },
+  { value: 'books', get label() { return t('ads.itemCategories.books.label'); }, get subs() { return named([t('ads.itemCategories.books.subs.0'), t('ads.itemCategories.books.subs.1'), t('ads.itemCategories.books.subs.2'), t('ads.itemCategories.books.subs.3'), t('ads.common.other')]); } },
+  { value: 'stationery', get label() { return t('ads.itemCategories.stationery.label'); }, get subs() { return named([t('ads.itemCategories.stationery.subs.0'), t('ads.itemCategories.stationery.subs.1'), t('ads.itemCategories.stationery.subs.2'), t('ads.itemCategories.stationery.subs.3'), t('ads.itemCategories.stationery.subs.4')]); } },
+  { value: 'electronics', get label() { return t('ads.itemCategories.electronics.label'); }, get subs() { return named([t('ads.itemCategories.electronics.subs.0'), t('ads.itemCategories.electronics.subs.1'), t('ads.itemCategories.electronics.subs.2'), t('ads.itemCategories.electronics.subs.3'), t('ads.common.other')]); } },
+  { value: 'computers', get label() { return t('ads.itemCategories.computers.label'); }, get subs() { return named([t('ads.itemCategories.computers.subs.0'), t('ads.itemCategories.computers.subs.1'), t('ads.itemCategories.computers.subs.2'), t('ads.itemCategories.computers.subs.3'), t('ads.itemCategories.computers.subs.4')]); } },
+  { value: 'phones', get label() { return t('ads.itemCategories.phones.label'); }, get subs() { return named([t('ads.itemCategories.phones.subs.0'), t('ads.itemCategories.phones.subs.1'), t('ads.itemCategories.phones.subs.2'), t('ads.itemCategories.phones.subs.3'), t('ads.common.other')]); } },
+  { value: 'clothes', get label() { return t('ads.itemCategories.clothes.label'); }, get subs() { return named([t('ads.itemCategories.clothes.subs.0'), t('ads.itemCategories.clothes.subs.1'), t('ads.itemCategories.clothes.subs.2'), t('ads.itemCategories.clothes.subs.3'), t('ads.itemCategories.clothes.subs.4')]); } },
+  { value: 'accessories', get label() { return t('ads.itemCategories.accessories.label'); }, get subs() { return named([t('ads.itemCategories.accessories.subs.0'), t('ads.itemCategories.accessories.subs.1'), t('ads.itemCategories.accessories.subs.2'), t('ads.itemCategories.accessories.subs.3'), t('ads.itemCategories.accessories.subs.4')]); } },
+  { value: 'home', get label() { return t('ads.itemCategories.home.label'); }, get subs() { return named([t('ads.itemCategories.home.subs.0'), t('ads.itemCategories.home.subs.1'), t('ads.itemCategories.home.subs.2'), t('ads.itemCategories.home.subs.3'), t('ads.itemCategories.home.subs.4')]); } },
+  { value: 'appliances', get label() { return t('ads.itemCategories.appliances.label'); }, get subs() { return named([t('ads.itemCategories.appliances.subs.0'), t('ads.itemCategories.appliances.subs.1'), t('ads.itemCategories.appliances.subs.2'), t('ads.itemCategories.appliances.subs.3'), t('ads.common.other')]); } },
+  { value: 'sport', get label() { return t('ads.itemCategories.sport.label'); }, get subs() { return named([t('ads.itemCategories.sport.subs.0'), t('ads.itemCategories.sport.subs.1'), t('ads.itemCategories.sport.subs.2'), t('ads.itemCategories.sport.subs.3'), t('ads.common.other')]); } },
+  { value: 'beauty', get label() { return t('ads.itemCategories.beauty.label'); }, get subs() { return named([t('ads.itemCategories.beauty.subs.0'), t('ads.itemCategories.beauty.subs.1'), t('ads.itemCategories.beauty.subs.2'), t('ads.itemCategories.beauty.subs.3'), t('ads.common.other')]); } },
+  { value: 'hobby', get label() { return t('ads.itemCategories.hobby.label'); }, get subs() { return named([t('ads.itemCategories.hobby.subs.0'), t('ads.itemCategories.hobby.subs.1'), t('ads.itemCategories.hobby.subs.2'), t('ads.itemCategories.hobby.subs.3'), t('ads.common.other')]); } },
+  { value: 'music', get label() { return t('ads.itemCategories.music.label'); }, get subs() { return named([t('ads.itemCategories.music.subs.0'), t('ads.itemCategories.music.subs.1'), t('ads.itemCategories.music.subs.2'), t('ads.itemCategories.music.subs.3'), t('ads.common.other')]); } },
+  { value: 'tickets', get label() { return t('ads.itemCategories.tickets.label'); }, get subs() { return named([t('ads.itemCategories.tickets.subs.0'), t('ads.itemCategories.tickets.subs.1'), t('ads.itemCategories.tickets.subs.2'), t('ads.itemCategories.tickets.subs.3'), t('ads.common.other')]); } },
+  { value: 'other', get label() { return t('ads.common.other'); }, subs: [] },
 ];
 
 export const ITEM_CONDITIONS: readonly { value: ItemCondition; label: string }[] = [
-  { value: 'new', label: 'Новое' },
-  { value: 'used', label: 'Б/У' },
+  { value: 'new', get label() { return t('ads.sell.conditionNew'); } },
+  { value: 'used', get label() { return t('ads.sell.conditionUsed'); } },
 ];
 
 // Название университета в тексте пока не используем (правило проекта), поэтому «Университет»
 export const MEETING_PLACES: readonly { value: MeetingPlace; label: string }[] = [
-  { value: 'campus', label: 'Университет' },
-  { value: 'dorm1', label: 'Общежитие 1' },
-  { value: 'dorm2', label: 'Общежитие 2' },
-  { value: 'dorm3', label: 'Общежитие 3' },
-  { value: 'dorm4', label: 'Общежитие 4' },
-  { value: 'dorm5', label: 'Общежитие 5' },
+  { value: 'campus', get label() { return t('ads.sell.placeCampus'); } },
+  { value: 'dorm1', get label() { return t('ads.sell.placeDorm', { number: 1 }); } },
+  { value: 'dorm2', get label() { return t('ads.sell.placeDorm', { number: 2 }); } },
+  { value: 'dorm3', get label() { return t('ads.sell.placeDorm', { number: 3 }); } },
+  { value: 'dorm4', get label() { return t('ads.sell.placeDorm', { number: 4 }); } },
+  { value: 'dorm5', get label() { return t('ads.sell.placeDorm', { number: 5 }); } },
 ];
 
 export const conditionLabel = (value: ItemCondition | null | undefined) => ITEM_CONDITIONS.find((item) => item.value === value)?.label ?? null;

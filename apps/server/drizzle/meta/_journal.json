@@ -12,8 +12,120 @@
     {
       "idx": 1,
       "version": "7",
-      "when": 1795879116263,
-      "tag": "0001_gifs",
+      "when": 1796111744861,
+      "tag": "0001_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796113980150,
+      "tag": "0002_stories_text",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796115826635,
+      "tag": "0003_story_overlay_replies",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796118872442,
+      "tag": "0004_story_layer_media",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796122082803,
+      "tag": "0005_story_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796127273845,
+      "tag": "0006_passwords",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796210640937,
+      "tag": "0007_profile_public_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796222904102,
+      "tag": "0008_accounts_profile",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796224162885,
+      "tag": "0009_forum_likes",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796230249927,
+      "tag": "0010_privacy_friends",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796231118575,
+      "tag": "0011_friendships_pair",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796234225946,
+      "tag": "0012_profile_blocks",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796369895351,
+      "tag": "0013_email_change_codes",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796371003686,
+      "tag": "0014_account_codes",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796372846962,
+      "tag": "0015_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796373788356,
+      "tag": "0016_push_device_session",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796386121390,
+      "tag": "0017_gifs",
       "breakpoints": true
     }
   ]

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { Avatar } from '../../ui/Avatar';
 import { CloseIcon } from '../../ui/icons';
 import { radius, type, useColors } from '../../ui/theme';
@@ -17,26 +18,26 @@ export function Suggestions({ people, faculty, onHideAll, onHideOne }: Props) {
     <View style={styles.wrap}>
       <View style={styles.head}>
         <View style={styles.headText}>
-          <Text style={[type.subhead, styles.title, { color: colors.textPrimary }]}>Возможно, знакомы</Text>
-          <Text numberOfLines={1} style={[type.footnote, { color: colors.textSecondary }]}>{faculty ? `С вашего факультета · ${faculty}` : 'С вашего факультета'}</Text>
+          <Text style={[type.subhead, styles.title, { color: colors.textPrimary }]}>{t('profile.friends.mayKnow')}</Text>
+          <Text numberOfLines={1} style={[type.footnote, { color: colors.textSecondary }]}>{faculty ? t('profile.friends.sameFacultyNamed', { faculty }) : t('profile.friends.sameFaculty')}</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Скрыть раздел" hitSlop={10} onPress={onHideAll} style={styles.close}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('profile.friends.hideSection')} hitSlop={10} onPress={onHideAll} style={styles.close}>
           <CloseIcon color={colors.textSecondary} size={12} />
         </Pressable>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip} keyboardShouldPersistTaps="handled">
         {people.map((person) => (
           <View key={person.id} style={[styles.card, { borderColor: colors.border }]}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Скрыть: ${person.name}`} hitSlop={8} onPress={() => onHideOne(person.id)} style={styles.cardClose}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('profile.friends.hideOne', { name: person.name })} hitSlop={12} onPress={() => onHideOne(person.id)} style={styles.cardClose}>
               <CloseIcon color={colors.textSecondary} size={9} />
             </Pressable>
             <Avatar avatarUrl={null} name={person.name} size={56} />
             <Text numberOfLines={1} style={[type.footnote, styles.name, { color: colors.textPrimary }]}>{person.name.split(' ')[0]}</Text>
             <Text numberOfLines={1} style={[type.caption, { color: colors.textSecondary }]}>@{person.nickname}</Text>
             {sent.includes(person.id) ? (
-              <Text style={[type.footnote, styles.sent, { color: colors.textSecondary }]}>Отправлено</Text>
+              <Text style={[type.footnote, styles.sent, { color: colors.textSecondary }]}>{t('profile.friends.sent')}</Text>
             ) : (
-              <RowButton primary title="Добавить" label={`Добавить в друзья: ${person.name}`} onPress={() => setSent((current) => [...current, person.id])} />
+              <RowButton primary title={t('profile.friends.add')} label={t('profile.friends.addTo', { name: person.name })} onPress={() => setSent((current) => [...current, person.id])} />
             )}
           </View>
         ))}

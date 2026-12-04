@@ -21,6 +21,8 @@ const envSchema = z.object({
   EMAIL_ENCRYPTION_KEY: z.string().optional(),
   DEV_EXPOSE_LOGIN_CODES: flag.optional(),
   DEV_SEED_INVITE_CODE: z.string().optional(),
+  // Тестовые аккаунты 1@mail.ru, 2@mail.ru, 3@mail.ru с кодом входа 0000
+  DEV_TEST_ACCOUNTS: flag.optional(),
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(120),
   AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
   // Расписание по умолчанию: дни недели (1 — понедельник … 7 — воскресенье), пусто — не создавать
@@ -33,6 +35,10 @@ const envSchema = z.object({
   VAPID_PUBLIC_KEY: z.string().optional(),
   VAPID_PRIVATE_KEY: z.string().optional(),
   VAPID_SUBJECT: z.string().default('mailto:admin@example.com'),
+  // Push на телефоны (Expo Push). Ключ доступа необязателен: нужен, если в аккаунте Expo включена «Enhanced security»
+  EXPO_ACCESS_TOKEN: z.string().optional(),
+  // false — не отправлять push на телефоны (например, на сервере без доступа к exp.host)
+  NATIVE_PUSH: z.enum(['true', 'false']).default('true'),
   // Сервер звука LiveKit: адрес для приложений (ws/wss) и ключи
   LIVEKIT_URL: z.string().optional(),
   LIVEKIT_API_URL: z.string().optional(),
@@ -72,12 +78,16 @@ export type Config = {
   // Возвращать код входа прямо в ответе — пока не подключена отправка писем
   devExposeLoginCodes: boolean;
   devSeedInviteCode: string | null;
+  // Тестовые аккаунты с постоянным кодом входа 0000. Только при разработке
+  devTestAccounts: boolean;
   rateLimitPerMinute: number;
   authRateLimitPerMinute: number;
   schedule: ScheduleConfig;
   // null — ключи не заданы: в разработке создаются автоматически, в продакшене напоминания выключены
   vapid: VapidConfig | null;
   vapidSubject: string;
+  // Push на телефоны через Expo Push; null — выключено
+  nativePush: { accessToken: string | null } | null;
   // null — хранить фото в памяти (тесты)
   mediaDir: string | null;
   // null — сервер звука не настроен, вход в комнаты выключен
@@ -107,6 +117,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     if (parsed.DEV_SEED_INVITE_CODE) {
       throw new Error('DEV_SEED_INVITE_CODE нельзя задавать в продакшене');
     }
+    if (parsed.DEV_TEST_ACCOUNTS) throw new Error('DEV_TEST_ACCOUNTS нельзя включать в продакшене');
     if (parsed.DEV_LIVE_SLOT) throw new Error('DEV_LIVE_SLOT нельзя включать в продакшене');
     if (parsed.LIVEKIT_API_KEY === 'devkey') throw new Error('В продакшене нужны свои ключи LiveKit');
   }
@@ -168,6 +179,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
         ? { publicKey: parsed.VAPID_PUBLIC_KEY, privateKey: parsed.VAPID_PRIVATE_KEY, subject: parsed.VAPID_SUBJECT }
         : null,
     vapidSubject: parsed.VAPID_SUBJECT,
+    nativePush: parsed.NATIVE_PUSH === 'true' ? { accessToken: parsed.EXPO_ACCESS_TOKEN ?? null } : null,
     env: parsed.NODE_ENV,
     host: parsed.HOST,
     port: parsed.PORT,
@@ -176,6 +188,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     emailHashKey: parsed.EMAIL_HASH_KEY ?? DEV_EMAIL_HASH_KEY,
     emailEncryptionKey,
     devExposeLoginCodes: parsed.DEV_EXPOSE_LOGIN_CODES ?? !isProduction,
+    devTestAccounts: parsed.DEV_TEST_ACCOUNTS ?? parsed.NODE_ENV === 'development',
     devSeedInviteCode: isProduction ? null : (parsed.DEV_SEED_INVITE_CODE ?? 'TEST-2026'),
     rateLimitPerMinute: parsed.RATE_LIMIT_PER_MINUTE,
     authRateLimitPerMinute: parsed.AUTH_RATE_LIMIT_PER_MINUTE,

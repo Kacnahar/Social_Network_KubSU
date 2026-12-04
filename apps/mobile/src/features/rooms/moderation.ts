@@ -1,27 +1,28 @@
 // Чистая логика модерации комнат: тексты и расчёт времени, чтобы проверять её тестами
 import { KICK_BLOCK_HOURS, MUTE_MINUTES, voteIsPossible, votesNeeded, type VoteType } from '@app/shared';
-import { plural } from './slotTime';
+import { t } from '../../i18n';
+import { dateFormat } from '../../i18n/format';
 
-const KICK_FOR = `${KICK_BLOCK_HOURS} ${plural(KICK_BLOCK_HOURS, 'час', 'часа', 'часов')}`;
-const MUTE_FOR = `${MUTE_MINUTES} ${plural(MUTE_MINUTES, 'минуту', 'минуты', 'минут')}`;
-const MUTE_FOR_GEN = `${MUTE_MINUTES} ${plural(MUTE_MINUTES, 'минута', 'минуты', 'минут')}`;
+// Сроки считаются при вызове, а не при загрузке файла: иначе язык запомнился бы навсегда
+const kickFor = () => t('rooms.mod.hours', { count: KICK_BLOCK_HOURS });
+const muteFor = () => t('rooms.mod.minutes', { count: MUTE_MINUTES });
 
-export const NO_VOTES_TEXT = 'Голосование не набрало голосов';
-export const VOTE_BUSY_HINT = 'Сначала закончится текущее голосование';
+export const noVotesText = () => t('rooms.mod.noVotes');
+export const voteBusyHint = () => t('rooms.mod.voteBusy');
 
 export function voteBannerText(type: VoteType, name: string | null): string {
-  const who = name ?? 'участника';
-  return type === 'kick' ? `Голосование: выгнать ${who} на ${KICK_FOR}` : `Голосование: выключить микрофон у ${who}`;
+  const who = name ?? t('rooms.mod.whoFallback');
+  return type === 'kick' ? t('rooms.mod.bannerKick', { who, duration: kickFor() }) : t('rooms.mod.bannerMute', { who });
 }
 
 export function voteAboutMeText(type: VoteType): string {
-  return type === 'kick' ? 'Участники решают, выгнать вас' : 'Участники решают, выключить вам микрофон';
+  return type === 'kick' ? t('rooms.mod.aboutMeKick') : t('rooms.mod.aboutMeMute');
 }
 
 export function voteResultText(result: { type: VoteType; passed: boolean }, name: string | null): string {
-  if (!result.passed) return NO_VOTES_TEXT;
-  if (result.type === 'kick') return `Решение принято: ${name ?? 'участник'} выгнан на ${KICK_FOR}`;
-  return `Решение принято: у ${name ?? 'участника'} выключен микрофон на ${MUTE_FOR_GEN}`;
+  if (!result.passed) return noVotesText();
+  if (result.type === 'kick') return t('rooms.mod.resultKick', { name: name ?? t('rooms.mod.resultKickFallback'), duration: kickFor() });
+  return t('rooms.mod.resultMute', { name: name ?? t('rooms.mod.resultMuteFallback'), duration: muteFor() });
 }
 
 // Секунды округляем вверх: «0 с» не показываем, пока голосование ещё идёт
@@ -38,33 +39,33 @@ export function isInFuture(untilIso: string | null, nowMs: number): boolean {
 }
 
 export function votesWord(count: number): string {
-  return `${count} ${plural(count, 'голос', 'голоса', 'голосов')}`;
+  return t('rooms.mod.votes', { count });
 }
 
 // Подсказка под кнопкой запуска голосования; possible — можно ли вообще его начать
 export function voteHint(type: VoteType, participants: number): { text: string; possible: boolean } {
   if (!voteIsPossible(type, participants)) {
     return {
-      text: type === 'kick' ? 'В комнате слишком мало людей, чтобы выгнать' : 'В комнате слишком мало людей, чтобы выключить микрофон',
+      text: type === 'kick' ? t('rooms.mod.tooFewKick') : t('rooms.mod.tooFewMute'),
       possible: false,
     };
   }
   const needed = votesNeeded(type, participants);
   if (type === 'kick') {
-    return { text: `Нужно ${votesWord(needed)} из ${participants} ${plural(participants, 'участника', 'участников', 'участников')}`, possible: true };
+    return { text: t('rooms.mod.needKick', { votes: votesWord(needed), participants: t('rooms.mod.participants', { count: participants }) }), possible: true };
   }
-  return { text: `Нужно ${votesWord(needed)}. Микрофон выключится на ${MUTE_FOR}`, possible: true };
+  return { text: t('rooms.mod.needMute', { votes: votesWord(needed), duration: muteFor() }), possible: true };
 }
 
 export function kickButtonTitle(): string {
-  return `Выгнать на ${KICK_FOR}`;
+  return t('rooms.mod.kickButton', { duration: kickFor() });
 }
 
-const dayFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
-const clockFormat = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' });
+const dayOptions: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' };
+const clockOptions: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
 
 // «23 ноября в 17:10»
 export function formatBlockedUntil(untilIso: string): string {
   const date = new Date(untilIso);
-  return `${dayFormat.format(date)} в ${clockFormat.format(date)}`;
+  return t('rooms.mod.blockedUntil', { date: dateFormat(dayOptions).format(date), time: dateFormat(clockOptions).format(date) });
 }

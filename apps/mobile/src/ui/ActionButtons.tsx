@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
 import { CommentIcon, HeartIcon, ShareIcon } from './icons';
-import { useSound } from './soundStore';
 import { type, useColors, useReduceMotion } from './theme';
+import { t } from '../i18n';
 
 // Кнопки под постом и под комментарием: «нравится», «комментарии», «поделиться».
 // Везде одинаковые: линия 1,8 px, размер 22 (в комментариях 18), область нажатия не меньше 44 px.
@@ -109,7 +109,6 @@ type LikeProps = {
 export function LikeButton({ liked, count, onPress, size = 22, label, idleColor }: LikeProps) {
   const colors = useColors();
   const reduceMotion = useReduceMotion();
-  const sound = useSound();
   const pop = useRef(new Animated.Value(1)).current;
   const burst = useRef(new Animated.Value(0)).current;
   const first = useRef(true);
@@ -123,15 +122,15 @@ export function LikeButton({ liked, count, onPress, size = 22, label, idleColor 
     if (liked === wasLiked.current) return;
     wasLiked.current = liked;
     if (!liked || reduceMotion) return;
-    if (Platform.OS === 'android' && sound.vibration) Vibration.vibrate(12);
+    if (Platform.OS === 'android') Vibration.vibrate(12);
     pop.setValue(0.7);
     Animated.spring(pop, { toValue: 1, speed: 14, bounciness: 14, useNativeDriver: native }).start();
     burst.setValue(0);
     Animated.timing(burst, { toValue: 1, duration: 420, easing: Easing.out(Easing.quad), useNativeDriver: native }).start();
-  }, [liked, reduceMotion, sound.vibration, pop, burst]);
+  }, [liked, reduceMotion, pop, burst]);
 
   const tone = liked ? colors.danger : (idleColor ?? colors.muted);
-  const accessible = label ?? (onPress ? 'Нравится' : `Нравится: ${count ?? 0}`);
+  const accessible = label ?? (onPress ? t('ui.actions.like') : t('ui.actions.likeCount', { count: count ?? 0 }));
 
   return (
     <ActionShell label={accessible} role={onPress ? 'switch' : 'text'} checked={liked} onPress={onPress} size={size} count={count} countColor={tone}>
@@ -183,7 +182,7 @@ export function CommentButton({ count, onPress, size = 22, label }: { count?: nu
   const colors = useColors();
   return (
     <ActionShell
-      label={label ?? (count !== undefined ? `Комментарии: ${count}` : 'Комментарии')}
+      label={label ?? (count !== undefined ? t('ui.actions.commentsCount', { count }) : t('ui.actions.comments'))}
       onPress={onPress}
       size={size}
       count={count}
@@ -198,7 +197,7 @@ export function CommentButton({ count, onPress, size = 22, label }: { count?: nu
 export function ShareButton({ onPress, size = 22 }: { onPress?: () => void; size?: number }) {
   const colors = useColors();
   return (
-    <ActionShell label="Поделиться" onPress={onPress} size={size} countColor={colors.muted}>
+    <ActionShell label={t('common.share')} onPress={onPress} size={size} countColor={colors.muted}>
       {() => <ShareIcon color={colors.muted} size={size} />}
     </ActionShell>
   );

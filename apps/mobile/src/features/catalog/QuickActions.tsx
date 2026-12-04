@@ -1,6 +1,5 @@
 import { useRef, type ReactNode } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
-import { useSound } from '../../ui/soundStore';
 import { type, useColors, useReduceMotion, useScheme } from '../../ui/theme';
 
 const native = Platform.OS !== 'web';
@@ -10,7 +9,6 @@ export type QuickAction = { key: string; label: string; icon: (color: string) =>
 function Round({ action }: { action: QuickAction }) {
   const colors = useColors();
   const reduceMotion = useReduceMotion();
-  const sound = useSound();
   const light = useScheme() === 'light';
   const scale = useRef(new Animated.Value(1)).current;
 
@@ -20,7 +18,7 @@ function Round({ action }: { action: QuickAction }) {
   };
   const press = () => {
     // Лёгкая вибрация: пока только на Android (для iPhone нужен пакет expo-haptics)
-    if (Platform.OS === 'android' && sound.vibration) Vibration.vibrate(8);
+    if (Platform.OS === 'android') Vibration.vibrate(8);
     action.onPress();
   };
 

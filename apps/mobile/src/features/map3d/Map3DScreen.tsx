@@ -1,67 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Segmented } from '../../ui/Segmented';
-import { type, useColors, useReduceMotion } from '../../ui/theme';
+import { useTabBarSpace } from '../../ui/components';
+import { useColors, useReduceMotion } from '../../ui/theme';
+import { MapChrome } from './MapChrome';
 import { createControls, type MapMode } from './controls';
 import { STICK_RADIUS, createGestures, type StickView } from './gestures';
 import { zoomOrbit } from './orbit';
 import { Scene } from './Scene';
 import { onMiniMap, placeAt, type Place } from './places';
-import {
-  CHURCH_VIEW,
-  CORRIDOR2_VIEW,
-  CORRIDOR_VIEW,
-  CUBE_VIEW,
-  EAST_VIEW,
-  FLOOR2_VIEW,
-  FLOOR3_VIEW,
-  FLOOR4_VIEW,
-  HALL_VIEW,
-  KORP_L_VIEW,
-  MODEL_VERSION,
-  NORTH_A_VIEW,
-  NORTH_L_VIEW,
-  NORTH_N_VIEW,
-  STAIRS_VIEW,
-  PITCH_VIEW,
-  START,
-  canStand,
-} from './terrain';
-import type { Vec2 } from './types';
-
-const MODES = [
-  { value: 'walk', label: 'Прогулка' },
-  { value: 'top', label: 'Сверху' },
-] as const;
-
-const PLACES = [
-  { title: 'Ко входу', where: START },
-  { title: 'В холл', where: HALL_VIEW },
-  { title: 'В коридор', where: CORRIDOR_VIEW },
-  { title: 'К лестнице', where: STAIRS_VIEW },
-  { title: 'На 2 этаж', where: FLOOR2_VIEW },
-  { title: 'Коридор 2 этажа', where: CORRIDOR2_VIEW },
-  { title: 'На 3 этаж', where: FLOOR3_VIEW },
-  { title: 'На 4 этаж', where: FLOOR4_VIEW },
-  { title: 'Корпус С', where: EAST_VIEW },
-  { title: 'Корпус А', where: NORTH_A_VIEW },
-  { title: 'Корпус Н', where: NORTH_N_VIEW },
-  { title: 'Библиотека', where: NORTH_L_VIEW },
-  { title: 'Корпус Л', where: KORP_L_VIEW },
-  { title: 'К полю', where: PITCH_VIEW },
-  { title: 'К церкви', where: CHURCH_VIEW },
-  { title: 'К кубу', where: CUBE_VIEW },
-];
-
-const HINT: Record<MapMode, string> = {
-  walk: Platform.OS === 'web' ? 'Слева — идти, справа — осматриваться. На клавиатуре: W A S D и стрелки' : 'Слева — идти, справа — осматриваться',
-  top: 'Нажмите на место на карте, чтобы пройтись там',
-};
+import { MODEL_VERSION, canStand } from './terrain';
+import type { Where } from './searchIndex';
 
 export function Map3DScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  // Сколько места снизу занимает нижнее меню: джойстик и мини-карта поднимаются над ним (отступ 12 px)
+  const space = useTabBarSpace();
   const reduceMotion = useReduceMotion();
   const controls = useMemo(createControls, []);
   const [mode, setMode] = useState<MapMode>(controls.mode);
@@ -112,7 +67,7 @@ export function Map3DScreen() {
   );
 
   // Быстрый перенос в известное место: сразу в «Прогулку», лицом к цели
-  const goTo = (place: { position: Vec2; yaw: number; pitch?: number; height?: number }) => {
+  const goTo = (place: Where) => {
     gestures.reset();
     setNote(null);
     controls.position = { ...place.position };
@@ -202,57 +157,40 @@ export function Map3DScreen() {
           style={[
             styles.stick,
             { borderColor: colors.glassBorder, backgroundColor: colors.glassTint },
-            stick ? { left: stick.originX - STICK_RADIUS, top: stick.originY - STICK_RADIUS, opacity: 1 } : { left: insets.left + 28, bottom: insets.bottom + 96, opacity: 0.55 },
+            stick ? { left: stick.originX - STICK_RADIUS, top: stick.originY - STICK_RADIUS, opacity: 1 } : { left: insets.left + 28, bottom: space + 12, opacity: 0.55 },
           ]}
         >
           <View style={[styles.knob, { backgroundColor: colors.card, shadowColor: colors.shadow }, stick && { transform: [{ translateX: stick.knobX }, { translateY: stick.knobY }] }]} />
         </View>
       ) : null}
 
-      <View pointerEvents="box-none" style={[styles.top, { paddingTop: insets.top + 12 }]}>
-        <View style={styles.switch}>
-          <Segmented options={MODES} value={mode} onChange={changeMode} />
-        </View>
-        <View style={styles.places}>
-          {PLACES.map((place) => (
-            <Pressable
-              key={place.title}
-              accessibilityRole="button"
-              accessibilityLabel={`Перейти: ${place.title}`}
-              onPress={() => goTo(place.where)}
-              style={({ pressed }) => [styles.place, { backgroundColor: colors.card, opacity: pressed ? 0.6 : 1 }]}
-            >
-              <Text style={[type.footnote, styles.placeText, { color: colors.text }]}>{place.title}</Text>
-            </Pressable>
-          ))}
-        </View>
-        {mode === 'walk' && load === 'ready' ? (
-          <View pointerEvents="none" accessibilityLabel={`Вы здесь: ${here.place.label}`} style={[styles.where, { backgroundColor: colors.card }]}>
-            <Text style={[type.footnote, styles.placeText, { color: colors.text }]}>{here.place.label}</Text>
-          </View>
-        ) : null}
-        <View pointerEvents="none" style={[styles.pill, { backgroundColor: colors.glassTint }]}>
-          <Text style={[type.footnote, { color: colors.text }]}>
-            {load === 'loading' ? 'Загружаем карту…' : load === 'error' ? 'Не получилось загрузить карту. Проверьте интернет' : (note ?? HINT[mode])}
-          </Text>
-        </View>
-      </View>
+      <MapChrome
+        mode={mode}
+        onMode={changeMode}
+        onGo={goTo}
+        here={load === 'ready' ? here.place.label : null}
+        loading={load === 'loading' ? 'Загружаем карту…' : load === 'error' ? 'Не получилось загрузить карту. Проверьте интернет' : null}
+        note={note}
+        top={insets.top + 8}
+      />
 
       {mode === 'walk' && load === 'ready' ? (
-        <View
-          pointerEvents="none"
-          accessibilityLabel="Мини-карта"
-          style={[styles.mini, { width: MINI_WIDTH, height: (MINI_WIDTH * here.place.map.height) / here.place.map.width, bottom: insets.bottom + 100, right: insets.right + 12, borderColor: colors.glassBorder }]}
+        // Мини-карта: нажатие переключает в режим «Сверху»
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Мини-карта. Нажмите, чтобы смотреть сверху"
+          onPress={() => changeMode('top')}
+          style={[styles.mini, { width: MINI_WIDTH, height: (MINI_WIDTH * here.place.map.height) / here.place.map.width, bottom: space + 24, right: insets.right + 12, borderColor: colors.glassBorder }]}
         >
           <Image source={{ uri: `/map3d/${here.place.map.file}?v=${MODEL_VERSION}` }} style={StyleSheet.absoluteFill} resizeMode="stretch" />
           <View style={[styles.me, { left: `${here.x * 100}%`, top: `${here.y * 100}%`, transform: [{ translateX: -9 }, { translateY: -9 }, { rotate: `${here.yaw}rad` }] }]}>
             <View style={styles.meArrow} />
             <View style={styles.meDot} />
           </View>
-        </View>
+        </Pressable>
       ) : null}
 
-      <View pointerEvents="none" style={[styles.source, { bottom: insets.bottom + 6, right: insets.right + 10 }]}>
+      <View pointerEvents="none" style={[styles.source, { bottom: space + 6, right: insets.right + 10 }]}>
         <Text style={[styles.sourceText, { color: colors.muted }]}>© участники OpenStreetMap</Text>
       </View>
     </View>
@@ -263,12 +201,6 @@ const MINI_WIDTH = 132;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, overflow: 'hidden' },
-  top: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: 8, paddingHorizontal: 16 },
-  switch: { width: '100%', maxWidth: 320 },
-  places: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
-  place: { minHeight: 36, paddingHorizontal: 14, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-  placeText: { fontWeight: '600' },
-  where: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999 },
   mini: { position: 'absolute', borderRadius: 12, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, backgroundColor: '#eee' },
   me: { position: 'absolute', width: 18, height: 18, alignItems: 'center', justifyContent: 'center' },
   meDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#e02424', borderWidth: 1.5, borderColor: '#fff' },
@@ -284,7 +216,6 @@ const styles = StyleSheet.create({
     borderRightColor: 'transparent',
     borderBottomColor: '#e02424',
   },
-  pill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, maxWidth: 360 },
   stick: {
     position: 'absolute',
     width: STICK_RADIUS * 2,

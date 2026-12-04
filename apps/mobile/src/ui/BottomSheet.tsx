@@ -3,6 +3,7 @@ import { Animated, Easing, KeyboardAvoidingView, Modal, PanResponder, Platform, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CheckIcon, ChevronRightIcon } from './icons';
 import { type, useColors, useReduceMotion } from './theme';
+import { t } from '../i18n';
 
 // Окно снизу на часть экрана (по умолчанию на полэкрана): ручка и заголовок сверху, затемнение фона. Закрывается свайпом вниз
 // за ручку и заголовок, нажатием на затемнённый фон или кнопкой «назад». С `expandable` потянув вверх окно раскрывается выше.
@@ -90,7 +91,7 @@ export function BottomSheet({ visible, onClose, title, height = 0.5, expandable 
     <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={dismiss}>
       <View style={styles.root}>
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim, opacity: slide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Закрыть" style={StyleSheet.absoluteFill} onPress={dismiss} />
+          <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} style={StyleSheet.absoluteFill} onPress={dismiss} />
         </Animated.View>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none" style={styles.avoid}>
           <Animated.View
@@ -106,7 +107,7 @@ export function BottomSheet({ visible, onClose, title, height = 0.5, expandable 
               },
             ]}
           >
-            <View {...pan.panHandlers} style={styles.grabArea} accessibilityLabel="Потяните вниз, чтобы закрыть">
+            <View {...pan.panHandlers} style={styles.grabArea} accessibilityLabel={t('ui.sheet.dragToClose')}>
               <View style={[styles.handle, { backgroundColor: colors.textSecondary }]} />
               {title || headerRight ? (
                 <View style={styles.titleRow}>

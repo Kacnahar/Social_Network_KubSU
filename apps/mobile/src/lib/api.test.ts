@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ApiError,
+  authGuest,
   authVerify,
+  checkUsername,
   fetchHealth,
   getProfile,
   getProfileById,
@@ -16,13 +18,25 @@ import {
 
 const profile = {
   profileId: 'p1',
+  publicId: '48271953',
   displayName: 'Аня',
   avatarUrl: null,
   faculty: null,
   course: null,
   about: null,
   role: 'student',
+  username: 'anya.p',
+  department: null,
+  links: [],
+  birthDate: null,
+  isPrivate: false,
+  locked: false,
+  blockedByMe: false,
+  friendCount: 0,
+  friendship: 'self',
+  lastSeen: { state: 'online', at: null },
 };
+const privacy = { isPrivate: false, mentions: 'friends', lastSeen: 'all', showBirth: false, showFriends: true, showOnline: true };
 
 function mockFetch(status: number, body: unknown) {
   const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify(body), { status }));
@@ -59,6 +73,18 @@ describe('клиент API', () => {
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).code).toBe('invalid_code');
     expect((error as ApiError).message).toBe('Код не подошёл или устарел');
+  });
+
+  it('берёт текст ошибки по ключу и подставляет значения', async () => {
+    mockFetch(409, { error: { code: 'nickname_change_too_soon', message: 'старый текст', key: 'rooms.nicknameChangeTooSoon', params: { days: 7 } } });
+    const error = await authVerify('a@b.ru', '123456').catch((caught: unknown) => caught);
+    expect((error as ApiError).message).toBe('Ник можно менять раз в 7 дней');
+  });
+
+  it('нет перевода для ключа — берёт русский текст сервера', async () => {
+    mockFetch(400, { error: { code: 'invalid_code', message: 'Текст сервера', key: 'auth.noSuchKey' } });
+    const error = await authVerify('a@b.ru', '123456').catch((caught: unknown) => caught);
+    expect((error as ApiError).message).toBe('Текст сервера');
   });
 
   it('при непонятной ошибке сервера не падает, а даёт общий текст', async () => {
@@ -98,17 +124,30 @@ describe('клиент API', () => {
   });
 
   it('getProfile возвращает профиль или null', async () => {
-    const fetchMock = mockFetch(200, { profile: null });
+    const fetchMock = mockFetch(200, { profile: null, privacy: null });
     expect(await getProfile('tok')).toBeNull();
     expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(/\/v1\/profile$/);
   });
 
   it('updateProfile отправляет PUT и возвращает профиль', async () => {
-    const fetchMock = mockFetch(200, { profile });
+    const fetchMock = mockFetch(200, { profile, privacy });
     const result = await updateProfile('tok', { displayName: 'Аня' });
     expect(result.displayName).toBe('Аня');
     expect(fetchMock.mock.calls[0]?.[1]?.method).toBe('PUT');
     expect(fetchMock.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({ displayName: 'Аня' }));
+  });
+
+  it('authGuest входит без почты и возвращает токен', async () => {
+    const fetchMock = mockFetch(200, { token: 'guest-token' });
+    expect(await authGuest()).toBe('guest-token');
+    expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(/\/v1\/auth\/guest$/);
+    expect(fetchMock.mock.calls[0]?.[1]?.method).toBe('POST');
+  });
+
+  it('checkUsername спрашивает сервер, свободен ли никнейм', async () => {
+    const fetchMock = mockFetch(200, { available: false });
+    expect(await checkUsername('tok', 'anya.p')).toBe(false);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(/\/v1\/profile\/username-available\?username=anya\.p$/);
   });
 
   it('getProfileById просит профиль по id', async () => {

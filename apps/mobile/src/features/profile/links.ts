@@ -1,4 +1,5 @@
 // Ссылки в профиле: до трёх; сервис определяется по адресу
+import { t } from '../../i18n';
 
 export const MAX_LINKS = 3;
 
@@ -52,7 +53,7 @@ export function detectService(raw: string): LinkService {
 }
 
 export const SERVICE_LABEL: Record<LinkService, string> = {
-  telegram: 'Telegram', whatsapp: 'WhatsApp', youtube: 'YouTube', vk: 'ВКонтакте', threads: 'Threads', instagram: 'Instagram',
+  telegram: 'Telegram', whatsapp: 'WhatsApp', youtube: 'YouTube', get vk() { return t('profile.links.vk'); }, threads: 'Threads', instagram: 'Instagram',
   max: 'MAX', github: 'GitHub', tiktok: 'TikTok', x: 'X', linkedin: 'LinkedIn', behance: 'Behance', dribbble: 'Dribbble',
-  discord: 'Discord', twitch: 'Twitch', pinterest: 'Pinterest', site: 'Сайт',
+  discord: 'Discord', twitch: 'Twitch', pinterest: 'Pinterest', get site() { return t('profile.links.site'); },
 };

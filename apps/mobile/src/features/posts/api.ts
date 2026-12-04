@@ -39,6 +39,9 @@ export const getComments = (token: string, postId: string, after?: string | null
 export const addComment = (token: string, postId: string, text: string, gif?: Gif): Promise<Comment> =>
   request(`/posts/${id(postId)}/comments`, commentSchema, { method: 'POST', token, body: { text, gif } });
 
+export const setCommentLike = (token: string, commentId: string, liked: boolean): Promise<LikeResponse> =>
+  request(`/posts/comments/${id(commentId)}/like`, likeResponseSchema, { method: liked ? 'PUT' : 'DELETE', token });
+
 export const deleteComment = (token: string, commentId: string) =>
   request(`/posts/comments/${id(commentId)}`, okResponseSchema, { method: 'DELETE', token });
 

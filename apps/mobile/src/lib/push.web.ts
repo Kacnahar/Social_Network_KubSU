@@ -1,4 +1,5 @@
 import { getPushConfig, subscribePush, unsubscribePush } from './api';
+import { t } from '../i18n';
 
 export type PushStatus = 'unsupported' | 'unavailable' | 'blocked' | 'off' | 'on';
 
@@ -64,7 +65,7 @@ export async function enablePush(token: string): Promise<PushStatus> {
   const { endpoint, keys } = subscription.toJSON();
   if (!endpoint || !keys?.p256dh || !keys.auth) {
     await subscription.unsubscribe();
-    throw new Error('Браузер не смог создать подписку. Попробуйте ещё раз');
+    throw new Error(t('ui.push.subscribeFailed'));
   }
   try {
     await subscribePush(token, { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } });
@@ -88,4 +89,9 @@ export async function disablePush(token: string | null): Promise<void> {
   const { endpoint } = subscription;
   await subscription.unsubscribe().catch(() => undefined);
   if (token) await unsubscribePush(token, endpoint).catch(() => undefined);
+}
+
+// Разрешение в браузере уже выдано? Нужно, чтобы тихо подписаться без вопроса
+export async function isPushPermissionGranted(): Promise<boolean> {
+  return isSupported() && Notification.permission === 'granted';
 }

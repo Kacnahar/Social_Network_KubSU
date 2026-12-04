@@ -8,6 +8,7 @@ import {
 } from '@app/shared';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { t } from '../../i18n';
 import { setNickname } from '../../features/rooms/api';
 import { usePersona } from '../../features/rooms/usePersona';
 import { ApiError } from '../../lib/api';
@@ -23,9 +24,9 @@ export default function NicknameScreen() {
   if (status === 'error' || !persona) {
     return (
       <Screen>
-        <Title>Ник комнат</Title>
-        <Body muted>Не получилось загрузить данные. Проверьте интернет и попробуйте ещё раз.</Body>
-        <Button title="Попробовать ещё раз" onPress={reload} />
+        <Title>{t('rooms.nickname.title')}</Title>
+        <Body muted>{t('rooms.call.loadFailed')}</Body>
+        <Button title={t('common.tryAgain')} onPress={reload} />
       </Screen>
     );
   }
@@ -67,20 +68,20 @@ function NicknameForm({
         await forgetSession();
         return;
       }
-      setError(caught instanceof Error ? caught.message : 'Что-то пошло не так');
+      setError(caught instanceof Error ? caught.message : t('common.somethingWrong'));
       setLoading(false);
     }
   };
 
   return (
     <Screen>
-      <Title>{isChange ? 'Новый ник' : 'Придумайте ник'}</Title>
-      <Body muted>Под этим ником вас будут видеть в комнатах. Имя, фото и профиль собеседники не узнают.</Body>
-      <Body muted>Знакомые могут узнать вас по голосу.</Body>
+      <Title>{isChange ? t('rooms.nickname.titleChange') : t('rooms.nickname.titleNew')}</Title>
+      <Body muted>{t('rooms.nickname.intro')}</Body>
+      <Body muted>{t('rooms.nickname.voice')}</Body>
 
       <Card>
         <Field
-          label="Ник"
+          label={t('rooms.nickname.label')}
           value={nickname}
           onChangeText={(text) => {
             setNicknameText(text);
@@ -88,22 +89,22 @@ function NicknameForm({
           }}
           onBlur={() => setTouched(true)}
           maxLength={NICKNAME_MAX_LENGTH + 10}
-          placeholder="Например, Ночной_кот"
-          hint={`От ${NICKNAME_MIN_LENGTH} до ${NICKNAME_MAX_LENGTH} символов: буквы, цифры и «_».`}
+          placeholder={t('rooms.nickname.placeholder')}
+          hint={t('rooms.nickname.hint', { min: NICKNAME_MIN_LENGTH, max: NICKNAME_MAX_LENGTH })}
           error={localError}
           returnKeyType="done"
           onSubmitEditing={submit}
           autoFocus
         />
-        <Body muted>Сменить ник можно будет только через {NICKNAME_CHANGE_INTERVAL_DAYS} дней — выбирайте внимательно.</Body>
+        <Body muted>{t('rooms.nickname.changeLater', { count: NICKNAME_CHANGE_INTERVAL_DAYS })}</Body>
         <ErrorText>{error}</ErrorText>
-        <Button title="Сохранить" onPress={submit} loading={loading} />
+        <Button title={t('common.save')} onPress={submit} loading={loading} />
       </Card>
 
       {isChange ? (
-        <Button variant="plain" title="Отмена" onPress={() => router.dismissTo('/voice')} disabled={loading} />
+        <Button variant="plain" title={t('common.cancel')} onPress={() => router.dismissTo('/voice')} disabled={loading} />
       ) : (
-        <Button variant="plain" title="Назад" onPress={() => router.dismissTo('/voice')} disabled={loading} />
+        <Button variant="plain" title={t('common.back')} onPress={() => router.dismissTo('/voice')} disabled={loading} />
       )}
     </Screen>
   );

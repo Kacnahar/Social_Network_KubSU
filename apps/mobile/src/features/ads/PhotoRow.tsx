@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
 import { Animated, Easing, Image, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, Vibration, View, type ViewStyle } from 'react-native';
 import { CloseIcon, PencilIcon, PlusIcon } from '../../ui/icons';
-import { useSound } from '../../ui/soundStore';
 import { darkColors, radius, type, useColors, useReduceMotion } from '../../ui/theme';
 import { movePhoto } from './sell';
+import { t } from '../../i18n';
 
 // Ряд фото объявления: квадраты 64 px, в конце «+». Ряд листается вбок. На каждом фото «✕»,
 // первое помечено «Обложка». Долгое нажатие (300 мс) и перетаскивание меняют порядок: фото приподнимается с тенью,
@@ -57,7 +57,7 @@ export function PhotoRow({ photos, max, onChange, onAddPress, addRef, onEdit, hi
         <View ref={addRef} collapsable={false}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Добавить фото"
+            accessibilityLabel={t('ads.photos.add')}
             onPress={onAddPress}
             style={({ pressed }) => [styles.add, { borderColor: colors.muted, opacity: pressed ? 0.5 : 1 }]}
           >
@@ -72,7 +72,6 @@ export function PhotoRow({ photos, max, onChange, onAddPress, addRef, onEdit, hi
 function Thumb({ uri, index, count, drag, onDrag, active, onTap, onEdit, onRemove, onDrop }: { uri: string; index: number; count: number; drag: Drag; onDrag: (drag: Drag) => void; active: boolean; onTap: () => void; onEdit: () => void; onRemove: () => void; onDrop: (from: number, to: number) => void }) {
   const colors = useColors();
   const reduceMotion = useReduceMotion();
-  const sound = useSound();
   const [hovered, setHovered] = useState(false);
   const pencil = useRef(new Animated.Value(0)).current;
   const showPencil = (hovered || active) && !drag;
@@ -84,8 +83,8 @@ function Thumb({ uri, index, count, drag, onDrag, active, onTap, onEdit, onRemov
   const shift = useRef(new Animated.Value(0)).current;
   const lift = useRef(new Animated.Value(0)).current;
   // Обработчик жестов создаётся один раз, поэтому свежие значения берёт из этой «записки»
-  const live = useRef({ index, count, onDrag, onDrop, onTap, vibrate: sound.vibration });
-  live.current = { index, count, onDrag, onDrop, onTap, vibrate: sound.vibration };
+  const live = useRef({ index, count, onDrag, onDrop, onTap, vibrate: true });
+  live.current = { index, count, onDrag, onDrop, onTap, vibrate: true };
   const armed = useRef(false);
   const mouse = useRef(false);
   // «Взять» фото: приподнять, дать вибрацию (Android) и начать перетаскивание
@@ -191,7 +190,7 @@ function Thumb({ uri, index, count, drag, onDrag, active, onTap, onEdit, onRemov
     <Animated.View
       {...responder.panHandlers}
       {...hover}
-      accessibilityLabel={`Фото ${index + 1} из ${count}`}
+      accessibilityLabel={t('ads.photos.photoOf', { index: index + 1, count })}
       style={[
         styles.thumbBox,
         webGrab,
@@ -207,20 +206,20 @@ function Thumb({ uri, index, count, drag, onDrag, active, onTap, onEdit, onRemov
       <Image source={{ uri }} style={styles.thumb} />
       {index === 0 ? (
         <View pointerEvents="none" style={[styles.cover, { backgroundColor: colors.primary }]}>
-          <Text style={[type.caption, { color: colors.onPrimary }]}>Обложка</Text>
+          <Text style={[type.caption, { color: colors.onPrimary }]}>{t('ads.photos.cover')}</Text>
         </View>
       ) : null}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Убрать фото ${index + 1}`}
-        hitSlop={8}
+        accessibilityLabel={t('ads.photos.remove', { index: index + 1 })}
+        hitSlop={12}
         onPress={onRemove}
         style={[styles.remove, { backgroundColor: colors.primary }]}
       >
         <CloseIcon color={colors.onPrimary} size={10} />
       </Pressable>
       <Animated.View pointerEvents={showPencil ? 'auto' : 'none'} style={[styles.pencilBox, { opacity: pencil }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Обрезать фото ${index + 1}`} hitSlop={6} onPress={onEdit} style={[styles.pencil, { backgroundColor: darkColors.scrim }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('ads.photos.crop', { index: index + 1 })} hitSlop={8} onPress={onEdit} style={[styles.pencil, { backgroundColor: darkColors.scrim }]}>
           <PencilIcon color={darkColors.text} size={15} />
         </Pressable>
       </Animated.View>

@@ -31,7 +31,7 @@ const post = {
   createdAt: '2026-11-22T10:00:00.000Z',
   canDelete: true,
 };
-const comment = { commentId: 'c1', author, text: 'Ок', createdAt: '2026-11-22T10:05:00.000Z', canDelete: false };
+const comment = { commentId: 'c1', author, text: 'Ок', likeCount: 0, likedByMe: false, createdAt: '2026-11-22T10:05:00.000Z', canDelete: false };
 
 const call = (fetchMock: ReturnType<typeof mockFetch>) => ({
   url: String(fetchMock.mock.calls[0]?.[0]),

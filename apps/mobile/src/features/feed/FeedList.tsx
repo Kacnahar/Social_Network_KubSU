@@ -5,10 +5,12 @@ import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } f
 import { useSignedIn } from '../../lib/session';
 import { Button, ErrorText, useTabBarSpace } from '../../ui/components';
 import { type, useColors } from '../../ui/theme';
+import { useBlockedIds } from '../blocks/store';
 import { PostCard } from '../posts/PostCard';
 import { StoriesRow } from '../stories/StoriesRow';
 import { useStories } from '../stories/useStories';
 import { useFeed } from './useFeed';
+import { t } from '../../i18n';
 
 type FeedListProps = {
   // Над списком, прокручивается вместе с ним (шапка); под ней идут истории
@@ -25,7 +27,8 @@ export function FeedList({ header }: FeedListProps) {
   const { reload: reloadStories } = stories;
   const { state } = feed;
 
-  const posts: Post[] = state.status === 'ready' ? state.posts : [];
+  const blockedIds = useBlockedIds();
+  const posts: Post[] = state.status === 'ready' ? state.posts.filter((post) => !blockedIds.has(post.author.profileId)) : [];
 
   // «Потянуть, чтобы обновить» обновляет и ленту, и истории
   const refresh = () => {
@@ -39,17 +42,17 @@ export function FeedList({ header }: FeedListProps) {
 
       {state.status === 'error' ? (
         <View style={styles.notice}>
-          <Text style={[type.headline, styles.center, { color: colors.text }]}>Не получилось загрузить ленту</Text>
+          <Text style={[type.headline, styles.center, { color: colors.text }]}>{t('feed.list.loadFailed')}</Text>
           <ErrorText>{state.message}</ErrorText>
-          <Button variant="secondary" title="Повторить" onPress={feed.retry} />
+          <Button variant="secondary" title={t('common.retry')} onPress={feed.retry} />
         </View>
       ) : null}
 
       {state.status === 'ready' && state.posts.length === 0 ? (
         <View style={styles.notice}>
-          <Text style={[type.headline, styles.center, { color: colors.text }]}>Пока никто ничего не написал</Text>
+          <Text style={[type.headline, styles.center, { color: colors.text }]}>{t('feed.list.empty')}</Text>
           {can(account.role, 'publish') ? (
-            <Button variant="secondary" title="Написать первый пост" onPress={() => router.push('/compose')} />
+            <Button variant="secondary" title={t('feed.list.writeFirst')} onPress={() => router.push('/compose')} />
           ) : null}
         </View>
       ) : null}
@@ -57,14 +60,14 @@ export function FeedList({ header }: FeedListProps) {
       {feed.moreError ? (
         <Fragment>
           <ErrorText>{feed.moreError}</ErrorText>
-          <Button variant="secondary" title="Повторить" onPress={feed.loadMore} />
+          <Button variant="secondary" title={t('common.retry')} onPress={feed.loadMore} />
         </Fragment>
       ) : feed.loadingMore ? (
         <ActivityIndicator color={colors.muted} />
       ) : null}
 
       {state.status === 'ready' && state.posts.length > 0 && !state.nextCursor ? (
-        <Text style={[type.footnote, styles.end, { color: colors.muted }]}>Это все посты</Text>
+        <Text style={[type.footnote, styles.end, { color: colors.muted }]}>{t('feed.list.end')}</Text>
       ) : null}
     </View>
   );

@@ -1,6 +1,7 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from './components';
 import { radius, type, useColors } from './theme';
+import { t } from '../i18n';
 
 type ConfirmDialogProps = {
   visible: boolean;
@@ -16,12 +17,12 @@ type ConfirmDialogProps = {
 };
 
 // Окно подтверждения по центру экрана: вопрос и две кнопки. Тёмная подложка закрывает всё остальное
-export function ConfirmDialog({ visible, title, message, confirmTitle, cancelTitle = 'Отмена', danger = false, loading = false, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({ visible, title, message, confirmTitle, cancelTitle = t('common.cancel'), danger = false, loading = false, onConfirm, onCancel }: ConfirmDialogProps) {
   const colors = useColors();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <View style={styles.wrap}>
-        <Pressable accessibilityLabel="Закрыть" style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} onPress={loading ? undefined : onCancel} />
+        <Pressable accessibilityLabel={t('common.close')} style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} onPress={loading ? undefined : onCancel} />
         <View accessibilityRole="alert" style={[styles.dialog, { backgroundColor: colors.card }]}>
           <Text accessibilityRole="header" style={[type.title, styles.center, { color: colors.text }]}>
             {title}

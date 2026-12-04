@@ -15,6 +15,7 @@ import { applyFilters, countActive, emptyFilters, filterCategoryOf, newAdCategor
 import { AD_SORTS, DEFAULT_AD_SORT, sortAds, type Ad, type AdCategory, type AdSort } from './ads';
 import { FilterSheet } from './FilterSheet';
 import { useAds } from './store';
+import { t } from '../../i18n';
 
 const GAP = 10;
 // Пустая ячейка добивает нечётный ряд, чтобы последняя карточка не растягивалась на всю ширину
@@ -53,23 +54,23 @@ export function AdsScreen({ initialCategory }: { initialCategory: AdCategory | n
       <View style={styles.top}>
         <BackButton inline onPress={back} />
         <View style={styles.title}>
-          <Title>Объявления</Title>
+          <Title>{t('ads.sections.ads.label')}</Title>
         </View>
         {/* Гость объявления только смотрит: кнопки добавления у него нет */}
         {can(account.role, 'publish') ? (
-          <PlusButton label="Добавить объявление" onPress={() => router.push({ pathname: '/ad/new', params: category ? { category } : {} })} />
+          <PlusButton label={t('ads.screen.add')} onPress={() => router.push({ pathname: '/ad/new', params: category ? { category } : {} })} />
         ) : (
           <View style={styles.space} />
         )}
       </View>
       <View style={styles.searchRow}>
         <View style={styles.search}>
-          <SearchField value={query} onChangeText={setQuery} placeholder="Поиск по объявлениям" />
+          <SearchField value={query} onChangeText={setQuery} placeholder={t('ads.screen.searchPlaceholder')} />
         </View>
         <View ref={sortAnchor.ref} collapsable={false}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={sort === DEFAULT_AD_SORT ? 'Сортировка' : 'Сортировка: изменена'}
+            accessibilityLabel={sort === DEFAULT_AD_SORT ? t('ads.screen.sort') : t('ads.screen.sortChanged')}
             onPress={() => sortAnchor.measure(setSortAt)}
             style={({ pressed }) => [styles.filter, { opacity: pressed ? 0.4 : 1 }]}
           >
@@ -79,7 +80,7 @@ export function AdsScreen({ initialCategory }: { initialCategory: AdCategory | n
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={activeCount === 0 ? 'Фильтры' : `Фильтры: включено ${activeCount}`}
+          accessibilityLabel={activeCount === 0 ? t('ads.filterSheet.title') : t('ads.screen.filtersActive', { count: activeCount })}
           onPress={() => setFilterOpen(true)}
           style={({ pressed }) => [styles.filter, { opacity: pressed ? 0.4 : 1 }]}
         >
@@ -113,10 +114,10 @@ export function AdsScreen({ initialCategory }: { initialCategory: AdCategory | n
         ListHeaderComponent={header}
         ListEmptyComponent={
           <View style={styles.emptyBox}>
-            <Text style={[type.body, { color: colors.muted }]}>Ничего не найдено</Text>
+            <Text style={[type.body, { color: colors.muted }]}>{t('common.nothingFound')}</Text>
             {activeCount > 0 ? (
               <View style={styles.resetButton}>
-                <Button title="Сбросить фильтры" variant="secondary" size="compact" square onPress={() => setFilters(emptyFilters())} />
+                <Button title={t('ads.screen.resetFilters')} variant="secondary" size="compact" square onPress={() => setFilters(emptyFilters())} />
               </View>
             ) : null}
           </View>
@@ -127,7 +128,7 @@ export function AdsScreen({ initialCategory }: { initialCategory: AdCategory | n
       />
       </Animated.View>
       <Popover visible={sortAt !== null} anchor={sortAt} onClose={() => setSortAt(null)}>
-        <Text style={[type.footnote, styles.menuTitle, { color: colors.muted }]}>Сортировать</Text>
+        <Text style={[type.footnote, styles.menuTitle, { color: colors.muted }]}>{t('ads.screen.sortTitle')}</Text>
         {AD_SORTS.map((item) => (
           <PopoverItem
             key={item.value}

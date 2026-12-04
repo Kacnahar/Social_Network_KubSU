@@ -1,9 +1,11 @@
 import type { Slot } from '@app/shared';
+import { t } from '../../i18n';
+import { dateFormat } from '../../i18n/format';
 
 // Расписание по дням для вкладки «Войс»: показываем ближайшую неделю
 
 const WEEK_DAYS = 7;
-const dayFormat = new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+const dayOptions: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' };
 
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 const daysBetween = (from: Date, to: Date) => Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / 86_400_000);
@@ -13,9 +15,9 @@ export type DayGroup = { key: string; label: string; slots: Slot[] };
 // «Сегодня», «Завтра» или «среда, 25 ноября»
 export function dayLabel(date: Date, now: Date): string {
   const days = daysBetween(now, date);
-  if (days <= 0) return 'Сегодня';
-  if (days === 1) return 'Завтра';
-  return dayFormat.format(date);
+  if (days <= 0) return t('common.today');
+  if (days === 1) return t('rooms.time.tomorrowTitle');
+  return dateFormat(dayOptions).format(date);
 }
 
 // «20:00» по местному времени

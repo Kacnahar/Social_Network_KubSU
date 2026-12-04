@@ -6,7 +6,7 @@ import { ApiError, unauthorized } from './errors';
 import { deletePersonaOfAccount } from './identity';
 import type { MediaStorage } from './media/storage';
 
-export type AccountStanding = { role: Role; status: 'active' | 'banned'; bannedUntil: Date | null; emailHash: string };
+export type AccountStanding = { role: Role; status: 'active' | 'banned'; bannedUntil: Date | null; emailHash: string | null };
 
 export async function getAccountStanding(db: DbOrTx, accountId: string): Promise<AccountStanding | null> {
   const [account] = await db
@@ -21,15 +21,17 @@ export function isBanned(standing: Pick<AccountStanding, 'status' | 'bannedUntil
   return standing.status === 'banned' && (standing.bannedUntil === null || standing.bannedUntil > now);
 }
 
-export const forbidden = () => new ApiError(403, 'forbidden', 'Для вашей роли это недоступно');
+export const forbidden = () => new ApiError(403, 'forbidden', 'Для вашей роли это недоступно', 'common.roleForbidden');
 
 const dateFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' });
 
 // Бан в соцсети: нельзя публиковать, лайкать и комментировать; смотреть и удалять своё — можно
 export function requireNotBanned(account: Pick<AccountStanding, 'status' | 'bannedUntil'>, now: Date): void {
   if (!isBanned(account, now)) return;
+  const untilDate = account.bannedUntil ? dateFormat.format(account.bannedUntil) : undefined;
   const until = account.bannedUntil ? ` до ${dateFormat.format(account.bannedUntil)}` : '';
-  throw new ApiError(403, 'account_banned', `Вам временно запрещено публиковать, лайкать и комментировать${until}`);
+  throw new ApiError(403, 'account_banned', `Вам временно запрещено публиковать, лайкать и комментировать${until}`,
+    untilDate ? 'common.bannedUntil' : 'common.banned', untilDate ? { date: untilDate } : undefined);
 }
 
 // Проверка роли на сервере: скрытая в приложении кнопка защитой не считается

@@ -1,3 +1,4 @@
+import type { Response as LightMyRequestResponse } from 'light-my-request';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from './app';
 import { loadConfig, type Config } from './config';
@@ -6,7 +7,8 @@ import { createInviteCode } from './core/invites';
 import type { Mailer } from './core/mailer';
 import { MemoryMediaStorage } from './core/media/storage';
 import type { Role } from '@app/shared';
-import type { PushGateway, PushTarget } from './core/push/service';
+import type { NativePushGateway, NativePushMessage, PushGateway, PushTarget } from './core/push/service';
+import { processPushJobs } from './core/notifications/queue';
 import type { GifsPage, PushMessage } from '@app/shared';
 import type { GifProvider } from './core/gifs/gifsru';
 import type { VoiceGateway } from './modules/rooms/voice/gateway';
@@ -36,6 +38,20 @@ export class CapturingPush implements PushGateway {
     if (this.goneEndpoints.has(target.endpoint)) return 'gone';
     this.sent.push({ endpoint: target.endpoint, message, ttlSeconds });
     return 'sent';
+  }
+}
+
+// Телефоны: запоминает сообщения; токены из goneTokens «больше не действуют»
+export class CapturingNativePush implements NativePushGateway {
+  readonly sent: NativePushMessage[] = [];
+  readonly goneTokens = new Set<string>();
+
+  async send(messages: NativePushMessage[]): Promise<('sent' | 'gone' | 'error')[]> {
+    return messages.map((message) => {
+      if (this.goneTokens.has(message.token)) return 'gone';
+      this.sent.push(message);
+      return 'sent';
+    });
   }
 }
 
@@ -126,6 +142,9 @@ export type TestContext = {
   config: Config;
   mailer: CapturingMailer;
   push: CapturingPush;
+  nativePush: CapturingNativePush;
+  // Отправить всё, что лежит в очереди push (в тестах фоновый обработчик не запущен)
+  drainPush: () => Promise<void>;
   voice: FakeVoice;
   media: MemoryMediaStorage;
   gifs: FakeGifs;
@@ -137,6 +156,8 @@ export type TestContext = {
   close: () => Promise<void>;
   register: (email: string, inviteCode?: string) => Promise<string>;
   authed: (token: string) => { authorization: string };
+  // Удалить аккаунт как в приложении: код на почту, затем DELETE с кодом
+  deleteAccountOf: (token: string) => Promise<LightMyRequestResponse>;
 };
 
 export async function createTestContext(env: Record<string, string> = {}): Promise<TestContext> {
@@ -154,6 +175,7 @@ export async function createTestContext(env: Record<string, string> = {}): Promi
   }
   const mailer = new CapturingMailer();
   const push = new CapturingPush();
+  const nativePush = new CapturingNativePush();
   const voice = new FakeVoice();
   const media = new MemoryMediaStorage();
   const gifs = new FakeGifs();
@@ -184,6 +206,11 @@ export async function createTestContext(env: Record<string, string> = {}): Promi
     config,
     mailer,
     push,
+    nativePush,
+    drainPush: async () => {
+      // Ошибки push-сервисов здесь ожидаемы (тесты повторов): очередь их сама учитывает
+      await processPushJobs({ db, web: push, native: nativePush, onError: () => undefined }, new Date());
+    },
     voice,
     media,
     gifs,
@@ -192,6 +219,13 @@ export async function createTestContext(env: Record<string, string> = {}): Promi
     responses,
     register,
     authed: (token) => ({ authorization: `Bearer ${token}` }),
+    deleteAccountOf: async (token) => {
+      const headers = { authorization: `Bearer ${token}` };
+      const before = mailer.sent.length;
+      await app.inject({ method: 'POST', url: '/v1/account/delete/start', headers, payload: {} });
+      const code = mailer.sent.length > before ? mailer.sent.at(-1)!.code : undefined;
+      return app.inject({ method: 'DELETE', url: '/v1/account', headers, payload: code ? { code } : {} });
+    },
     close: async () => {
       await app.close();
       await closeDb();

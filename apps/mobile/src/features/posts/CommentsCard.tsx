@@ -9,6 +9,7 @@ import { type, useColors } from '../../ui/theme';
 import { addComment, deleteComment, getComments, reportComment } from './api';
 import { formatPostTime } from '../../lib/relativeTime';
 import { useFail } from '../../lib/useFail';
+import { t } from '../../i18n';
 
 type State =
   | { status: 'loading' }
@@ -94,16 +95,16 @@ export function CommentsCard({ postId, now, onCountChange }: CommentsCardProps) 
 
   return (
     <Card>
-      <CardTitle>Комментарии</CardTitle>
+      <CardTitle>{t('feed.comments.title')}</CardTitle>
 
       {state.status === 'loading' ? <ActivityIndicator color={colors.accent} /> : null}
       {state.status === 'error' ? (
         <>
           <ErrorText>{state.message}</ErrorText>
-          <Button variant="secondary" title="Повторить" onPress={() => void load()} />
+          <Button variant="secondary" title={t('common.retry')} onPress={() => void load()} />
         </>
       ) : null}
-      {state.status === 'ready' && state.comments.length === 0 ? <Body muted>Комментариев пока нет</Body> : null}
+      {state.status === 'ready' && state.comments.length === 0 ? <Body muted>{t('feed.comments.none')}</Body> : null}
       {state.status === 'ready'
         ? state.comments.map((comment, index) => (
             <Fragment key={comment.commentId}>
@@ -115,14 +116,14 @@ export function CommentsCard({ postId, now, onCountChange }: CommentsCardProps) 
       {state.status === 'ready' && state.nextCursor ? (
         <>
           <ErrorText>{moreError}</ErrorText>
-          <Button variant="secondary" title="Показать ещё" onPress={() => void loadMore()} loading={loadingMore} />
+          <Button variant="secondary" title={t('common.showMore')} onPress={() => void loadMore()} loading={loadingMore} />
         </>
       ) : null}
 
       {can(account.role, 'react') ? (
         <View style={styles.compose}>
           <Field
-            label="Ваш комментарий"
+            label={t('feed.comments.yours')}
             value={draft}
             onChangeText={setDraft}
             maxLength={COMMENT_TEXT_MAX}
@@ -132,10 +133,10 @@ export function CommentsCard({ postId, now, onCountChange }: CommentsCardProps) 
             numberOfLines={3}
             textAlignVertical="top"
             style={styles.draft}
-            hint={`Осталось знаков: ${COMMENT_TEXT_MAX - draft.length}`}
+            hint={t('feed.comments.charsLeft', { count: COMMENT_TEXT_MAX - draft.length })}
           />
           <ErrorText>{sendError}</ErrorText>
-          <Button title="Отправить" onPress={() => void send()} loading={sending} disabled={draft.trim() === ''} />
+          <Button title={t('common.send')} onPress={() => void send()} loading={sending} disabled={draft.trim() === ''} />
         </View>
       ) : null}
     </Card>
@@ -182,7 +183,7 @@ function CommentRow({ comment, now, onRemoved }: { comment: Comment; now: Date; 
     <View style={styles.comment}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Открыть профиль: ${comment.author.displayName}`}
+        accessibilityLabel={t('feed.comments.openProfile', { name: comment.author.displayName })}
         onPress={() => router.push(isMine ? '/profile' : `/profiles/${comment.author.profileId}`)}
         style={({ pressed }) => [styles.author, { opacity: pressed ? 0.7 : 1 }]}
       >
@@ -200,18 +201,18 @@ function CommentRow({ comment, now, onRemoved }: { comment: Comment; now: Date; 
 
       {confirming ? (
         <View style={styles.confirm}>
-          <Body>Удалить комментарий?</Body>
-          <Button variant="danger" title="Да, удалить" onPress={() => void remove()} loading={busy === 'delete'} />
-          <Button variant="plain" title="Отмена" onPress={() => setConfirming(false)} disabled={busy !== null} />
+          <Body>{t('feed.comments.deleteTitle')}</Body>
+          <Button variant="danger" title={t('feed.comments.yesDelete')} onPress={() => void remove()} loading={busy === 'delete'} />
+          <Button variant="plain" title={t('common.cancel')} onPress={() => setConfirming(false)} disabled={busy !== null} />
         </View>
       ) : (
         <View style={styles.actions}>
-          {comment.canDelete ? <Button variant="plainDanger" title="Удалить" onPress={() => setConfirming(true)} /> : null}
+          {comment.canDelete ? <Button variant="plainDanger" title={t('common.delete')} onPress={() => setConfirming(true)} /> : null}
           {!isMine ? (
             reported ? (
-              <Body muted>Спасибо, мы посмотрим</Body>
+              <Body muted>{t('feed.comments.thanksLook')}</Body>
             ) : (
-              <Button variant="plain" title="Пожаловаться" onPress={() => void report()} loading={busy === 'report'} />
+              <Button variant="plain" title={t('common.report')} onPress={() => void report()} loading={busy === 'report'} />
             )
           ) : null}
         </View>

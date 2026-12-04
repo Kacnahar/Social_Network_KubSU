@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createStory, deleteStory, getStories, getStoryViewers, markStoryViewed } from './api';
+import { createStory, deleteStory, getStories, getStoryViewers, markStoryViewed, replyToStory } from './api';
 
 function mockFetch(body: unknown, status = 200) {
   const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify(body), { status }));
@@ -10,7 +10,11 @@ function mockFetch(body: unknown, status = 200) {
 const author = { profileId: 'pr1', displayName: 'Аня', avatarUrl: null, role: 'student' };
 const story = {
   storyId: 's1',
+  visibility: 'all',
+  mediaType: 'photo',
   photo: { url: '/v1/media/m1', width: 900, height: 1600 },
+  textBg: null,
+  overlay: null,
   caption: 'Привет',
   createdAt: '2026-11-22T10:00:00.000Z',
   expiresAt: '2026-11-23T10:00:00.000Z',
@@ -54,10 +58,18 @@ describe('клиент API историй', () => {
   });
 
   it('getStoryViewers возвращает посмотревших', async () => {
-    const fetchMock = mockFetch({ viewers: [{ viewer: author, viewedAt: '2026-11-22T11:00:00.000Z' }] });
+    const fetchMock = mockFetch({ viewers: [{ viewer: author, viewedAt: '2026-11-22T11:00:00.000Z', reply: null }] });
     const response = await getStoryViewers('tok', 's1');
     expect(response.viewers[0]?.viewer.displayName).toBe('Аня');
     expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(/\/v1\/stories\/s1\/viewers$/);
+  });
+
+  it('replyToStory отправляет POST на /replies', async () => {
+    const fetchMock = mockFetch({ ok: true });
+    await replyToStory('tok', 's1', { text: 'Круто' });
+    expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(/\/v1\/stories\/s1\/replies$/);
+    expect(fetchMock.mock.calls[0]?.[1]?.method).toBe('POST');
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({ text: 'Круто' });
   });
 
   it('deleteStory отправляет DELETE', async () => {
