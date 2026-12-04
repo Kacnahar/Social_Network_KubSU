@@ -120,6 +120,13 @@
       "when": 1796373788356,
       "tag": "0016_push_device_session",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796386018821,
+      "tag": "0017_room_hand",
+      "breakpoints": true
     }
   ]
 }
