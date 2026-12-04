@@ -1,4 +1,4 @@
-import { COMMENT_TEXT_MAX, type Comment } from '@app/shared';
+import { COMMENT_TEXT_MAX, type Comment, type CommentThread } from '@app/shared';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Animated, Easing, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -17,7 +17,8 @@ import { Popover, PopoverItem, PopoverSeparator, useAnchor, type Rect } from '..
 import { showToast } from '../../ui/toastStore';
 import { type, useColors, useReduceMotion } from '../../ui/theme';
 import { GIF_PLACEHOLDER, rememberCommentGif, useCommentGif, visibleCommentText } from './commentGifs';
-import { addComment, deleteComment, getComments, reportComment, setCommentLike } from './api';
+import { addComment, deleteComment, getCommentReplies, getComments, reportComment, setCommentLike } from './api';
+import { useCommentEvents } from './live';
 import { ancestorsOf, buildTree, parentOfComment, rememberReply, visibleReplies, withoutBlocked, type TreeNode } from './commentThreads';
 import { useBlockedIds } from '../blocks/store';
 import { useBlockAction } from '../blocks/useBlockAction';
@@ -26,14 +27,80 @@ import { t } from '../../i18n';
 type State =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; comments: Comment[]; nextCursor: string | null };
+  // comments — все загруженные комментарии и ответы одним списком (дерево собирает buildTree);
+  // replyCursors — по номеру верхнего комментария: откуда продолжать его ветку (нет записи — ветка загружена целиком)
+  | { status: 'ready'; comments: Comment[]; nextCursor: string | null; replyCursors: Record<string, string> };
+
+// Номер верхнего комментария ветки
+const rootOf = (comment: Comment) => comment.rootId ?? comment.commentId;
+
+// Запоминает связи «ответ → комментарий», пришедшие с сервера
+const remember = (comments: readonly Comment[]) => {
+  for (const comment of comments) if (comment.parentId) rememberReply(comment.commentId, comment.parentId);
+};
+
+// Порция с сервера (верхние комментарии с началом веток) → плоский список и места продолжения веток
+function flatten(threads: readonly CommentThread[]): { comments: Comment[]; replyCursors: Record<string, string> } {
+  const comments: Comment[] = [];
+  const replyCursors: Record<string, string> = {};
+  for (const { replies, repliesCursor, ...root } of threads) {
+    comments.push(root, ...replies);
+    if (repliesCursor) replyCursors[root.commentId] = repliesCursor;
+  }
+  remember(comments);
+  return { comments, replyCursors };
+}
+
+// Добавляет к списку только то, чего в нём ещё нет (свой только что отправленный комментарий может прийти и с сервера)
+// Порядок всегда по времени, как на сервере: комментарий, пришедший «вживую», встаёт на своё место
+const merge = (current: readonly Comment[], incoming: readonly Comment[]): Comment[] => {
+  const known = new Set(current.map((comment) => comment.commentId));
+  const fresh = incoming.filter((comment) => !known.has(comment.commentId));
+  if (fresh.length === 0) return [...current];
+  const order = (a: Comment, b: Comment) => (a.createdAt === b.createdAt ? (a.commentId < b.commentId ? -1 : 1) : a.createdAt < b.createdAt ? -1 : 1);
+  return [...current, ...fresh].sort(order);
+};
+
+// Список после удаления комментария — так же, как это делает сервер: комментарий с ответами остаётся
+// «заглушкой», без ответов — исчезает, а опустевшая «заглушка» над ним исчезает следом
+function withoutComment(comments: readonly Comment[], commentId: string): Comment[] {
+  const target = comments.find((comment) => comment.commentId === commentId);
+  if (!target) return [...comments];
+  const hasReplies = target.replyCount > 0 || comments.some((comment) => comment.parentId === commentId);
+  if (hasReplies) {
+    return comments.map((comment) =>
+      comment.commentId === commentId ? { ...comment, deleted: true, author: null, text: '', gif: null, canDelete: false, isPostAuthor: false } : comment,
+    );
+  }
+  let list = comments.filter((comment) => comment.commentId !== commentId);
+  let parentId = target.parentId;
+  while (parentId) {
+    const id = parentId;
+    const parent = list.find((comment) => comment.commentId === id);
+    if (!parent) break;
+    const replyCount = Math.max(0, parent.replyCount - 1);
+    if (parent.deleted && replyCount === 0) {
+      list = list.filter((comment) => comment.commentId !== id);
+      parentId = parent.parentId;
+    } else {
+      list = list.map((comment) => (comment.commentId === id ? { ...comment, replyCount } : comment));
+      break;
+    }
+  }
+  return list;
+}
 
 // Комментарии одного поста: загрузка, отправка, ответ. Список и поле ввода рисуются отдельно,
 // потому что поле закреплено внизу экрана, а список прокручивается вместе с постом
 export function useComments(postId: string, onCountChange: (delta: number) => void) {
   const fail = useFail();
-  const { token } = useSignedIn();
+  const { token, profile } = useSignedIn();
   const [state, setState] = useState<State>({ status: 'loading' });
+  // Свежий список для событий сервера и удаления: решения принимаются по тому, что на экране сейчас
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  // Что удалил я сам: событие сервера об этом же удалении повторно не считаем
+  const removedHere = useRef(new Set<string>());
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
@@ -49,7 +116,7 @@ export function useComments(postId: string, onCountChange: (delta: number) => vo
     setState({ status: 'loading' });
     try {
       const page = await getComments(token, postId);
-      setState({ status: 'ready', comments: page.comments, nextCursor: page.nextCursor });
+      setState({ status: 'ready', ...flatten(page.comments), nextCursor: page.nextCursor });
     } catch (caught) {
       const message = await fail(caught);
       if (message !== null) setState({ status: 'error', message });
@@ -68,15 +135,48 @@ export function useComments(postId: string, onCountChange: (delta: number) => vo
       const page = await getComments(token, postId, state.nextCursor);
       setState((current) => {
         if (current.status !== 'ready') return current;
-        // Свой только что отправленный комментарий может прийти и в следующей порции
-        const known = new Set(current.comments.map((comment) => comment.commentId));
-        const fresh = page.comments.filter((comment) => !known.has(comment.commentId));
-        return { status: 'ready', comments: [...current.comments, ...fresh], nextCursor: page.nextCursor };
+        const next = flatten(page.comments);
+        return {
+          status: 'ready',
+          comments: merge(current.comments, next.comments),
+          nextCursor: page.nextCursor,
+          replyCursors: { ...current.replyCursors, ...next.replyCursors },
+        };
       });
     } catch (caught) {
       setMoreError(await fail(caught));
     } finally {
       setLoadingMore(false);
+    }
+  };
+
+  // Есть ли у ветки этого комментария ответы, которые сервер ещё не прислал
+  const hasMoreReplies = (comment: Comment) => state.status === 'ready' && rootOf(comment) in state.replyCursors;
+
+  // «Показать ещё»: следующая порция ответов ветки
+  const loadingReplies = useRef(new Set<string>());
+  const loadReplies = async (comment: Comment) => {
+    const rootId = rootOf(comment);
+    const cursor = state.status === 'ready' ? state.replyCursors[rootId] : undefined;
+    if (!cursor || loadingReplies.current.has(rootId)) return;
+    loadingReplies.current.add(rootId);
+    setMoreError(null);
+    try {
+      const page = await getCommentReplies(token, rootId, cursor);
+      remember(page.comments);
+      setState((current) => {
+        if (current.status !== 'ready') return current;
+        const { [rootId]: _done, ...rest } = current.replyCursors;
+        return {
+          ...current,
+          comments: merge(current.comments, page.comments),
+          replyCursors: page.nextCursor ? { ...rest, [rootId]: page.nextCursor } : rest,
+        };
+      });
+    } catch (caught) {
+      setMoreError(await fail(caught));
+    } finally {
+      loadingReplies.current.delete(rootId);
     }
   };
 
@@ -90,11 +190,22 @@ export function useComments(postId: string, onCountChange: (delta: number) => vo
     setSendError(null);
     setSending(true);
     try {
-      const comment = await addComment(token, postId, text, attached);
-      if (replyTo) rememberReply(comment.commentId, replyTo.commentId);
+      const comment = await addComment(token, postId, text, attached, replyTo?.commentId);
+      remember([comment]);
       if (gif) rememberCommentGif(comment.commentId, gif);
       setLastAdded({ id: comment.commentId, parentId: replyTo ? replyTo.commentId : null });
-      setState((current) => (current.status === 'ready' ? { ...current, comments: [...current.comments, comment] } : current));
+      setState((current) =>
+        current.status === 'ready'
+          ? {
+              ...current,
+              // У родителя стало на ответ больше
+              comments: merge(
+                current.comments.map((item) => (item.commentId === comment.parentId ? { ...item, replyCount: item.replyCount + 1 } : item)),
+                [comment],
+              ),
+            }
+          : current,
+      );
       setDraft('');
       setDraftGif(null);
       setReplyTo(null);
@@ -106,12 +217,54 @@ export function useComments(postId: string, onCountChange: (delta: number) => vo
     }
   };
 
-  const removed = (commentId: string) => {
-    setState((current) =>
-      current.status === 'ready' ? { ...current, comments: current.comments.filter((comment) => comment.commentId !== commentId) } : current,
-    );
+  // Убирает комментарий из списка (или оставляет «заглушку»); повторный вызов ничего не меняет
+  const drop = (commentId: string): boolean => {
+    const current = stateRef.current;
+    const target = current.status === 'ready' ? current.comments.find((comment) => comment.commentId === commentId) : undefined;
+    if (!target || target.deleted) return false;
+    setState((latest) => (latest.status === 'ready' ? { ...latest, comments: withoutComment(latest.comments, commentId) } : latest));
     onCountChange(-1);
+    return true;
   };
+
+  const removed = (commentId: string) => {
+    removedHere.current.add(commentId);
+    drop(commentId);
+  };
+
+  // Реальное время: чужие новые комментарии и удаления приходят с сервера, пока пост открыт
+  useCommentEvents(postId, token, (event) => {
+    const current = stateRef.current;
+    if (current.status !== 'ready' || event.type === 'ready') return;
+
+    if (event.type === 'comment_removed') {
+      if (removedHere.current.has(event.commentId)) return;
+      // Комментарий, которого нет на экране (ещё не загружен), всё равно уменьшает счётчик поста
+      if (!drop(event.commentId) && !current.comments.some((comment) => comment.commentId === event.commentId)) onCountChange(-1);
+      return;
+    }
+
+    const { comment } = event;
+    // Свой комментарий уже добавлен ответом на отправку
+    if (comment.author?.profileId === profile?.profileId) return;
+    if (current.comments.some((item) => item.commentId === comment.commentId)) return;
+    onCountChange(1);
+    // Ответ на комментарий, которого ещё нет на экране, придёт вместе с ним по «Показать ещё»
+    if (comment.parentId && !current.comments.some((item) => item.commentId === comment.parentId)) return;
+    remember([comment]);
+    setState((latest) =>
+      latest.status === 'ready'
+        ? {
+            ...latest,
+            comments: merge(
+              latest.comments.map((item) => (item.commentId === comment.parentId ? { ...item, replyCount: item.replyCount + 1 } : item)),
+              [comment],
+            ),
+          }
+        : latest,
+    );
+    setLastAdded({ id: comment.commentId, parentId: comment.parentId });
+  });
 
   // Лайк комментария хранит сервер; на экране показываем его ответ
   const like = async (comment: Comment) => {
@@ -128,7 +281,7 @@ export function useComments(postId: string, onCountChange: (delta: number) => vo
     }
   };
 
-  return { like, state, load, loadMore, loadingMore, moreError, draft, setDraft, draftGif, setDraftGif, replyTo, setReplyTo, send, sending, sendError, removed, lastAdded };
+  return { like, state, load, loadMore, loadReplies, hasMoreReplies, loadingMore, moreError, draft, setDraft, draftGif, setDraftGif, replyTo, setReplyTo, send, sending, sendError, removed, lastAdded };
 }
 
 type CommentsApi = ReturnType<typeof useComments>;
@@ -202,7 +355,7 @@ export function CommentList({ comments, now, canReact, onReply, postAuthorId, hi
     known.current = new Set(ids);
   });
 
-  const shared = { highlightId, onFocusRow, onLike: comments.like, now, canReact, onReply, postAuthorId, expanded, expand, isNew: (id: string) => !firstLoad && knownNow !== null && !knownNow.has(id), onRemoved: comments.removed };
+  const shared = { highlightId, onFocusRow, onLike: comments.like, now, canReact, onReply, postAuthorId, expanded, expand, isNew: (id: string) => !firstLoad && knownNow !== null && !knownNow.has(id), onRemoved: comments.removed, hasMoreReplies: comments.hasMoreReplies, loadReplies: comments.loadReplies };
 
   return (
     <View style={styles.list}>
@@ -242,6 +395,9 @@ type Shared = {
   expand: (ids: string[]) => void;
   isNew: (commentId: string) => boolean;
   onRemoved: (commentId: string) => void;
+  // Ответы ветки, которые сервер ещё не прислал
+  hasMoreReplies: (comment: Comment) => boolean;
+  loadReplies: (comment: Comment) => Promise<void> | void;
   onLike: (comment: Comment) => Promise<void>;
   highlightId?: string;
   onFocusRow?: (row: ComponentRef<typeof View>) => void;
@@ -263,17 +419,28 @@ function Reveal({ animate, children }: { animate: boolean; children: ReactNode }
 function NodeView({ node, sibling, animate = false, ...shared }: { node: TreeNode; sibling: 'root' | 'last' | 'more'; animate?: boolean } & Shared) {
   const colors = useColors();
   const open = shared.expanded.has(node.comment.commentId);
-  const { shown, hidden } = visibleReplies(node.children, open);
+  const { shown, hidden: folded } = visibleReplies(node.children, open);
+  // Скрытые ответы: свёрнутые на экране плюс те, что ещё не пришли с сервера
+  const notLoaded = shared.hasMoreReplies(node.comment) ? node.missing : 0;
+  const hidden = folded + notLoaded;
   const hasChildren = shown.length > 0;
   const nested = sibling !== 'root';
   const showMore = hidden > 0;
+  const showMoreReplies = () => {
+    shared.expand([node.comment.commentId]);
+    if (notLoaded > 0) void shared.loadReplies(node.comment);
+  };
 
   return (
     <Reveal animate={animate || shared.isNew(node.comment.commentId)}>
       <View>
         {nested ? <View pointerEvents="none" style={[styles.elbow, { borderColor: colors.border }]} /> : null}
         {sibling === 'more' ? <View pointerEvents="none" style={[styles.through, { backgroundColor: colors.border }]} /> : null}
-        <CommentRow node={node} lineBelow={hasChildren || showMore} {...shared} />
+        {node.comment.deleted || !node.comment.author ? (
+          <DeletedRow lineBelow={hasChildren || showMore} />
+        ) : (
+          <CommentRow node={node} author={node.comment.author} lineBelow={hasChildren || showMore} notLoaded={notLoaded} {...shared} />
+        )}
         {hasChildren || showMore ? (
           <View style={styles.children}>
             {shown.map((child, index) => (
@@ -289,7 +456,7 @@ function NodeView({ node, sibling, animate = false, ...shared }: { node: TreeNod
             {showMore ? (
               <View>
                 <View pointerEvents="none" style={[styles.elbow, { borderColor: colors.border }]} />
-                <Pressable accessibilityRole="button" hitSlop={8} onPress={() => shared.expand([node.comment.commentId])} style={({ pressed }) => [styles.moreReplies, { opacity: pressed ? 0.6 : 1 }]}>
+                <Pressable accessibilityRole="button" hitSlop={8} onPress={showMoreReplies} style={({ pressed }) => [styles.moreReplies, { opacity: pressed ? 0.6 : 1 }]}>
                   <Text style={[type.footnote, styles.link, { color: colors.muted }]}>
                     {t('feed.comments.showMoreReplies', { count: hidden })}
                   </Text>
@@ -305,22 +472,40 @@ function NodeView({ node, sibling, animate = false, ...shared }: { node: TreeNod
 
 // Имя для показа: никнейм, если он известен (пока только свой), иначе имя профиля
 function useHandle(author: Comment['author']): string {
-  const nickname = useNickname(author.profileId);
-  return nickname ? nickname : author.displayName;
+  const nickname = useNickname(author?.profileId);
+  return nickname ? nickname : (author?.displayName ?? '');
+}
+
+// Удалённый комментарий, оставленный в ветке ради ответов: без автора, текста и действий
+function DeletedRow({ lineBelow }: { lineBelow: boolean }) {
+  const colors = useColors();
+  return (
+    <View style={styles.row}>
+      <View style={styles.avatarCol}>
+        <View style={[styles.deletedAvatar, { backgroundColor: colors.fill }]} />
+        {lineBelow ? <View pointerEvents="none" style={[styles.stem, { backgroundColor: colors.border }]} /> : null}
+      </View>
+      <View style={[styles.body, styles.deletedBody]}>
+        <Text style={[type.body, { color: colors.muted }]}>{t('feed.comments.deleted')}</Text>
+      </View>
+    </View>
+  );
 }
 
 function MentionLine({ comment, mention }: { comment: Comment; mention: Comment | null }) {
   const colors = useColors();
   const mentionName = useHandle((mention ?? comment).author);
+  // Автор удалённого комментария неизвестен — «@имя» не показываем
+  const mentioned = mention !== null && mention.author !== null;
   const localGif = useCommentGif(comment.commentId);
   // GIF с сервера; тестовая плитка — из памяти приложения
   const gif = comment.gif ?? localGif;
   const text = visibleCommentText(comment.text, localGif);
   return (
     <View style={styles.mentionLine}>
-      {text !== '' || mention ? (
+      {text !== '' || mentioned ? (
         <Text style={[type.body, { color: colors.text }]}>
-          {mention ? <Text style={{ color: colors.muted }}>@{mentionName} </Text> : null}
+          {mentioned ? <Text style={{ color: colors.muted }}>@{mentionName} </Text> : null}
           {text}
         </Text>
       ) : null}
@@ -334,15 +519,20 @@ function MentionLine({ comment, mention }: { comment: Comment; mention: Comment 
   );
 }
 
-function CommentRow({ node, lineBelow, now, canReact, onReply, onRemoved, onLike, highlightId, onFocusRow, postAuthorId }: { node: TreeNode; lineBelow: boolean } & Shared) {
-  const { comment } = node;
+type CommentRowProps = { node: TreeNode; author: NonNullable<Comment['author']>; lineBelow: boolean; notLoaded: number } & Shared;
+
+function CommentRow({ node, author, lineBelow, notLoaded, now, canReact, onReply, onRemoved, onLike, highlightId, onFocusRow, postAuthorId }: CommentRowProps) {
+  // Автор точно есть: удалённые комментарии рисует DeletedRow
+  const comment = { ...node.comment, author };
+  // Ответов всего: загруженные плюс те, что сервер ещё не прислал
+  const replies = node.children.length + notLoaded;
   const router = useRouter();
   const colors = useColors();
   const fail = useFail();
   const { token, profile } = useSignedIn();
   const handle = useHandle(comment.author);
   const isMine = profile?.profileId === comment.author.profileId;
-  const isPostAuthor = postAuthorId !== undefined && comment.author.profileId === postAuthorId;
+  const isPostAuthor = comment.isPostAuthor || (postAuthorId !== undefined && comment.author.profileId === postAuthorId);
   const [menu, setMenu] = useState<'closed' | 'open' | 'confirm'>('closed');
   const [menuAt, setMenuAt] = useState<Rect | null>(null);
   const anchor = useAnchor();
@@ -453,10 +643,10 @@ function CommentRow({ node, lineBelow, now, canReact, onReply, onRemoved, onLike
         <View style={styles.actions}>
           <LikeButton liked={comment.likedByMe} count={comment.likeCount} onPress={canReact ? () => void onLike(comment) : undefined} size={18} />
           <CommentButton
-            count={node.children.length}
+            count={replies}
             size={18}
-            label={t('feed.comments.replyLabel', { name: comment.author.displayName, count: node.children.length })}
-            onPress={canReact ? () => onReply(comment) : undefined}
+            label={t('feed.comments.replyLabel', { name: comment.author.displayName, count: replies })}
+            onPress={canReact ? () => onReply(node.comment) : undefined}
           />
         </View>
 
@@ -505,7 +695,7 @@ function CommentRow({ node, lineBelow, now, canReact, onReply, onRemoved, onLike
 // При ответе над полем — плашка «Ответ для Имя ✕»
 export function CommentComposer({ comments, focusKey }: { comments: CommentsApi; focusKey: number }) {
   const colors = useColors();
-  const replyHandle = useNickname(comments.replyTo?.author.profileId);
+  const replyHandle = useNickname(comments.replyTo?.author?.profileId);
   const { profile } = useSignedIn();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [pickingGif, setPickingGif] = useState(false);
@@ -535,7 +725,7 @@ export function CommentComposer({ comments, focusKey }: { comments: CommentsApi;
       {comments.replyTo ? (
         <View style={[styles.replyChip, { backgroundColor: colors.accentTint }]}>
           <Text numberOfLines={1} style={[type.footnote, styles.replyText, { color: colors.accent }]}>
-            {t('feed.comments.replyTo', { name: replyHandle ?? comments.replyTo.author.displayName })}
+            {t('feed.comments.replyTo', { name: replyHandle ?? comments.replyTo.author?.displayName ?? '' })}
           </Text>
           <Pressable accessibilityRole="button" accessibilityLabel={t('feed.comments.cancelReply')} hitSlop={10} onPress={() => comments.setReplyTo(null)}>
             <CloseIcon color={colors.accent} size={11} />
@@ -635,6 +825,9 @@ const styles = StyleSheet.create({
   // Линия вниз от аватарки к ответам
   stem: { position: 'absolute', left: LINE_X, top: AVATAR + 4, bottom: -ROW_PAD, width: LINE, borderRadius: 1 },
   body: { flex: 1, gap: 3, minWidth: 0 },
+  // «Комментарий удалён»: серый круг на месте аватарки, текст по её центру
+  deletedAvatar: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2 },
+  deletedBody: { justifyContent: 'center', minHeight: AVATAR },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 20 },
   name: { fontWeight: '700', flexShrink: 1 },
   time: { flexShrink: 0 },

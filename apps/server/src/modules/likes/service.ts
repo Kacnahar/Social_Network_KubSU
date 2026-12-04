@@ -4,7 +4,7 @@
 // Записи людей, с которыми у меня блокировка (в любую сторону), здесь не показываются: ни их записи, ни записи в их постах и темах.
 
 import { LIKES_PAGE_SIZE, LIKE_TEXT_MAX, mediaPath, type LikeTarget, type LikedItem, type LikesFilter, type LikesPage } from '@app/shared';
-import { and, desc, eq, inArray, lt, or, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt, or, type SQL, isNull } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { ApiError } from '../../core/errors';
@@ -60,10 +60,13 @@ const SOURCES: Record<LikeTarget, (db: Db, pick: Query) => Promise<Found[]>> = {
       .from(commentLikes)
       .innerJoin(postComments, eq(postComments.id, commentLikes.commentId))
       .innerJoin(posts, eq(posts.id, postComments.postId))
-      .where(and(conditions(commentLikes, commentLikes.commentId, pick), visibleAuthor(posts.authorProfileId, pick.me), notBlockedWith(postComments.authorProfileId, pick.me)))
+      .where(and(conditions(commentLikes, commentLikes.commentId, pick), visibleAuthor(posts.authorProfileId, pick.me), notBlockedWith(postComments.authorProfileId, pick.me), isNull(postComments.deletedAt)))
       .orderBy(desc(commentLikes.createdAt), desc(commentLikes.commentId))
       .limit(pick.limit);
-    return rows.map(({ postText, ...row }) => ({ ...row, type: 'comment' as const, topicId: null, contextTitle: short(postText) || 'с фото' }));
+    // Удалённый комментарий («заглушка» без автора) в списке понравившегося не показываем
+    return rows.flatMap(({ postText, authorId, ...row }) =>
+      authorId ? [{ ...row, authorId, type: 'comment' as const, topicId: null, contextTitle: short(postText) || 'с фото' }] : [],
+    );
   },
   forum_topic: async (db, pick) => {
     const rows = await db

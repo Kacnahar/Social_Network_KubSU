@@ -5,6 +5,8 @@ import { accounts, mediaFiles } from '../db/schema';
 import { ApiError, unauthorized } from './errors';
 import { deletePersonaOfAccount } from './identity';
 import type { MediaStorage } from './media/storage';
+// Ветки комментариев: чужие ответы под комментариями удаляемого человека должны уцелеть
+import { removeCommentsOfAccount } from '../modules/posts/commentRemoval';
 
 export type AccountStanding = { role: Role; status: 'active' | 'banned'; bannedUntil: Date | null; emailHash: string | null };
 
@@ -50,6 +52,7 @@ export async function deleteAccount(deps: { db: Db; media: MediaStorage }, accou
     .where(eq(mediaFiles.ownerAccountId, accountId));
   await deps.db.transaction(async (tx) => {
     await deletePersonaOfAccount(tx, accountId);
+    await removeCommentsOfAccount(tx, accountId, new Date());
     await tx.delete(accounts).where(eq(accounts.id, accountId));
   });
   await Promise.all(files.map((file) => deps.media.delete(file.storageKey)));

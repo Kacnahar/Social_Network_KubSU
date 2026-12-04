@@ -31,7 +31,22 @@ const post = {
   createdAt: '2026-11-22T10:00:00.000Z',
   canDelete: true,
 };
-const comment = { commentId: 'c1', author, text: 'Ок', likeCount: 0, likedByMe: false, createdAt: '2026-11-22T10:05:00.000Z', canDelete: false };
+const comment = {
+  commentId: 'c1',
+  postId: 'p1',
+  parentId: null,
+  rootId: null,
+  author,
+  text: 'Ок',
+  likeCount: 0,
+  likedByMe: false,
+  createdAt: '2026-11-22T10:05:00.000Z',
+  canDelete: false,
+  deleted: false,
+  replyCount: 0,
+  isPostAuthor: false,
+  replyTo: null,
+};
 
 const call = (fetchMock: ReturnType<typeof mockFetch>) => ({
   url: String(fetchMock.mock.calls[0]?.[0]),
@@ -81,7 +96,7 @@ describe('клиент API постов', () => {
   });
 
   it('getComments передаёт курсор в ?after=', async () => {
-    const fetchMock = mockFetch({ comments: [comment], nextCursor: null });
+    const fetchMock = mockFetch({ comments: [{ ...comment, replies: [], repliesCursor: null }], nextCursor: null });
     await getComments('tok', 'p1', 'abc def');
     expect(call(fetchMock).url).toMatch(/\/v1\/posts\/p1\/comments\?after=abc%20def$/);
   });
@@ -127,5 +142,20 @@ describe('клиент API постов', () => {
     await reportComment('tok', 'c1', 'спам');
     expect(call(fetchMock).url).toMatch(/\/v1\/posts\/comments\/c1\/report$/);
     expect(call(fetchMock).init?.body).toBe(JSON.stringify({ reason: 'спам' }));
+  });
+});
+
+describe('комментарии в реальном времени', () => {
+  it('адрес WebSocket строится из адреса сервера: http → ws, https → wss', async () => {
+    const { commentsLiveUrl } = await import('./live');
+    expect(commentsLiveUrl('p 1', 'http://localhost:3000')).toBe('ws://localhost:3000/v1/posts/p%201/comments/live');
+    expect(commentsLiveUrl('p1', 'https://api.example.com')).toBe('wss://api.example.com/v1/posts/p1/comments/live');
+  });
+
+  it('разбирает события сервера, непонятное пропускает', async () => {
+    const { parseLiveEvent } = await import('./live');
+    expect(parseLiveEvent(JSON.stringify({ type: 'comment_removed', commentId: 'c1' }))).toEqual({ type: 'comment_removed', commentId: 'c1' });
+    expect(parseLiveEvent(JSON.stringify({ type: 'comment_added', comment }))?.type).toBe('comment_added');
+    expect([parseLiveEvent('не json'), parseLiveEvent(JSON.stringify({ type: 'другое' })), parseLiveEvent(null)]).toEqual([null, null, null]);
   });
 });

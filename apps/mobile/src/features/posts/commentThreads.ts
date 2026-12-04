@@ -1,8 +1,8 @@
 import type { Comment } from '@app/shared';
 
-// Дерево комментариев. Сервер пока хранит комментарии плоским списком, без «ответа на» (parentId). Поэтому связь
-// «ответ → комментарий» живёт только в памяти приложения (после перезапуска ответы снова становятся обычными
-// комментариями). Напарнику по бэкенду понадобится поле parentId у комментария. Лайки комментариев хранит сервер.
+// Дерево комментариев. Связь «ответ → комментарий» приходит с сервера (parentId у комментария) и запоминается здесь
+// через rememberReply, чтобы дерево собиралось одинаково для сервера и для тестового экрана /comments-demo.
+// Лайки комментариев хранит сервер.
 
 export type TreeNode = {
   comment: Comment;
@@ -11,6 +11,8 @@ export type TreeNode = {
   children: TreeNode[];
   // Кому на самом деле отвечают, если ответ «спрятан» на предельный уровень: перед текстом серым «@имя»
   mentionOf: Comment | null;
+  // Сколько ответов под этим комментарием сервер ещё не прислал (по счётчику ответов с сервера)
+  missing: number;
 };
 
 // Сколько ответов видно сразу; остальные — по «Показать ещё N ответов»
@@ -22,7 +24,7 @@ export const MAX_DEPTH = 2;
 // Ответы глубже MAX_DEPTH не сдвигаются дальше: они встают на предельный уровень под своим предком первого уровня
 export function buildTree(comments: readonly Comment[], parentOf: (commentId: string) => string | undefined): TreeNode[] {
   const byId = new Map<string, TreeNode>();
-  for (const comment of comments) byId.set(comment.commentId, { comment, depth: 0, children: [], mentionOf: null });
+  for (const comment of comments) byId.set(comment.commentId, { comment, depth: 0, children: [], mentionOf: null, missing: 0 });
 
   const roots: TreeNode[] = [];
   const parentNode = (node: TreeNode): TreeNode | undefined => {
@@ -66,6 +68,21 @@ export function buildTree(comments: readonly Comment[], parentOf: (commentId: st
     node.children.forEach((child) => setDepth(child, depth + 1));
   };
   roots.forEach((root) => setDepth(root, 0));
+
+  // Не загруженные ответы: счётчик с сервера минус то, что уже есть в списке. На предельном уровне ответы
+  // не раскрываются, поэтому их недостающие считаются у предка, под которым они стоят
+  const loaded = new Map<string, number>();
+  for (const comment of comments) {
+    const id = parentOf(comment.commentId);
+    if (id && byId.has(id)) loaded.set(id, (loaded.get(id) ?? 0) + 1);
+  }
+  const own = (node: TreeNode) => Math.max(0, node.comment.replyCount - (loaded.get(node.comment.commentId) ?? 0));
+  const setMissing = (node: TreeNode) => {
+    if (node.depth >= MAX_DEPTH) return;
+    node.missing = own(node) + (node.depth === MAX_DEPTH - 1 ? node.children.reduce((sum, child) => sum + own(child), 0) : 0);
+    node.children.forEach(setMissing);
+  };
+  roots.forEach(setMissing);
   return roots;
 }
 
@@ -102,7 +119,7 @@ export function withoutBlocked(comments: readonly Comment[], blocked: ReadonlySe
     const seen = new Set<string>();
     let current: Comment | undefined = comment;
     while (current && !seen.has(current.commentId)) {
-      if (blocked.has(current.author.profileId)) return true;
+      if (current.author && blocked.has(current.author.profileId)) return true;
       seen.add(current.commentId);
       const parentId = parentOf(current.commentId);
       current = parentId ? byId.get(parentId) : undefined;
