@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 import { mediaUrl } from '../lib/api';
 import { type, useColors } from './theme';
+import { t } from '../i18n';
 
 type AvatarProps = {
   // Путь вида /v1/media/<id> или готовый адрес выбранного, но ещё не сохранённого фото
@@ -26,7 +27,7 @@ export function Avatar({ avatarUrl, localUri = null, name, size, busy = false }:
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel={`Фото: ${name}`}
+      accessibilityLabel={t('ui.photoOf', { name })}
       style={[styles.base, shape, { backgroundColor: colors.accentTint }]}
     >
       {uri && !failed ? (

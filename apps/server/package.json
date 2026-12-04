@@ -7,7 +7,9 @@
     "dev": "tsx watch src/main.ts",
     "start": "tsx src/main.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:seed": "tsx src/db/seed.ts",
+    "db:studio": "rm -rf .data/pglite-view && cp -R .data/pglite .data/pglite-view && drizzle-kit studio --config drizzle.studio.config.ts"
   },
   "dependencies": {
     "@app/shared": "workspace:*",
@@ -16,6 +18,7 @@
     "@fastify/rate-limit": "^11.3.0",
     "@fastify/websocket": "^11.3.7",
     "drizzle-orm": "^0.45.4",
+    "expo-server-sdk": "^8.0.0",
     "fastify": "^5.0.0",
     "ioredis": "^6.1.0",
     "livekit-server-sdk": "^2.20.1",

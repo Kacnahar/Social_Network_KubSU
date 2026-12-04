@@ -4,6 +4,7 @@ import { type, useColors } from '../../ui/theme';
 import { Collapsible } from './Collapsible';
 import { MESSENGERS, formatPhone, isPhoneComplete, parsePhoneInput, type Messenger } from './contact';
 import { FloatingField } from './FloatingField';
+import { t } from '../../i18n';
 
 // «Телефон для связи» для всех форм объявлений: необязательная строка с маской +7 (___) ___-__-__ и цифровой клавиатурой.
 // Когда номер введён полностью, плавно появляются галочки «WhatsApp, Telegram, MAX — есть на этом номере».
@@ -17,7 +18,7 @@ export function PhoneSection({ phone, messengers, onChange }: { phone: string; m
   return (
     <View>
       <FloatingField
-        label="Телефон для связи"
+        label={t('ads.phone.label')}
         value={formatPhone(phone)}
         onChangeText={(text) => {
           const digits = parsePhoneInput(text);
@@ -29,7 +30,7 @@ export function PhoneSection({ phone, messengers, onChange }: { phone: string; m
       />
       <Collapsible show={complete}>
         <View style={styles.messengers}>
-          <Text style={[type.footnote, { color: colors.muted }]}>Есть на этом номере</Text>
+          <Text style={[type.footnote, { color: colors.muted }]}>{t('ads.phone.available')}</Text>
           <View style={styles.row}>
             {MESSENGERS.map((item) => (
               <Checkbox key={item.value} compact label={item.label} checked={messengers.includes(item.value)} onChange={(checked) => toggle(item.value, checked)} />

@@ -1,6 +1,7 @@
 import * as ImageManipulator from 'expo-image-manipulator';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Animated, Easing, Image, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Mask, Rect } from 'react-native-svg';
 import { FlipHorizontalIcon, FlipVerticalIcon, MinusIcon, PlusIcon, RotateLeftIcon, RotateRightIcon } from '../../ui/icons';
@@ -20,7 +21,7 @@ const DOUBLE_TAP_MS = 300;
 type Pt = { pageX: number; pageY: number };
 const dist = (a: Pt, b: Pt) => Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY);
 
-export function AvatarCropper({ uri, onCancel, onDone, shape = 'circle', title = 'Фото профиля' }: Props) {
+export function AvatarCropper({ uri, onCancel, onDone, shape = 'circle', title = t('profile.cropper.title') }: Props) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
@@ -287,14 +288,14 @@ export function AvatarCropper({ uri, onCancel, onDone, shape = 'circle', title =
     <Modal visible animationType="fade" statusBarTranslucent onRequestClose={onCancel}>
       <View style={[styles.root, { backgroundColor: C.background, paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 12) }]}>
         <View style={styles.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Отмена" hitSlop={10} onPress={onCancel} disabled={busy} style={styles.side}>
-            <Text style={[type.body, { color: C.muted }]}>Отмена</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('common.cancel')} hitSlop={10} onPress={onCancel} disabled={busy} style={styles.side}>
+            <Text style={[type.body, { color: C.muted }]}>{t('common.cancel')}</Text>
           </Pressable>
           <Text accessibilityRole="header" style={[type.headline, styles.title, { color: C.text }]}>
             {title}
           </Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Готово" accessibilityState={{ disabled: !ready || busy }} hitSlop={10} onPress={() => void done()} disabled={!ready || busy} style={[styles.side, styles.right]}>
-            {busy ? <ActivityIndicator color={C.text} /> : <Text style={[type.body, styles.done, { color: C.text, opacity: ready ? 1 : 0.35 }]}>Готово</Text>}
+          <Pressable accessibilityRole="button" accessibilityLabel={t('common.done')} accessibilityState={{ disabled: !ready || busy }} hitSlop={10} onPress={() => void done()} disabled={!ready || busy} style={[styles.side, styles.right]}>
+            {busy ? <ActivityIndicator color={C.text} /> : <Text style={[type.body, styles.done, { color: C.text, opacity: ready ? 1 : 0.35 }]}>{t('common.done')}</Text>}
           </Pressable>
         </View>
 
@@ -330,7 +331,7 @@ export function AvatarCropper({ uri, onCancel, onDone, shape = 'circle', title =
               </Svg>
             </>
           ) : failed ? (
-            <Text style={[type.body, styles.message, { color: C.muted }]}>Не получилось открыть фото. Выберите другое</Text>
+            <Text style={[type.body, styles.message, { color: C.muted }]}>{t('profile.cropper.openFailed')}</Text>
           ) : (
             <ActivityIndicator color={C.text} />
           )}
@@ -340,7 +341,7 @@ export function AvatarCropper({ uri, onCancel, onDone, shape = 'circle', title =
           <View style={styles.zoomRow}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Уменьшить"
+              accessibilityLabel={t('profile.cropper.zoomOut')}
               accessibilityState={{ disabled: limit === 'min' }}
               disabled={!ready || busy || limit === 'min'}
               hitSlop={6}
@@ -359,7 +360,7 @@ export function AvatarCropper({ uri, onCancel, onDone, shape = 'circle', title =
             }} onEnd={() => settle()} />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Увеличить"
+              accessibilityLabel={t('profile.cropper.zoomIn')}
               accessibilityState={{ disabled: limit === 'max' }}
               disabled={!ready || busy || limit === 'max'}
               hitSlop={6}
@@ -372,21 +373,21 @@ export function AvatarCropper({ uri, onCancel, onDone, shape = 'circle', title =
             </Pressable>
           </View>
           <View style={styles.tools}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Повернуть на 90 градусов против часовой стрелки" hitSlop={6} onPress={() => turn(-1)} disabled={!ready || busy} style={styles.tool}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('profile.cropper.rotateLeft')} hitSlop={6} onPress={() => turn(-1)} disabled={!ready || busy} style={styles.tool}>
               <RotateLeftIcon color={C.text} />
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Повернуть на 90 градусов по часовой стрелке" hitSlop={6} onPress={() => turn(1)} disabled={!ready || busy} style={styles.tool}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('profile.cropper.rotateRight')} hitSlop={6} onPress={() => turn(1)} disabled={!ready || busy} style={styles.tool}>
               <RotateRightIcon color={C.text} />
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Отразить по горизонтали" hitSlop={6} onPress={() => flip('horizontal')} disabled={!ready || busy} style={styles.tool}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('profile.cropper.flipH')} hitSlop={6} onPress={() => flip('horizontal')} disabled={!ready || busy} style={styles.tool}>
               <FlipHorizontalIcon color={C.text} />
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Отразить по вертикали" hitSlop={6} onPress={() => flip('vertical')} disabled={!ready || busy} style={styles.tool}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('profile.cropper.flipV')} hitSlop={6} onPress={() => flip('vertical')} disabled={!ready || busy} style={styles.tool}>
               <FlipVerticalIcon color={C.text} />
             </Pressable>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Сбросить" hitSlop={10} onPress={reset} disabled={!ready || busy} style={styles.reset}>
-            <Text style={[type.subhead, { color: C.muted }]}>Сбросить</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('profile.cropper.reset')} hitSlop={10} onPress={reset} disabled={!ready || busy} style={styles.reset}>
+            <Text style={[type.subhead, { color: C.muted }]}>{t('profile.cropper.reset')}</Text>
           </Pressable>
         </View>
       </View>
@@ -424,7 +425,7 @@ function ZoomSlider({ zoom, disabled, onChange, onLive, onEnd }: { zoom: Animate
     <View
       accessible
       accessibilityRole="adjustable"
-      accessibilityLabel="Масштаб"
+      accessibilityLabel={t('profile.cropper.scale')}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(event) => onChange(event.nativeEvent.actionName === 'increment' ? 1.15 * (zoomValue(zoom) || 1) : (zoomValue(zoom) || 1) / 1.15)}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}

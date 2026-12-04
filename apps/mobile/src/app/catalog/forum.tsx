@@ -1,64 +1,87 @@
 import { can } from '@app/shared';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
-import { FORUM_CATEGORIES, filterTopics, useTopics, type ForumCategory } from '../../features/forum/forum';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { CategoryTile } from '../../features/forum/CategoryTile';
+import { useGuestInvite } from '../../features/forum/GuestInvite';
 import { TopicRow } from '../../features/forum/TopicRow';
+import { FORUM_CATEGORIES, hasNew, markVisited, popularToday, searchTopics, topicCount, type ForumCategory } from '../../features/forum/forum';
+import { useTopics } from '../../features/forum/store';
+import { t } from '../../i18n';
 import { useSignedIn } from '../../lib/session';
-import { BackButton } from '../../ui/BackButton';
-import { Chips } from '../../ui/Chips';
-import { ListScreen, Title } from '../../ui/components';
+import { ListScreen } from '../../ui/components';
 import { PlusButton } from '../../ui/PlusButton';
+import { ScreenBar } from '../../ui/ScreenBar';
 import { SearchField } from '../../ui/SearchField';
-import { showToast } from '../../ui/toastStore';
 import { type, useColors } from '../../ui/theme';
 
-// Форум (заготовка на тестовых данных): темы, чипы категорий, «+» — новая тема (гостю «+» не показывается)
+// Форум (на тестовых данных): шапка, поиск по всем темам, плитки разделов и «Популярное сегодня».
+// Гость только смотрит: на «+» ему показывается приглашение зарегистрироваться
 export default function ForumScreen() {
   const router = useRouter();
   const colors = useColors();
   const { account } = useSignedIn();
   const topics = useTopics();
-  const [category, setCategory] = useState<ForumCategory | null>(null);
+  const invite = useGuestInvite();
   const [query, setQuery] = useState('');
   const [now] = useState(() => new Date());
-  const shown = filterTopics(topics, category, query);
+  const canPublish = can(account.role, 'publish');
+  const searching = query.trim() !== '';
+  const found = searching ? searchTopics(topics, query) : [];
+  const popular = popularToday(topics, now);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/catalog'));
-
-  const header = (
-    <View style={styles.header}>
-      <View style={styles.top}>
-        <BackButton inline onPress={back} />
-        {can(account.role, 'publish') ? <PlusButton label="Создать тему" onPress={() => router.push('/catalog/forum-new')} /> : <View style={styles.space} />}
-      </View>
-      <Title>Форум</Title>
-      <SearchField value={query} onChangeText={setQuery} placeholder="Поиск по темам" />
-      <Chips options={FORUM_CATEGORIES} value={category} onChange={setCategory} />
-      <View style={[styles.rule, { backgroundColor: colors.border }]} />
-    </View>
-  );
+  const openTopic = (topicId: string) => router.push({ pathname: '/catalog/forum-topic', params: { topicId } });
+  const openSection = (category: ForumCategory) => {
+    router.push({ pathname: '/catalog/forum-section', params: { category } });
+    // Точка «есть новое» гаснет, когда раздел открыт (после выезда экрана)
+    setTimeout(() => markVisited(category), 400);
+  };
 
   return (
     <ListScreen>
-      <FlatList
-        data={shown}
-        keyExtractor={(topic) => topic.topicId}
-        renderItem={({ item }) => <TopicRow topic={item} now={now} onPress={() => showToast('Обсуждение темы откроется позже')} />}
-        ListHeaderComponent={header}
-        ListEmptyComponent={<Text style={[type.body, styles.empty, { color: colors.muted }]}>{query.trim() ? 'Ничего не нашлось. Попробуйте другие слова' : 'Здесь пока пусто'}</Text>}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      />
+      <ScreenBar title={t('catalog.forum.title')} onBack={back} right={<PlusButton label={t('catalog.forum.createTopic')} onPress={() => (canPublish ? router.push('/catalog/forum-new') : invite.ask())} />} />
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <SearchField value={query} onChangeText={setQuery} placeholder={t('catalog.forum.search')} />
+        {searching ? (
+          found.length === 0 ? (
+            <Text style={[type.body, styles.empty, { color: colors.muted }]}>{t('catalog.nothingFound')}</Text>
+          ) : (
+            <View>
+              {found.map((topic) => (
+                <TopicRow key={topic.topicId} topic={topic} now={now} showCategory onPress={() => openTopic(topic.topicId)} />
+              ))}
+            </View>
+          )
+        ) : (
+          <>
+            <View style={styles.grid}>
+              {FORUM_CATEGORIES.map((item) => (
+                <CategoryTile key={item.value} category={item.value} count={topicCount(topics, item.value)} fresh={hasNew(topics, item.value, now)} onPress={() => openSection(item.value)} />
+              ))}
+            </View>
+            {popular.length > 0 ? (
+              <View style={styles.popular}>
+                <Text accessibilityRole="header" style={[type.headline, { color: colors.text }]}>
+                  {t('catalog.forum.popularToday')}
+                </Text>
+                <View>
+                  {popular.map((topic) => (
+                    <TopicRow key={topic.topicId} topic={topic} now={now} showCategory onPress={() => openTopic(topic.topicId)} />
+                  ))}
+                </View>
+              </View>
+            ) : null}
+          </>
+        )}
+      </ScrollView>
+      {invite.dialog}
     </ListScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingTop: 16, paddingBottom: 28 },
-  header: { gap: 14 },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  space: { width: 44, height: 44 },
-  rule: { height: StyleSheet.hairlineWidth, marginHorizontal: -20 },
+  content: { gap: 16, paddingTop: 4, paddingBottom: 32 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
+  popular: { gap: 4, paddingTop: 8 },
   empty: { textAlign: 'center', paddingVertical: 40 },
 });

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { mediaUrl } from '../../lib/api';
 import { radius, type, useColors } from '../../ui/theme';
+import { t } from '../../i18n';
 
 const MAX_HEIGHT = 480;
 
@@ -26,7 +27,7 @@ export function PostPhotos({ photos }: { photos: PostPhoto[] }) {
       {width > 0 && total === 1 ? (
         <Image
           source={{ uri: mediaUrl(first.url) ?? undefined }}
-          accessibilityLabel="Фото 1 из 1"
+          accessibilityLabel={t('feed.post.photoOf', { index: 1, total: 1 })}
           style={[styles.image, frame, { backgroundColor: colors.fill }]}
           resizeMode="cover"
         />
@@ -46,14 +47,14 @@ export function PostPhotos({ photos }: { photos: PostPhoto[] }) {
               <Image
                 key={`${photo.url}-${index}`}
                 source={{ uri: mediaUrl(photo.url) ?? undefined }}
-                accessibilityLabel={`Фото ${index + 1} из ${total}`}
+                accessibilityLabel={t('feed.post.photoOf', { index: index + 1, total })}
                 style={[styles.image, frame, { backgroundColor: colors.fill }]}
                 resizeMode="contain"
               />
             ))}
           </ScrollView>
           <Text style={[type.footnote, styles.caption, { color: colors.muted }]}>
-            {Math.min(page + 1, total)} из {total}
+            {t('feed.post.counter', { page: Math.min(page + 1, total), total })}
           </Text>
         </>
       ) : null}

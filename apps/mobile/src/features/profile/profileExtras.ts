@@ -1,10 +1,9 @@
 import type { DateParts } from '../auth/signupForm';
 
-// Дополнительные настройки профиля, которых нет на сервере: что показывать, кафедра, ссылки.
-// Пока хранятся только на устройстве.
+// Дополнительные настройки профиля: что показывать, кафедра, ссылки, дата рождения.
+// Хранятся на сервере; на устройстве лежит копия последнего ответа (profileCache.ts).
 
 export type ProfileExtras = {
-  showFaculty: boolean;
   showBirth: boolean;
   showFriends: boolean;
   showOnline: boolean;
@@ -14,7 +13,7 @@ export type ProfileExtras = {
   birth: DateParts | null;
 };
 
-export const DEFAULT_EXTRAS: ProfileExtras = { showFaculty: true, showBirth: false, showFriends: true, showOnline: true, chair: '', links: [], birth: null };
+export const DEFAULT_EXTRAS: ProfileExtras = { showBirth: false, showFriends: true, showOnline: true, chair: '', links: [], birth: null };
 
 export function parseExtras(raw: unknown): ProfileExtras {
   const d = DEFAULT_EXTRAS;
@@ -22,7 +21,6 @@ export function parseExtras(raw: unknown): ProfileExtras {
   const r = raw as Record<string, unknown>;
   const bool = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback);
   return {
-    showFaculty: bool(r.showFaculty, d.showFaculty),
     showBirth: bool(r.showBirth, d.showBirth),
     showFriends: bool(r.showFriends, d.showFriends),
     showOnline: bool(r.showOnline, d.showOnline),

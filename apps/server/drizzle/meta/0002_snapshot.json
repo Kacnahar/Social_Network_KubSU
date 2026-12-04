@@ -1,6 +1,6 @@
 {
-  "id": "74039709-3295-49df-9361-451fa1269eac",
-  "prevId": "942836c2-a5f8-4ed1-abfc-40b47d0ca9c5",
+  "id": "f93b1c8c-39e2-40f3-b796-5e27728f9507",
+  "prevId": "66c45bfe-bc84-4c39-be37-531db56ae5f8",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -691,6 +691,159 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.event_attendees": {
+      "name": "event_attendees",
+      "schema": "",
+      "columns": {
+        "event_id": {
+          "name": "event_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "profile_id": {
+          "name": "profile_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "event_attendees_event_id_events_id_fk": {
+          "name": "event_attendees_event_id_events_id_fk",
+          "tableFrom": "event_attendees",
+          "tableTo": "events",
+          "columnsFrom": [
+            "event_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "event_attendees_profile_id_profiles_id_fk": {
+          "name": "event_attendees_profile_id_profiles_id_fk",
+          "tableFrom": "event_attendees",
+          "tableTo": "profiles",
+          "columnsFrom": [
+            "profile_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "event_attendees_event_id_profile_id_pk": {
+          "name": "event_attendees_event_id_profile_id_pk",
+          "columns": [
+            "event_id",
+            "profile_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.events": {
+      "name": "events",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cover_url": {
+          "name": "cover_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "place": {
+          "name": "place",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "organizer": {
+          "name": "organizer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "events_created_by_accounts_id_fk": {
+          "name": "events_created_by_accounts_id_fk",
+          "tableFrom": "events",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.post_comments": {
       "name": "post_comments",
       "schema": "",
@@ -711,44 +864,13 @@
           "name": "author_profile_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": false
-        },
-        "parent_id": {
-          "name": "parent_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "root_id": {
-          "name": "root_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "text": {
           "name": "text",
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "gif": {
-          "name": "gif",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reply_count": {
-          "name": "reply_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -757,65 +879,7 @@
           "notNull": true
         }
       },
-      "indexes": {
-        "post_comments_post_created_idx": {
-          "name": "post_comments_post_created_idx",
-          "columns": [
-            {
-              "expression": "post_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "post_comments_parent_idx": {
-          "name": "post_comments_parent_idx",
-          "columns": [
-            {
-              "expression": "parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "post_comments_root_idx": {
-          "name": "post_comments_root_idx",
-          "columns": [
-            {
-              "expression": "root_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "post_comments_post_id_posts_id_fk": {
           "name": "post_comments_post_id_posts_id_fk",
@@ -836,32 +900,6 @@
           "tableTo": "profiles",
           "columnsFrom": [
             "author_profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "post_comments_parent_id_post_comments_id_fk": {
-          "name": "post_comments_parent_id_post_comments_id_fk",
-          "tableFrom": "post_comments",
-          "tableTo": "post_comments",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "post_comments_root_id_post_comments_id_fk": {
-          "name": "post_comments_root_id_post_comments_id_fk",
-          "tableFrom": "post_comments",
-          "tableTo": "post_comments",
-          "columnsFrom": [
-            "root_id"
           ],
           "columnsTo": [
             "id"
@@ -1139,19 +1177,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "gif": {
-          "name": "gif",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "comment_count": {
-          "name": "comment_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1176,88 +1201,6 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.profile_blocks": {
-      "name": "profile_blocks",
-      "schema": "",
-      "columns": {
-        "blocker_profile_id": {
-          "name": "blocker_profile_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "blocked_profile_id": {
-          "name": "blocked_profile_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "profile_blocks_blocked_idx": {
-          "name": "profile_blocks_blocked_idx",
-          "columns": [
-            {
-              "expression": "blocked_profile_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "profile_blocks_blocker_profile_id_profiles_id_fk": {
-          "name": "profile_blocks_blocker_profile_id_profiles_id_fk",
-          "tableFrom": "profile_blocks",
-          "tableTo": "profiles",
-          "columnsFrom": [
-            "blocker_profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "profile_blocks_blocked_profile_id_profiles_id_fk": {
-          "name": "profile_blocks_blocked_profile_id_profiles_id_fk",
-          "tableFrom": "profile_blocks",
-          "tableTo": "profiles",
-          "columnsFrom": [
-            "blocked_profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "profile_blocks_blocker_profile_id_blocked_profile_id_pk": {
-          "name": "profile_blocks_blocker_profile_id_blocked_profile_id_pk",
-          "columns": [
-            "blocker_profile_id",
-            "blocked_profile_id"
-          ]
-        }
-      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -2036,7 +1979,20 @@
           "name": "media_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "media_type": {
+          "name": "media_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'photo'"
+        },
+        "text_bg": {
+          "name": "text_bg",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "caption": {
           "name": "caption",

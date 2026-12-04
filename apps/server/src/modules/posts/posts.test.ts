@@ -3,6 +3,7 @@ import {
   commentRepliesPageSchema,
   commentSchema,
   commentsPageSchema,
+  notificationsPageSchema,
   postSchema,
   postsPageSchema,
   type CommentLiveEvent,
@@ -376,14 +377,17 @@ describe('посты', () => {
       expect(await countOf(post.postId)).toBe(1);
     });
 
-    it('заблокированные не могут отвечать друг другу и комментировать посты друг друга', async () => {
+    it('заблокированные не могут отвечать друг другу и комментировать посты друг друга; о блокировке им не сообщают', async () => {
       const post = await k.publish(anya.token, { text: 'пост Ани' });
       const borisPost = await k.publish(boris.token, { text: 'пост Бориса' });
       const neutral = await k.publish(teacher.token, { text: 'пост преподавателя' });
       const anyaThere = await say(anya, neutral.postId, 'Аня у преподавателя');
       const borisThere = await say(boris, neutral.postId, 'Борис у преподавателя');
+      const underBoris = await say(teacher, neutral.postId, 'ответ Борису', borisThere.commentId);
+      const anyaReply = await say(anya, neutral.postId, 'ответ Ани преподавателю', underBoris.commentId);
+      await say(teacher, neutral.postId, 'под ответом Ани', anyaReply.commentId);
 
-      await t.db.insert(profileBlocks).values({ blockerProfileId: anya.profileId, blockedProfileId: boris.profileId, createdAt: new Date() });
+      expect((await k.call('POST', `/v1/users/${boris.profileId}/block`, anya.token)).statusCode).toBe(200);
       try {
         const attempts: [string, string, Record<string, unknown>][] = [
           [boris.token, post.postId, { text: 'под постом Ани' }],
@@ -391,47 +395,57 @@ describe('посты', () => {
           [boris.token, neutral.postId, { text: 'ответ Ане', parentId: anyaThere.commentId }],
           [anya.token, neutral.postId, { text: 'ответ Борису', parentId: borisThere.commentId }],
         ];
+        // Как и везде при блокировке (T114): «такого нет», а не «вас заблокировали»
         for (const [token, postId, payload] of attempts) {
           const response = await k.call('POST', `/v1/posts/${postId}/comments`, token, payload);
-          expect([response.statusCode, response.json().error.code]).toEqual([403, 'user_blocked']);
+          expect([response.statusCode, response.json().error.code]).toEqual([404, 'not_found']);
         }
         // Под чужим постом, не отвечая друг другу, писать можно
         await say(boris, neutral.postId, 'просто комментарий');
+
+        // Борис не видит верхний комментарий Ани, а её ответ внутри чужой ветки выглядит удалённым — ответы под ним целы
+        const forBoris = await threads(boris, neutral.postId);
+        expect(forBoris.comments.map((item) => item.text)).toEqual(['Борис у преподавателя', 'просто комментарий']);
+        const all = commentRepliesPageSchema.parse((await k.call('GET', `/v1/posts/comments/${borisThere.commentId}/replies`, boris.token)).json());
+        expect(all.comments.map((item) => [item.text, item.deleted, item.author?.displayName ?? null, item.replyTo?.displayName ?? null])).toEqual([
+          ['ответ Борису', false, 'Иван Петрович', 'Борис'],
+          ['', true, null, 'Иван Петрович'],
+          ['под ответом Ани', false, 'Иван Петрович', null],
+        ]);
+        expect(JSON.stringify(all)).not.toContain('ответ Ани');
+        // Ветка Ани для Бориса не существует
+        expect((await k.call('GET', `/v1/posts/comments/${anyaThere.commentId}/replies`, boris.token)).statusCode).toBe(404);
       } finally {
-        await t.db.delete(profileBlocks);
+        await k.call('DELETE', `/v1/users/${boris.profileId}/block`, anya.token);
       }
       await say(boris, post.postId, 'после разблокировки');
     });
 
-    it('уведомления: автору поста — «Новый комментарий», автору комментария — «Вам ответили»; себе — ничего', async () => {
-      const subscribe = async (who: { token: string }, name: string) => {
-        const endpoint = `https://fcm.googleapis.com/fcm/send/${name}`;
-        const saved = await k.call('POST', '/v1/push/subscriptions', who.token, { endpoint, keys: { p256dh: 'p', auth: 'a' } });
-        expect(saved.statusCode).toBe(200);
-        return endpoint;
-      };
-      const toAnya = await subscribe(anya, 'anya-comments');
-      const toBoris = await subscribe(boris, 'boris-comments');
-      const sentTo = (endpoint: string) => t.push.sent.filter((item) => item.endpoint === endpoint).map((item) => item.message);
+    it('уведомления идут через общий список: автору комментария — «ответ», автору поста — «комментарий»; себе — ничего', async () => {
+      const list = async (who: { token: string }) => notificationsPageSchema.parse((await k.call('GET', '/v1/notifications', who.token)).json()).notifications;
+      const about = async (who: { token: string }, postId: string) =>
+        (await list(who)).filter((item) => item.targetId === postId).map((item) => [item.type, item.actor?.displayName ?? null, item.preview]);
 
       const post = await k.publish(anya.token, { text: 'пост' });
       const own = await say(anya, post.postId, 'сама себе');
-      const top = await say(boris, post.postId, 'тайный текст');
-      await vi.waitFor(() => expect(sentTo(toAnya)).toHaveLength(1));
-      expect(sentTo(toAnya)[0]).toEqual({ title: 'Новый комментарий', body: 'Ваш пост прокомментировали', url: `/posts/${post.postId}` });
+      const top = await say(boris, post.postId, 'верхний');
+      expect(await about(anya, post.postId)).toEqual([['post_comment', 'Борис', 'верхний']]);
 
-      // Преподаватель отвечает Борису: Борису — «Вам ответили», Ане как автору поста — «Новый комментарий»
-      await say(teacher, post.postId, 'ответ', top.commentId);
-      await vi.waitFor(() => expect([sentTo(toBoris).length, sentTo(toAnya).length]).toEqual([1, 2]));
-      expect(sentTo(toBoris)[0]?.title).toBe('Вам ответили');
+      // Преподаватель отвечает Борису: Борису — «ответ на комментарий», Ане как автору поста — «комментарий»
+      const reply = await say(teacher, post.postId, 'ответ Борису', top.commentId);
+      expect(await about(boris, post.postId)).toEqual([['comment_reply', 'Иван Петрович', 'ответ Борису']]);
+      expect((await about(anya, post.postId)).map((item) => item[0])).toEqual(['post_comment', 'post_comment']);
 
-      // Борис отвечает Ане под её же постом: одно уведомление, а не два
+      // Борис отвечает Ане под её же постом: одно уведомление («ответ»), а не два
       await say(boris, post.postId, 'ответ автору', own.commentId);
-      await vi.waitFor(() => expect(sentTo(toAnya)).toHaveLength(3));
-      expect(sentTo(toAnya)[2]?.title).toBe('Вам ответили');
-      expect(sentTo(toBoris)).toHaveLength(1);
-      // В уведомлениях нет ни имён, ни текста комментариев
-      expect(JSON.stringify(t.push.sent)).not.toMatch(/тайный текст|Борис|Аня/);
+      expect((await about(anya, post.postId)).map((item) => item[0])).toEqual(['comment_reply', 'post_comment', 'post_comment']);
+      // Ответ самому себе уведомлений не даёт
+      await say(boris, post.postId, 'сам себе', top.commentId);
+      expect(await about(boris, post.postId)).toHaveLength(1);
+
+      // Удалённый ответ уносит своё уведомление
+      await k.call('DELETE', `/v1/posts/comments/${reply.commentId}`, teacher.token);
+      expect(await about(boris, post.postId)).toEqual([]);
     });
   });
 
@@ -577,7 +591,7 @@ describe('посты: список, удаление', () => {
     await k.call('PUT', `/v1/posts/${borisPost.postId}/like`, anya.token);
     await k.call('POST', `/v1/posts/${borisPost.postId}/comments`, anya.token, { text: 'от Ани' });
 
-    expect((await k.call('DELETE', '/v1/account', anya.token)).statusCode).toBe(200);
+    expect((await k.t.deleteAccountOf(anya.token)).statusCode).toBe(200);
 
     expect((await k.t.db.select().from(profiles)).map((row) => row.displayName)).toEqual(['Борис']);
     expect((await k.t.db.select().from(posts)).map((row) => row.text)).toEqual(['пост Бориса']);
@@ -600,7 +614,7 @@ describe('посты: список, удаление', () => {
     const lonely = (await k.call('POST', url, boris.token, { text: 'верхний Бориса' })).json();
     await k.call('POST', url, anya.token, { text: 'ответ Ани', parentId: lonely.commentId });
 
-    expect((await k.call('DELETE', '/v1/account', anya.token)).statusCode).toBe(200);
+    expect((await k.t.deleteAccountOf(anya.token)).statusCode).toBe(200);
 
     const page = commentsPageSchema.parse((await k.call('GET', url, boris.token)).json());
     expect(page.comments.map((item) => [item.deleted, item.text, item.replyCount, item.replies.map((reply) => reply.text)])).toEqual([

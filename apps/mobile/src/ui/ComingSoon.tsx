@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Screen } from './components';
 import { type, useColors } from './theme';
+import { t } from '../i18n';
 
 // Экран-заглушка для раздела, которого ещё нет: крупная иконка, название и «Скоро»
 export function ComingSoon({ title, text, icon }: { title: string; text: string; icon: ReactNode }) {
@@ -16,7 +17,7 @@ export function ComingSoon({ title, text, icon }: { title: string; text: string;
           {title}
         </Text>
         <View style={[styles.pill, { backgroundColor: colors.highlightTint }]}>
-          <Text style={[type.subhead, styles.pillText, { color: colors.live }]}>Скоро</Text>
+          <Text style={[type.subhead, styles.pillText, { color: colors.live }]}>{t('common.soon')}</Text>
         </View>
         <Text style={[type.body, styles.text, { color: colors.muted }]}>{text}</Text>
       </View>

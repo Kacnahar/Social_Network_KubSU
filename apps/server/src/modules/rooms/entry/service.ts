@@ -20,8 +20,8 @@ export type RoomDeps = {
 };
 
 const voiceUnavailable = () =>
-  new ApiError(503, 'voice_unavailable', 'Комнаты временно недоступны. Попробуйте через минуту');
-const roomNotOpen = () => new ApiError(409, 'room_not_open', 'Эта комната сейчас закрыта');
+  new ApiError(503, 'voice_unavailable', 'Комнаты временно недоступны. Попробуйте через минуту', 'rooms.voiceUnavailable');
+const roomNotOpen = () => new ApiError(409, 'room_not_open', 'Эта комната сейчас закрыта', 'rooms.roomClosed');
 
 type Room = typeof rooms.$inferSelect;
 
@@ -79,18 +79,18 @@ export async function joinSlot(
 
   const account = await getAccountStanding(db, who.accountId);
   if (!account) throw unauthorized();
-  if (isBanned(account, now)) throw new ApiError(403, 'account_banned', 'Вход в комнаты для вас временно закрыт');
+  if (isBanned(account, now)) throw new ApiError(403, 'account_banned', 'Вход в комнаты для вас временно закрыт', 'rooms.entryBanned');
 
   const [persona] = await db.select({ nickname: personas.nickname }).from(personas).where(eq(personas.id, who.personaId));
   if (!persona) throw unauthorized();
-  if (persona.nickname === null) throw new ApiError(409, 'nickname_required', 'Сначала придумайте ник');
+  if (persona.nickname === null) throw new ApiError(409, 'nickname_required', 'Сначала придумайте ник', 'rooms.nicknameRequired');
 
   const [slot] = await db.select().from(slots).where(eq(slots.id, slotId));
-  if (!slot) throw new ApiError(404, 'not_found', 'Такой комнаты нет');
+  if (!slot) throw new ApiError(404, 'not_found', 'Такой комнаты нет', 'rooms.roomNotFound');
   if (!isJoinable(slot, now)) throw roomNotOpen();
   // Выгнали или автобан: вход во все комнаты закрыт до конца срока
   if (await blockedUntil(db, who.personaId, now)) {
-    throw new ApiError(403, 'room_blocked', 'Вход в комнаты для вас временно закрыт по решению участников');
+    throw new ApiError(403, 'room_blocked', 'Вход в комнаты для вас временно закрыт по решению участников', 'rooms.entryBlockedByVote');
   }
   if (!voice) throw voiceUnavailable();
 

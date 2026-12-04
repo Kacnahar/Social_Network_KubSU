@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { Popover, type Rect } from '../../ui/Popover';
 import { Button } from '../../ui/components';
 import { radius, type, useColors } from '../../ui/theme';
@@ -106,17 +107,17 @@ export function BirthPicker({ visible, anchor, value, initial, onClose, onDone }
     <Popover visible={visible} anchor={anchor} size="large" onClose={onClose}>
       <View style={styles.body}>
       <Text accessibilityRole="header" style={[type.headline, styles.heading, { color: colors.text }]}>
-        Дата рождения
+        {t('profile.birth.title')}
       </Text>
       <View style={styles.columns}>
-        <Wheel title="День" items={days} value={draft.day} onChange={(day) => pick({ day })} flex={1} />
-        <Wheel title="Месяц" items={months} value={draft.month} onChange={(month) => pick({ month })} flex={1.7} />
-        <Wheel title="Год" items={years} value={draft.year} onChange={(year) => pick({ year })} flex={1.2} />
+        <Wheel title={t('profile.birth.day')} items={days} value={draft.day} onChange={(day) => pick({ day })} flex={1} />
+        <Wheel title={t('profile.birth.month')} items={months} value={draft.month} onChange={(month) => pick({ month })} flex={1.7} />
+        <Wheel title={t('profile.birth.year')} items={years} value={draft.year} onChange={(year) => pick({ year })} flex={1.2} />
       </View>
       <Text accessibilityRole={problem ? 'alert' : undefined} style={[type.footnote, styles.hint, { color: problem ? colors.danger : 'transparent' }]}>
         {problem ?? ' '}
       </Text>
-      <Button title="Готово" disabled={problem !== null} onPress={() => onDone(draft)} />
+      <Button title={t('common.done')} disabled={problem !== null} onPress={() => onDone(draft)} />
       </View>
     </Popover>
   );

@@ -8,6 +8,8 @@ const student: SignupValues = {
   lastName: 'Иванова',
   firstName: 'Анна',
   email: 'anna@example.com',
+  password: 'Passw0rd1',
+  passwordRepeat: 'Passw0rd1',
   gender: 'female',
   birthDate: { day: 5, month: 3, year: 2006 },
 };
@@ -18,8 +20,22 @@ const teacher: SignupValues = {
   firstName: 'Сергей',
   patronymic: 'Ильич',
   email: 'petrov@example.com',
+  password: 'Passw0rd1',
+  passwordRepeat: 'Passw0rd1',
   teacherId: 'T-10452',
 };
+
+describe('validateSignup — пароль', () => {
+  it('те же правила, что на сервере: 8 знаков, буквы и цифры', () => {
+    expect(validateSignup('student', { ...student, password: 'short1', passwordRepeat: 'short1' }, today).password).toBeDefined();
+    expect(validateSignup('student', { ...student, password: 'onlyletters', passwordRepeat: 'onlyletters' }, today).password).toBe('Нужны и буквы, и цифры');
+  });
+
+  it('пароли должны совпадать', () => {
+    expect(validateSignup('student', { ...student, passwordRepeat: 'Passw0rd2' }, today).passwordRepeat).toBe('Пароли не совпадают');
+    expect(validateSignup('student', { ...student, passwordRepeat: '' }, today).passwordRepeat).toBe('Повторите пароль');
+  });
+});
 
 describe('validateSignup — студент', () => {
   it('принимает правильно заполненную анкету', () => {
@@ -28,7 +44,7 @@ describe('validateSignup — студент', () => {
 
   it('требует все поля', () => {
     expect(Object.keys(validateSignup('student', emptySignupValues, today)).sort()).toEqual(
-      ['birthDate', 'email', 'firstName', 'gender', 'lastName'].sort(),
+      ['birthDate', 'email', 'firstName', 'gender', 'lastName', 'password', 'passwordRepeat'].sort(),
     );
   });
 

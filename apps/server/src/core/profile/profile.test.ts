@@ -35,17 +35,38 @@ describe('профиль и фото', () => {
     });
 
   describe('профиль', () => {
-    it('после регистрации профиля нет; после заполнения он есть и виден по своему адресу', async () => {
-      expect((await getMine()).json()).toEqual({ profile: null });
+    it('публичный ID: 8 цифр не с нуля, у каждого свой и не меняется при редактировании', async () => {
+      const mine = myProfileResponseSchema.parse((await save({ displayName: 'Аня' })).json()).profile!;
+      expect(mine.publicId).toMatch(/^[1-9]\d{7}$/);
+      const again = myProfileResponseSchema.parse((await save({ displayName: 'Анна', about: 'Новое' })).json()).profile!;
+      expect(again.publicId).toBe(mine.publicId);
 
-      const saved = await save({ displayName: ' Аня ', faculty: 'ФКТиПМ', course: 2, about: 'Люблю математику' });
+      const other = await t.registerAs('teacher', 'teacher@example.com');
+      const theirs = myProfileResponseSchema.parse((await save({ displayName: 'Борис' }, other)).json()).profile!;
+      expect(theirs.publicId).toMatch(/^[1-9]\d{7}$/);
+      expect(theirs.publicId).not.toBe(mine.publicId);
+
+      // Чужой профиль тоже отдаёт ID
+      const seen = await t.app.inject({ method: 'GET', url: `/v1/profiles/${mine.profileId}`, headers: t.authed(other) });
+      expect(profileSchema.parse(seen.json()).publicId).toBe(mine.publicId);
+
+      // Значение по умолчанию в базе (им заполнились старые строки при миграции) тоже 8 цифр
+      const [row] = await t.db.select({ publicId: profiles.publicId }).from(profiles).limit(1);
+      expect(row!.publicId).toMatch(/^[1-9]\d{7}$/);
+    });
+
+    it('после регистрации профиля нет; после заполнения он есть и виден по своему адресу', async () => {
+      expect((await getMine()).json()).toEqual({ profile: null, privacy: null });
+
+      const saved = await save({ displayName: ' Аня ', about: 'Люблю математику' });
       expect(saved.statusCode).toBe(200);
       const profile = myProfileResponseSchema.parse(saved.json()).profile!;
-      expect(profile).toMatchObject({ displayName: 'Аня', faculty: 'ФКТиПМ', course: 2, about: 'Люблю математику', role: 'student', avatarUrl: null });
+      expect(profile).toMatchObject({ displayName: 'Аня', faculty: null, course: null, about: 'Люблю математику', role: 'student', avatarUrl: null });
 
       const other = await t.registerAs('guest', 'guest@example.com');
       const seen = await t.app.inject({ method: 'GET', url: `/v1/profiles/${profile.profileId}`, headers: t.authed(other) });
-      expect(profileSchema.parse(seen.json())).toEqual(profile);
+      // Другой видит те же открытые поля; отличаются только «кто я ему» и статус «в сети»
+      expect(profileSchema.parse(seen.json())).toEqual({ ...profile, friendship: 'none', lastSeen: { state: 'online', at: null } });
     });
 
     it('обязательно только имя', async () => {
@@ -56,10 +77,36 @@ describe('профиль и фото', () => {
     });
 
     it('редактирование меняет только переданное', async () => {
-      await save({ displayName: 'Аня', faculty: 'ФКТиПМ', course: 2, about: 'текст' });
+      await save({ displayName: 'Аня', about: 'текст' });
+      // Факультет и курс студенту выдаёт подтверждение, а не он сам: ставим их напрямую в базе
+      await t.db.update(profiles).set({ faculty: 'ФКТиПМ', course: 2 });
       const profile = (await save({ displayName: 'Анна', about: '' })).json().profile;
       expect(profile).toMatchObject({ displayName: 'Анна', faculty: 'ФКТиПМ', course: 2, about: null });
       expect(await t.db.select().from(profiles)).toHaveLength(1);
+    });
+
+    it('студент не может сам указать или поменять факультет и курс: 403', async () => {
+      await save({ displayName: 'Аня' });
+      for (const payload of [{ faculty: 'ФКТиПМ' }, { course: 3 }, { faculty: 'ФКТиПМ', course: 3 }]) {
+        const denied = await save({ displayName: 'Аня', ...payload });
+        expect(denied.statusCode).toBe(403);
+        expect(denied.json().error.code).toBe('forbidden');
+        expect(denied.json().error.message).toContain('подтверждени');
+      }
+      expect((await getMine()).json().profile).toMatchObject({ faculty: null, course: null });
+
+      // Подтверждённому факультет и курс уже выданы: менять их он тоже не может, а присылать те же значения (форма шлёт профиль целиком) можно
+      await t.db.update(profiles).set({ faculty: 'ФКТиПМ', course: 2 });
+      expect((await save({ displayName: 'Аня', faculty: 'ФКТиПМ', course: 2 })).statusCode).toBe(200);
+      expect((await save({ displayName: 'Аня', faculty: 'ФМиКН' })).statusCode).toBe(403);
+      expect((await save({ displayName: 'Аня', course: null })).statusCode).toBe(403);
+      expect((await getMine()).json().profile).toMatchObject({ faculty: 'ФКТиПМ', course: 2 });
+    });
+
+    it('у преподавателя факультет задаётся, а курса нет, даже если его прислать', async () => {
+      const teacher = await t.registerAs('teacher', 'faculty-teacher@example.com');
+      const saved = (await save({ displayName: 'Мария Ивановна', faculty: 'ФМиКН', course: 2 }, teacher)).json().profile;
+      expect(saved).toMatchObject({ role: 'teacher', faculty: 'ФМиКН', course: null });
     });
 
     it('у преподавателя и гостя курса нет, даже если его прислать', async () => {
@@ -82,7 +129,10 @@ describe('профиль и фото', () => {
 
     it('в профиле нет ничего, кроме открытых полей', async () => {
       const profile = (await save({ displayName: 'Аня' })).json().profile;
-      expect(Object.keys(profile).sort()).toEqual(['about', 'avatarUrl', 'course', 'displayName', 'faculty', 'profileId', 'role']);
+      expect(Object.keys(profile).sort()).toEqual([
+        'about', 'avatarUrl', 'birthDate', 'blockedByMe', 'course', 'department', 'displayName', 'faculty', 'friendCount', 'friendship', 'isPrivate', 'lastSeen', 'links',
+        'locked', 'profileId', 'publicId', 'role', 'username',
+      ]);
     });
   });
 
@@ -178,7 +228,7 @@ describe('профиль и фото', () => {
       await upload(await photo(), token, 'post');
       expect(t.media.files.size).toBe(2);
 
-      const removed = await t.app.inject({ method: 'DELETE', url: '/v1/account', headers: t.authed(token) });
+      const removed = await t.deleteAccountOf(token);
       expect(removed.statusCode).toBe(200);
       expect(await t.db.select().from(profiles)).toHaveLength(0);
       expect(await t.db.select().from(mediaFiles)).toHaveLength(0);

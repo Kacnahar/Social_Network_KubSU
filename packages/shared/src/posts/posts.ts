@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { gifSchema } from '../core/gifs';
-import { roleSchema } from '../core/roles';
+import { authorSchema } from '../core/author';
 
 export const POST_TEXT_MAX = 5000;
 export const POST_PHOTOS_MAX = 10;
@@ -13,15 +13,6 @@ export const COMMENTS_PAGE_SIZE = 20;
 export const COMMENT_REPLIES_PREVIEW = 3;
 // Ответов ветки в одной порции по «Показать ещё»
 export const COMMENT_REPLIES_PAGE_SIZE = 50;
-
-// Автор записи — всегда открытый профиль. Ника комнат здесь не бывает.
-export const authorSchema = z.object({
-  profileId: z.string(),
-  displayName: z.string(),
-  avatarUrl: z.string().nullable(),
-  role: roleSchema,
-});
-export type Author = z.infer<typeof authorSchema>;
 
 export const postPhotoSchema = z.object({
   url: z.string(),
@@ -90,6 +81,8 @@ export const commentSchema = z.object({
   // Пустой, если комментарий из одного GIF или удалён
   text: z.string(),
   gif: gifSchema.nullish(),
+  likeCount: z.number().int(),
+  likedByMe: z.boolean(),
   createdAt: z.iso.datetime(),
   // Можно ли мне удалить: это мой комментарий или комментарий под моим постом
   canDelete: z.boolean(),

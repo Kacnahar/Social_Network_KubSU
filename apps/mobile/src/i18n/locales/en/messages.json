@@ -1,0 +1,94 @@
+{
+  "button": {
+    "label": "Messages",
+    "labelUnread": "Messages, {{count}} unread"
+  },
+  "bubble": {
+    "storyMine": "You replied to a story",
+    "storyTheir": "Replied to your story",
+    "forwardedFrom": "Forwarded from {{name}}",
+    "you": "You",
+    "photo": "Photo",
+    "voice": "Voice message",
+    "attachment": "Attachment",
+    "collapse": "Show less",
+    "readFull": "Read more",
+    "message": "Message. Press and hold for actions",
+    "profile": "Profile: {{name}}",
+    "reaction": "Reaction {{emoji}}",
+    "reply": "Reply",
+    "copy": "Copy",
+    "forward": "Forward",
+    "forwardSoon": "Forwarding is coming soon",
+    "deleteSoon": "Deleting is coming soon",
+    "nothingToCopy": "Nothing to copy",
+    "story": "Story: {{name}}"
+  },
+  "composer": {
+    "replyTo": "Replying to {{name}}",
+    "replyToSelf": "yourself",
+    "cancelReply": "Cancel reply",
+    "attach": "Attach",
+    "attachSoon": "Attachments are coming soon",
+    "message": "Message",
+    "gifSoon": "GIFs are coming soon",
+    "send": "Send",
+    "voice": "Voice message",
+    "voiceSoon": "Voice messages are coming soon"
+  },
+  "list": {
+    "title": "Messages",
+    "new": "New message",
+    "newSoon": "New messages are coming soon",
+    "searchLabel": "Search chats",
+    "search": "Search",
+    "muted": "Mute",
+    "soon": "Coming soon",
+    "deleteSoon": "Deleting is coming soon",
+    "chat": "Chat: {{title}}",
+    "typing": "typing…",
+    "typingBy": "{{name}} is typing…",
+    "you": "You: "
+  },
+  "chat": {
+    "members_one": "{{count}} member",
+    "members_other": "{{count}} members",
+    "online": "online",
+    "typing": "typing",
+    "typingBy": "{{name}} is typing",
+    "groupInfo": "Group info: {{title}}",
+    "profile": "Profile: {{title}}",
+    "menu": "Chat menu",
+    "media": "Media",
+    "search": "Search in chat",
+    "clear": "Clear history",
+    "block": "Block"
+  },
+  "group": {
+    "title": "Group info",
+    "members": "Members",
+    "course": "Year {{course}}",
+    "you": "You",
+    "andMore": "and {{count}} more"
+  },
+  "media": {
+    "tabPhotos": "Photos and videos",
+    "tabFiles": "Files",
+    "tabLinks": "Links",
+    "tabVoices": "Voice",
+    "empty": "Nothing here yet",
+    "title": "Media",
+    "video": "Video",
+    "photo": "Photo",
+    "voiceMessage": "Voice message · {{duration}}",
+    "you": "You",
+    "videoDuration": "Video · {{duration}}",
+    "counter": "{{page}} of {{total}}"
+  },
+  "thread": {
+    "voice": "Voice message",
+    "photo": "Photo",
+    "file": "File: {{name}}",
+    "event": "Event: {{title}}"
+  }
+}

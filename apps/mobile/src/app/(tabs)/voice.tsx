@@ -1,10 +1,6 @@
-import { VoiceMenu } from '../../features/rooms/VoiceMenu';
-import { Screen } from '../../ui/components';
+import { VoiceHome } from '../../features/rooms/VoiceHome';
 
+// Вкладка «Войс» — макет на мок-данных (mocks/voice.ts): без сервера расписания и LiveKit
 export default function VoiceScreen() {
-  return (
-    <Screen align="top">
-      <VoiceMenu />
-    </Screen>
-  );
+  return <VoiceHome />;
 }

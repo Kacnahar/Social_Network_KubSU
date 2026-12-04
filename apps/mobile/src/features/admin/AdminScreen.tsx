@@ -11,18 +11,19 @@ import { logSubline } from './format';
 import { PostReportCard } from './PostReportCard';
 import { RoomReportCard } from './RoomReportCard';
 import { useAdminList, type AdminListState } from './useAdminList';
+import { t } from '../../i18n';
 
 type Section = 'posts' | 'rooms' | 'log';
 
 const SECTIONS = [
-  { value: 'posts', label: 'Записи' },
-  { value: 'rooms', label: 'Комнаты' },
-  { value: 'log', label: 'Журнал' },
+  { value: 'posts', get label() { return t('admin.sections.posts'); } },
+  { value: 'rooms', get label() { return t('admin.sections.rooms'); } },
+  { value: 'log', get label() { return t('admin.sections.log'); } },
 ] as const;
 
 const STATUSES = [
-  { value: 'new', label: 'Новые' },
-  { value: 'closed', label: 'Разобранные' },
+  { value: 'new', get label() { return t('admin.statuses.new'); } },
+  { value: 'closed', get label() { return t('admin.statuses.closed'); } },
 ] as const;
 
 type ListProps = { header: ReactNode; onForbidden: () => void };
@@ -58,13 +59,13 @@ function AdminList<T extends { key: string }>({
           {state.status === 'loading' ? <ActivityIndicator color={colors.accent} size="large" style={styles.spinner} /> : null}
           {state.status === 'error' ? (
             <Card>
-              <CardTitle>Не получилось загрузить</CardTitle>
+              <CardTitle>{t('admin.loadFailed')}</CardTitle>
               <ErrorText>{state.message}</ErrorText>
-              <Button variant="secondary" title="Попробовать ещё раз" onPress={list.retry} />
+              <Button variant="secondary" title={t('common.tryAgain')} onPress={list.retry} />
             </Card>
           ) : null}
           {state.status === 'ready' && items.length === 0 ? <Body muted>{emptyText}</Body> : null}
-          {state.status === 'ready' ? <Button variant="plain" title="Обновить" onPress={() => void list.refresh()} loading={list.refreshing} /> : null}
+          {state.status === 'ready' ? <Button variant="plain" title={t('admin.refresh')} onPress={() => void list.refresh()} loading={list.refreshing} /> : null}
         </View>
       }
       refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => void list.refresh()} tintColor={colors.accent} />}
@@ -84,7 +85,7 @@ function PostsSection({ header, status, onForbidden }: ListProps & { status: Rep
       header={header}
       onForbidden={onForbidden}
       list={{ ...list, state }}
-      emptyText={status === 'new' ? 'Новых жалоб нет' : 'Пока пусто'}
+      emptyText={status === 'new' ? t('admin.noNewReports') : t('admin.empty')}
       renderItem={(report) => <PostReportCard report={report} now={now} onDone={list.reload} />}
     />
   );
@@ -99,7 +100,7 @@ function RoomsSection({ header, status, onForbidden }: ListProps & { status: Rep
       header={header}
       onForbidden={onForbidden}
       list={{ ...list, state }}
-      emptyText={status === 'new' ? 'Новых жалоб нет' : 'Пока пусто'}
+      emptyText={status === 'new' ? t('admin.noNewReports') : t('admin.empty')}
       renderItem={(report) => <RoomReportCard report={report} now={now} onDone={list.reload} />}
     />
   );
@@ -115,7 +116,7 @@ function LogSection({ header, onForbidden }: ListProps) {
       header={header}
       onForbidden={onForbidden}
       list={{ ...list, state }}
-      emptyText="Пока пусто"
+      emptyText={t('admin.empty')}
       renderItem={(entry) => (
         <View style={styles.logRow}>
           <Text style={[type.body, { color: colors.text }]}>
@@ -139,8 +140,8 @@ export function AdminScreen() {
   if (forbidden) {
     return (
       <Screen>
-        <Title>Этот раздел только для админов</Title>
-        <Button title="На главную" onPress={() => router.replace('/')} />
+        <Title>{t('admin.adminsOnly')}</Title>
+        <Button title={t('admin.toHome')} onPress={() => router.replace('/')} />
       </Screen>
     );
   }
@@ -148,8 +149,8 @@ export function AdminScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const header = (
     <>
-      <Button variant="plain" title="Назад" onPress={back} />
-      <Title>Админка</Title>
+      <Button variant="plain" title={t('common.back')} onPress={back} />
+      <Title>{t('admin.title')}</Title>
       <Segmented options={SECTIONS} value={section} onChange={setSection} />
       {section !== 'log' ? <Segmented options={STATUSES} value={status} onChange={setStatus} /> : null}
     </>

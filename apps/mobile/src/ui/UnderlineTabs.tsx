@@ -10,6 +10,9 @@ type UnderlineTabsProps<T extends string> = {
 // Вкладки внутри экрана: текст в ряд, выбранная подчёркнута акцентной линией; под рядом тонкая линия на всю ширину
 export function UnderlineTabs<T extends string>({ options, value, onChange }: UnderlineTabsProps<T>) {
   const colors = useColors();
+  // Длинные подписи (на некоторых языках слова длиннее русских) — шрифтом поменьше, чтобы вкладки не наезжали друг на друга
+  const perTab = 30 / Math.max(1, options.length);
+  const long = options.some((option) => option.label.length > perTab);
   return (
     <View accessibilityRole="tablist" style={[styles.row, { borderBottomColor: colors.border }]}>
       {options.map((option) => {
@@ -21,9 +24,11 @@ export function UnderlineTabs<T extends string>({ options, value, onChange }: Un
             accessibilityLabel={option.label}
             accessibilityState={{ selected }}
             onPress={() => onChange(option.value)}
-            style={({ pressed }) => [styles.tab, { opacity: pressed && !selected ? 0.6 : 1 }]}
+            style={({ pressed }) => [styles.tab, long && styles.tabFit, { opacity: pressed && !selected ? 0.6 : 1 }]}
           >
-            <Text style={[type.headline, { color: selected ? colors.text : colors.muted }]}>{option.label}</Text>
+            <Text numberOfLines={1} style={[long ? styles.small : type.headline, { color: selected ? colors.text : colors.muted }]}>
+              {option.label}
+            </Text>
             <View style={[styles.line, { backgroundColor: selected ? colors.accent : 'transparent' }]} />
           </Pressable>
         );
@@ -34,6 +39,9 @@ export function UnderlineTabs<T extends string>({ options, value, onChange }: Un
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', marginHorizontal: -20, paddingHorizontal: 20, borderBottomWidth: StyleSheet.hairlineWidth },
-  tab: { flex: 1, alignItems: 'center', paddingTop: 10, gap: 10 },
+  tab: { flex: 1, minWidth: 0, alignItems: 'center', paddingTop: 10, gap: 10, paddingHorizontal: 2 },
+  // Длинные подписи: ширина вкладки по тексту, а не поровну
+  tabFit: { flexBasis: 'auto', flexGrow: 1, flexShrink: 1 },
+  small: { ...type.footnote, fontWeight: '600' },
   line: { height: 2, width: '60%', borderRadius: 1 },
 });

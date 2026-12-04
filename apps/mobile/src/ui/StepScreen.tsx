@@ -2,8 +2,9 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackButton } from './BackButton';
-import { Button } from './components';
+import { Button, RectButtons } from './components';
 import { type, useColors } from './theme';
+import { t } from '../i18n';
 
 type StepScreenProps = {
   title: string;
@@ -22,6 +23,7 @@ type StepScreenProps = {
 export function StepScreen({ title, subtitle, step, onBack, children, primary, footer }: StepScreenProps) {
   const colors = useColors();
   return (
+    <RectButtons>
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
       <SafeAreaView style={styles.fill}>
         <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -32,7 +34,7 @@ export function StepScreen({ title, subtitle, step, onBack, children, primary, f
             {step ? (
               <View
                 accessibilityRole="progressbar"
-                accessibilityLabel={`Шаг ${step.current} из ${step.total}`}
+                accessibilityLabel={t('ui.step', { current: step.current, total: step.total })}
                 accessibilityValue={{ min: 1, max: step.total, now: step.current }}
                 style={styles.progress}
               >
@@ -70,6 +72,7 @@ export function StepScreen({ title, subtitle, step, onBack, children, primary, f
         </KeyboardAvoidingView>
       </SafeAreaView>
     </View>
+    </RectButtons>
   );
 }
 

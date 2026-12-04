@@ -1,18 +1,14 @@
 import { Room, RoomEvent, Track, type Participant, type RemoteParticipant, type RemoteTrack } from 'livekit-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { t } from '../../i18n';
 import type { Call, CallParticipant, CallStatus } from './voiceTypes';
 
 export const voiceSupported = true;
 
-const CONNECT_ERROR = 'Не получилось подключиться к комнате. Проверьте интернет и попробуйте ещё раз';
-const KICKED_ERROR = 'Связь с комнатой прервалась';
-const MIC_DENIED = 'Нет доступа к микрофону. Разрешите его в настройках браузера для этого сайта';
-const MIC_MISSING = 'Микрофон не найден';
-const MIC_FAILED = 'Не получилось включить микрофон';
 
 const toParticipant = (participant: Participant, isMe: boolean, locallyMuted: ReadonlySet<string>): CallParticipant => ({
   id: participant.identity,
-  name: participant.name || 'Без ника',
+  name: participant.name || t('rooms.participant.noNick'),
   isMe,
   isSpeaking: participant.isSpeaking,
   isMuted: !participant.isMicrophoneEnabled,
@@ -98,7 +94,7 @@ export function useCall(connection: { voiceUrl: string; voiceToken: string } | n
       if (closed) return;
       setStatus('ended');
       // Сам вышел — без текста; иначе нас отключил сервер (комната закрылась или удалили)
-      setError((current) => current ?? KICKED_ERROR);
+      setError((current) => current ?? t('rooms.call.connectionLost'));
     };
 
     room
@@ -135,7 +131,7 @@ export function useCall(connection: { voiceUrl: string; voiceToken: string } | n
       () => {
         if (closed) return;
         setStatus('error');
-        setError(CONNECT_ERROR);
+        setError(t('rooms.call.connectFailed'));
       },
     );
 
@@ -159,9 +155,9 @@ export function useCall(connection: { voiceUrl: string; voiceToken: string } | n
         () => undefined,
         (caught: unknown) => {
           const name = caught instanceof Error ? caught.name : '';
-          if (name === 'NotAllowedError') setMicError(MIC_DENIED);
-          else if (name === 'NotFoundError') setMicError(MIC_MISSING);
-          else setMicError(MIC_FAILED);
+          if (name === 'NotAllowedError') setMicError(t('rooms.call.micDenied'));
+          else if (name === 'NotFoundError') setMicError(t('rooms.call.micMissing'));
+          else setMicError(t('rooms.call.micFailed'));
         },
       )
       .finally(() => {

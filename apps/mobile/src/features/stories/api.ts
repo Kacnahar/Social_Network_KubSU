@@ -3,6 +3,7 @@ import {
   okResponseSchema,
   storiesResponseSchema,
   storyViewersResponseSchema,
+  type CreateStoryReplyRequest,
   type CreateStoryRequest,
   type StoriesResponse,
   type StoryViewersResponse,
@@ -24,3 +25,6 @@ export const getStoryViewers = (token: string, storyId: string): Promise<StoryVi
 
 export const deleteStory = (token: string, storyId: string) =>
   request(`/stories/${id(storyId)}`, okResponseSchema, { method: 'DELETE', token });
+
+export const replyToStory = (token: string, storyId: string, body: CreateStoryReplyRequest) =>
+  request(`/stories/${id(storyId)}/replies`, okResponseSchema, { method: 'POST', token, body });

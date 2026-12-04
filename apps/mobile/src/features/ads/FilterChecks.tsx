@@ -8,6 +8,7 @@ import { groupKey, groupLeaves, groupState, groupSummary, multiSummary, toggleGr
 import { toggleChoice } from './choices';
 import { Collapsible } from './Collapsible';
 import { SelectRow } from './FormParts';
+import { t } from '../../i18n';
 
 // Квадратный чекбокс только для окна «Фильтры» (в формах объявлений другой): рамка цвета границы, при выборе — заливка primary
 // и галочка (у раздела с частью пунктов — черта «—»), всё плавно за 150 мс
@@ -35,7 +36,7 @@ export function SquareCheckbox({ state, size = 20 }: { state: GroupState | boole
 
 // Выбор нескольких значений из короткого списка (всплывающее меню): слева от каждого варианта квадратный чекбокс,
 // меню остаётся открытым, пока выбираешь; на закрытой строке — «Квартира, Комната» или «Выбрано: 5»
-export function FilterMultiRow<T extends string>({ label, values, options, onChange, empty = 'Любое', last = false }: { label: string; values: readonly T[]; options: readonly { value: T; label: string; group?: number }[]; onChange: (values: T[]) => void; empty?: string; last?: boolean }) {
+export function FilterMultiRow<T extends string>({ label, values, options, onChange, empty = t('ads.filterSheet.anyN'), last = false }: { label: string; values: readonly T[]; options: readonly { value: T; label: string; group?: number }[]; onChange: (values: T[]) => void; empty?: string; last?: boolean }) {
   const anchor = useAnchor();
   const [at, setAt] = useState<Rect | null>(null);
   const chosen = options.filter((item) => values.includes(item.value)).map((item) => item.label);
@@ -55,7 +56,7 @@ export function FilterMultiRow<T extends string>({ label, values, options, onCha
 // Список разделов с пунктами в нижнем окне (категории вещей и услуг, сферы вакансий, районы): у каждого пункта и у названия
 // раздела квадратный чекбокс. Чекбокс раздела выбирает и снимает все его пункты, при части пунктов в нём «—».
 // Раздел без пунктов («Другое», районы) — просто один пункт. Изменения видны сразу, окно закрывается свайпом или нажатием на фон
-export function GroupedFilterRow({ label, title, groups, keys, onChange, empty = 'Любая', last = false }: { label: string; title?: string; groups: readonly FilterGroup[]; keys: readonly string[]; onChange: (keys: string[]) => void; empty?: string; last?: boolean }) {
+export function GroupedFilterRow({ label, title, groups, keys, onChange, empty = t('ads.filterSheet.anyF'), last = false }: { label: string; title?: string; groups: readonly FilterGroup[]; keys: readonly string[]; onChange: (keys: string[]) => void; empty?: string; last?: boolean }) {
   const colors = useColors();
   const [open, setOpen] = useState(false);
   return (
@@ -96,7 +97,7 @@ function GroupBlock({ group, keys, onChange, first, border }: { group: FilterGro
   return (
     <View style={[!first && { borderTopColor: border, borderTopWidth: StyleSheet.hairlineWidth }]}>
       <View style={styles.row}>
-        <Pressable accessibilityRole="checkbox" accessibilityLabel={`${group.label}: выбрать все`} accessibilityState={{ checked: state === 'partial' ? 'mixed' : state === 'on' }} hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }} onPress={toggleAll} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+        <Pressable accessibilityRole="checkbox" accessibilityLabel={t('ads.filterSheet.selectAll', { name: group.label })} accessibilityState={{ checked: state === 'partial' ? 'mixed' : state === 'on' }} hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }} onPress={toggleAll} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
           <SquareCheckbox state={state} />
         </Pressable>
         <Pressable

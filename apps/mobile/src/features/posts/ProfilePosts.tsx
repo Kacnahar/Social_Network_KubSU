@@ -7,8 +7,10 @@ import { useSignedIn } from '../../lib/session';
 import { Button, ErrorText } from '../../ui/components';
 import { type, useColors } from '../../ui/theme';
 import { getProfilePosts } from './api';
+import { useBlockedIds } from '../blocks/store';
 import { PostCard } from './PostCard';
 import { useFail } from '../../lib/useFail';
+import { t } from '../../i18n';
 
 type State =
   | { status: 'loading' }
@@ -25,6 +27,7 @@ type ProfilePostsProps = {
 
 // Посты одного человека под шапкой его профиля
 export function ProfilePosts({ profileId, view = 'posts', onCount }: ProfilePostsProps) {
+  const blockedIds = useBlockedIds();
   const router = useRouter();
   const colors = useColors();
   const fail = useFail();
@@ -99,7 +102,7 @@ export function ProfilePosts({ profileId, view = 'posts', onCount }: ProfilePost
       current.status === 'ready' ? { ...current, posts: current.posts.filter((post) => post.postId !== postId) } : current,
     );
 
-  const photos = state.status === 'ready' ? state.posts.flatMap((post) => post.photos.map((photo) => ({ postId: post.postId, url: photo.url }))) : [];
+  const photos = state.status === 'ready' ? state.posts.filter((post) => !blockedIds.has(post.author.profileId)).flatMap((post) => post.photos.map((photo) => ({ postId: post.postId, url: photo.url }))) : [];
   const empty = state.status === 'ready' && (view === 'photos' ? photos.length === 0 : state.posts.length === 0);
 
   return (
@@ -108,14 +111,14 @@ export function ProfilePosts({ profileId, view = 'posts', onCount }: ProfilePost
 
       {state.status === 'error' ? (
         <View style={styles.notice}>
-          <Text style={[type.headline, styles.center, { color: colors.text }]}>Не получилось загрузить посты</Text>
+          <Text style={[type.headline, styles.center, { color: colors.text }]}>{t('feed.profilePosts.loadFailed')}</Text>
           <ErrorText>{state.message}</ErrorText>
-          <Button variant="secondary" title="Повторить" onPress={retry} />
+          <Button variant="secondary" title={t('common.retry')} onPress={retry} />
         </View>
       ) : null}
 
       {empty ? (
-        <Text style={[type.body, styles.empty, { color: colors.muted }]}>{view === 'photos' ? 'Фото пока нет' : 'Постов пока нет'}</Text>
+        <Text style={[type.body, styles.empty, { color: colors.muted }]}>{view === 'photos' ? t('feed.profilePosts.noPhotos') : t('feed.profilePosts.noPosts')}</Text>
       ) : null}
 
       {state.status === 'ready' && view === 'posts'
@@ -128,7 +131,7 @@ export function ProfilePosts({ profileId, view = 'posts', onCount }: ProfilePost
             <Pressable
               key={`${photo.postId}-${photo.url}`}
               accessibilityRole="button"
-              accessibilityLabel={`Фото ${index + 1} из ${photos.length}. Открыть пост`}
+              accessibilityLabel={t('feed.profilePosts.openPost', { index: index + 1, total: photos.length })}
               onPress={() => router.push(`/posts/${photo.postId}`)}
               style={({ pressed }) => [styles.cell, { opacity: pressed ? 0.7 : 1 }]}
             >
@@ -141,7 +144,7 @@ export function ProfilePosts({ profileId, view = 'posts', onCount }: ProfilePost
       {state.status === 'ready' && state.nextCursor ? (
         <View style={styles.more}>
           <ErrorText>{moreError}</ErrorText>
-          <Button variant="secondary" title="Показать ещё" onPress={() => void loadMore()} loading={loadingMore} />
+          <Button variant="secondary" title={t('common.showMore')} onPress={() => void loadMore()} loading={loadingMore} />
         </View>
       ) : null}
     </View>

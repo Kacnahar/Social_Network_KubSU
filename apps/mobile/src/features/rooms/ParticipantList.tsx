@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import { DotsIcon } from '../../ui/icons';
 import { type, useColors, useReduceMotion } from '../../ui/theme';
 import { ParticipantActions } from './ParticipantActions';
@@ -53,8 +54,10 @@ type TileProps = { participant: CallParticipant; selected: boolean; handRaised: 
 function Tile({ participant, selected, handRaised, onMore }: TileProps) {
   const colors = useColors();
   const { name, isMe, isSpeaking, isMuted, isLocallyMuted } = participant;
-  const state = isSpeaking ? 'говорит' : isMuted ? 'слушает' : 'на связи';
-  const label = `${name}${isMe ? ', вы' : ''}, ${state}${isLocallyMuted ? ', заглушён вами' : ''}${handRaised ? ', рука поднята' : ''}`;
+  const state = isSpeaking ? t('rooms.participant.speaking') : isMuted ? t('rooms.participant.listening') : t('rooms.participant.online');
+  const label = [name, isMe ? t('rooms.participant.you') : null, state, isLocallyMuted ? t('rooms.participant.mutedByYou') : null, handRaised ? t('rooms.participant.handRaised') : null]
+    .filter(Boolean)
+    .join(', ');
 
   return (
     <View style={styles.tile}>
@@ -71,7 +74,7 @@ function Tile({ participant, selected, handRaised, onMore }: TileProps) {
         {isMe ? null : (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${name}: действия`}
+            accessibilityLabel={t('rooms.participant.actions', { name })}
             accessibilityState={{ expanded: selected }}
             hitSlop={8}
             onPress={onMore}
@@ -87,9 +90,7 @@ function Tile({ participant, selected, handRaised, onMore }: TileProps) {
         {name}
       </Text>
       <Text numberOfLines={1} style={[type.caption, { color: isSpeaking ? colors.live : colors.muted }]}>
-        {isMe ? 'вы · ' : ''}
-        {state}
-        {isLocallyMuted ? ' · заглушён' : ''}
+        {[isMe ? t('rooms.participant.you') : null, state, isLocallyMuted ? t('rooms.participant.mutedShort') : null].filter(Boolean).join(' · ')}
       </Text>
     </View>
   );

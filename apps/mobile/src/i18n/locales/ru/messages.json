@@ -1,0 +1,96 @@
+{
+  "button": {
+    "label": "Сообщения",
+    "labelUnread": "Сообщения, непрочитанных: {{count}}"
+  },
+  "bubble": {
+    "storyMine": "Вы ответили на историю",
+    "storyTheir": "Ответ на вашу историю",
+    "forwardedFrom": "Переслано от {{name}}",
+    "you": "Вы",
+    "photo": "Фото",
+    "voice": "Голосовое сообщение",
+    "attachment": "Вложение",
+    "collapse": "Свернуть",
+    "readFull": "Читать полностью",
+    "message": "Сообщение. Долгое нажатие — действия",
+    "profile": "Профиль: {{name}}",
+    "reaction": "Реакция {{emoji}}",
+    "reply": "Ответить",
+    "copy": "Копировать",
+    "forward": "Переслать",
+    "forwardSoon": "Пересылка скоро появится",
+    "deleteSoon": "Удаление скоро появится",
+    "nothingToCopy": "Нечего копировать",
+    "story": "История: {{name}}"
+  },
+  "composer": {
+    "replyTo": "Ответ для {{name}}",
+    "replyToSelf": "себя",
+    "cancelReply": "Отменить ответ",
+    "attach": "Прикрепить",
+    "attachSoon": "Вложения скоро появятся",
+    "message": "Сообщение",
+    "gifSoon": "GIF скоро появятся",
+    "send": "Отправить",
+    "voice": "Голосовое сообщение",
+    "voiceSoon": "Голосовые сообщения скоро появятся"
+  },
+  "list": {
+    "title": "Сообщения",
+    "new": "Новое сообщение",
+    "newSoon": "Новые сообщения скоро появятся",
+    "searchLabel": "Поиск по чатам",
+    "search": "Поиск",
+    "muted": "Без звука",
+    "soon": "Скоро появится",
+    "deleteSoon": "Удаление скоро появится",
+    "chat": "Чат: {{title}}",
+    "typing": "печатает…",
+    "typingBy": "{{name}} печатает…",
+    "you": "Вы: "
+  },
+  "chat": {
+    "members_one": "{{count}} участник",
+    "members_few": "{{count}} участника",
+    "members_many": "{{count}} участников",
+    "members_other": "{{count}} участника",
+    "online": "в сети",
+    "typing": "печатает",
+    "typingBy": "{{name}} печатает",
+    "groupInfo": "Информация о группе: {{title}}",
+    "profile": "Профиль: {{title}}",
+    "menu": "Меню чата",
+    "media": "Медиафайлы",
+    "search": "Поиск по чату",
+    "clear": "Очистить историю",
+    "block": "Заблокировать"
+  },
+  "group": {
+    "title": "Информация о группе",
+    "members": "Участники",
+    "course": "{{course}} курс",
+    "you": "Вы",
+    "andMore": "и ещё {{count}}"
+  },
+  "media": {
+    "tabPhotos": "Фото и видео",
+    "tabFiles": "Файлы",
+    "tabLinks": "Ссылки",
+    "tabVoices": "Голосовые",
+    "empty": "Здесь пока пусто",
+    "title": "Медиафайлы",
+    "video": "Видео",
+    "photo": "Фото",
+    "voiceMessage": "Голосовое сообщение · {{duration}}",
+    "you": "Вы",
+    "videoDuration": "Видео · {{duration}}",
+    "counter": "{{page}} из {{total}}"
+  },
+  "thread": {
+    "voice": "Голосовое сообщение",
+    "photo": "Фото",
+    "file": "Файл: {{name}}",
+    "event": "Событие: {{title}}"
+  }
+}

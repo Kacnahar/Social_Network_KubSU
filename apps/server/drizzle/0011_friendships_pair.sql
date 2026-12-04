@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "friendships_pair_idx" ON "friendships" USING btree (least("requester_profile_id", "addressee_profile_id"),greatest("requester_profile_id", "addressee_profile_id"));

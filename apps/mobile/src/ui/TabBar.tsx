@@ -3,17 +3,24 @@ import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
 import { Glass, TAB_BAR } from './components';
 import { CatalogIcon, FeedIcon, MapIcon, ProfileIcon, VoiceIcon } from './icons';
-import { useSound } from './soundStore';
 import { VoicePulse } from './VoicePulse';
 import { VoiceWaves } from './VoiceWaves';
 import { radius, type, useColors, useReduceMotion } from './theme';
+import { t } from '../i18n';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
 // Ровно пять вкладок в таком порядке; «Войс» — по центру и выделен
 const TABS = ['index', 'catalog', 'voice', 'map', 'profile'] as const;
 type TabName = (typeof TABS)[number];
-const LABELS: Record<TabName, string> = { index: 'Лента', catalog: 'Каталог', voice: 'Войс', map: '3D карта', profile: 'Профиль' };
+// Подписи вкладок — геттеры, чтобы язык подхватывался при смене
+const LABELS: Record<TabName, string> = {
+  get index() { return t('common.tabs.feed'); },
+  get catalog() { return t('common.tabs.catalog'); },
+  get voice() { return t('common.tabs.voice'); },
+  get map() { return t('common.tabs.map'); },
+  get profile() { return t('common.tabs.profile'); },
+};
 
 const VOICE = 54; // диаметр круглой кнопки «Войс»
 const VOICE_LIFT = 20; // насколько она приподнята над панелью
@@ -86,7 +93,6 @@ export function TabBar({ state, navigateToTab, emitter, insets }: TabBarProps) {
   const colors = useColors();
   const voicePress = usePressScale(0.94);
   const reduceMotion = useReduceMotion();
-  const sound = useSound();
   const current = state.routes[state.index]?.name;
 
   // Подложка-«пилюля» под активной вкладкой: перетекает на новое место пружинкой. Под «Войс» не заходит — там свой круг
@@ -111,7 +117,7 @@ export function TabBar({ state, navigateToTab, emitter, insets }: TabBarProps) {
 
   // Лёгкая вибрация при нажатии: только на Android (на iPhone встроенная вибрация слишком резкая, нужен пакет haptics)
   const tick = () => {
-    if (Platform.OS === 'android' && sound.vibration) Vibration.vibrate(8);
+    if (Platform.OS === 'android') Vibration.vibrate(8);
   };
 
   const routeOf = (name: TabName) => state.routes.find((route) => route.name === name);
@@ -166,7 +172,7 @@ export function TabBar({ state, navigateToTab, emitter, insets }: TabBarProps) {
                       { color: voiceSelected ? colors.primary : colors.muted },
                     ]}
                   >
-                    {voiceAvailable ? LABELS.voice : 'Только для\nстудентов'}
+                    {voiceAvailable ? LABELS.voice : t('ui.tabBar.studentsOnlyBreak')}
                   </Text>
                 </View>
               );
@@ -190,7 +196,7 @@ export function TabBar({ state, navigateToTab, emitter, insets }: TabBarProps) {
           <Animated.View style={{ transform: [{ scale: voicePress.scale }] }}>
             <Pressable
               accessibilityRole="tab"
-              accessibilityLabel={voiceAvailable ? 'Войс' : 'Войс. Только для студентов'}
+              accessibilityLabel={voiceAvailable ? t('common.tabs.voice') : `${t('common.tabs.voice')}. ${t('common.tabs.studentsOnly')}`}
               accessibilityState={{ selected: voiceSelected, disabled: !voiceAvailable }}
               disabled={!voiceAvailable}
               onPress={() => go('voice')}

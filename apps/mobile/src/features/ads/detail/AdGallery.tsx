@@ -5,6 +5,7 @@ import { CloseIcon } from '../../../ui/icons';
 import { darkColors, radius, type, useReduceMotion } from '../../../ui/theme';
 import { AdPhoto } from '../AdPhoto';
 import type { Ad } from '../ads';
+import { t } from '../../../i18n';
 
 const D = darkColors;
 
@@ -37,7 +38,7 @@ export function AdGallery({ ad, size, onIndexChange }: { ad: Ad; size: number; o
         onScroll={onScroll}
         scrollEventThrottle={16}
         renderItem={({ item, index: i }) => (
-          <Pressable accessibilityRole="imagebutton" accessibilityLabel={`Фото ${i + 1} из ${photos.length}. Открыть на весь экран`} onPress={() => setViewer(i)}>
+          <Pressable accessibilityRole="imagebutton" accessibilityLabel={t('ads.detailScreen.photoFullscreen', { index: i + 1, count: photos.length })} onPress={() => setViewer(i)}>
             <Image source={{ uri: item }} resizeMode="cover" style={{ width: size, height: size }} />
           </Pressable>
         )}
@@ -62,7 +63,7 @@ export function AdGallery({ ad, size, onIndexChange }: { ad: Ad; size: number; o
 }
 
 // Полноэкранный просмотр: тёмный фон, листание, двойное нажатие и «щипок» увеличивают, свайп вниз закрывает
-function PhotoViewer({ photos, start, onClose }: { photos: string[]; start: number | null; onClose: () => void }) {
+export function PhotoViewer({ photos, start, onClose }: { photos: string[]; start: number | null; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const fade = useRef(new Animated.Value(1)).current;
@@ -96,7 +97,7 @@ function PhotoViewer({ photos, start, onClose }: { photos: string[]; start: numb
             renderItem={({ item }) => <ZoomPage uri={item} w={size.w} h={size.h} fade={fade} onClose={onClose} />}
           />
         ) : null}
-        <Pressable accessibilityRole="button" accessibilityLabel="Закрыть" onPress={onClose} hitSlop={8} style={[styles.viewerClose, { top: insets.top + 8 }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={onClose} hitSlop={8} style={[styles.viewerClose, { top: insets.top + 8 }]}>
           <CloseIcon color={D.text} size={20} />
         </Pressable>
         {photos.length > 1 ? (
@@ -202,7 +203,7 @@ function ZoomPage({ uri, w, h, fade, onClose }: { uri: string; w: number; h: num
 
   return (
     <View style={{ width: w, height: h }} {...pan.panHandlers} {...wheel}>
-      <Pressable accessibilityLabel="Двойное нажатие — приблизить" onPress={tap} style={StyleSheet.absoluteFill}>
+      <Pressable accessibilityLabel={t('ads.detailScreen.doubleTapZoom')} onPress={tap} style={StyleSheet.absoluteFill}>
         <Animated.Image source={{ uri }} resizeMode="contain" style={{ width: w, height: h, transform: [{ translateX: tx }, { translateY: ty }, { scale }] }} />
       </Pressable>
     </View>

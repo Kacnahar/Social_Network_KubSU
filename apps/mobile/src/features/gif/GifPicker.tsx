@@ -8,7 +8,8 @@ import { ApiError } from '../../lib/api';
 import { useSignedIn } from '../../lib/session';
 import { useFail } from '../../lib/useFail';
 import { fetchGifs } from './api';
-import { appendGifs, searchTestGifs, splitColumns, type Gif } from './gifs';
+import { appendGifs, fromServerGif, searchTestGifs, splitColumns, type Gif, type ShownGif } from './gifs';
+import { t } from '../../i18n';
 
 const COLUMNS = 2;
 const GAP = 8;
@@ -16,7 +17,6 @@ const SEARCH_DELAY_MS = 300;
 // За сколько точек до конца списка начинать подгрузку
 const LOAD_MORE_BEFORE_END = 600;
 const POST_GIF_MAX = 280;
-const OFFLINE_TEXT = 'Нет соединения. Проверьте интернет';
 
 // Содержимое окна выбора GIF (общее для «Нового поста» и комментариев): поиск, сетка в два столбца
 // (сначала популярные, при вводе — результаты поиска), при прокрутке вниз подгружаются следующие, внизу мелко «Powered by GIFS.RU».
@@ -55,7 +55,7 @@ export function GifBrowser({ active, onPick, headerRight }: { active: boolean; o
         const page = await fetchGifs(token, query);
         if (generation.current !== mine) return;
         setTestTiles(false);
-        setGifs(page.gifs);
+        setGifs(page.gifs.map(fromServerGif));
         setNext(page.next);
       } catch (caught) {
         if (generation.current !== mine) return;
@@ -67,7 +67,7 @@ export function GifBrowser({ active, onPick, headerRight }: { active: boolean; o
         } else {
           setGifs([]);
           setNext(null);
-          setProblem(caught instanceof ApiError && caught.code === 'network_error' ? OFFLINE_TEXT : ((await fail(caught)) ?? OFFLINE_TEXT));
+          setProblem(caught instanceof ApiError && caught.code === 'network_error' ? t('feed.gif.failed') : ((await fail(caught)) ?? t('feed.gif.failed')));
         }
       } finally {
         if (generation.current === mine) setLoading(false);
@@ -88,7 +88,7 @@ export function GifBrowser({ active, onPick, headerRight }: { active: boolean; o
     try {
       const page = await fetchGifs(token, query, next);
       if (generation.current !== mine) return;
-      setGifs((current) => appendGifs(current, page.gifs));
+      setGifs((current) => appendGifs(current, page.gifs.map(fromServerGif)));
       setNext(page.next);
     } catch {
       if (generation.current === mine) setMoreFailed(true);
@@ -109,7 +109,7 @@ export function GifBrowser({ active, onPick, headerRight }: { active: boolean; o
     <View style={styles.fill}>
       <View style={styles.bar}>
         <View style={styles.search}>
-          <SearchField value={query} onChangeText={setQuery} placeholder="Поиск GIF" />
+          <SearchField value={query} onChangeText={setQuery} placeholder={t('feed.gif.search')} />
         </View>
         {headerRight}
       </View>
@@ -122,11 +122,11 @@ export function GifBrowser({ active, onPick, headerRight }: { active: boolean; o
         onScroll={onScroll}
         scrollEventThrottle={100}
       >
-        <Text style={[type.footnote, { color: colors.textSecondary }]}>{query.trim() ? 'Результаты поиска' : 'Популярные'}</Text>
-        {__DEV__ && testTiles ? <Text style={[type.caption, { color: colors.muted }]}>Тестовые плитки: на сервере пока нет ключа gifs.ru</Text> : null}
-        {loading && gifs.length === 0 ? <ActivityIndicator accessibilityLabel="Загрузка" color={colors.muted} style={styles.state} /> : null}
+        <Text style={[type.footnote, { color: colors.textSecondary }]}>{query.trim() ? t('feed.gif.results') : t('feed.gif.popular')}</Text>
+        {__DEV__ && testTiles ? <Text style={[type.caption, { color: colors.muted }]}>{t('feed.gif.testTiles')}</Text> : null}
+        {loading && gifs.length === 0 ? <ActivityIndicator accessibilityLabel={t('common.loading')} color={colors.muted} style={styles.state} /> : null}
         {problem ? <Text style={[type.body, styles.state, { color: colors.muted }]}>{problem}</Text> : null}
-        {!loading && !problem && gifs.length === 0 ? <Text style={[type.body, styles.state, { color: colors.muted }]}>Ничего не найдено. Попробуйте другие слова</Text> : null}
+        {!loading && !problem && gifs.length === 0 ? <Text style={[type.body, styles.state, { color: colors.muted }]}>{t('feed.gif.nothing')}</Text> : null}
         <View style={styles.grid} onLayout={(event) => setGridWidth(Math.floor(event.nativeEvent.layout.width))}>
           {columns.map((column, index) => (
             <View key={index} style={styles.column}>
@@ -136,10 +136,10 @@ export function GifBrowser({ active, onPick, headerRight }: { active: boolean; o
             </View>
           ))}
         </View>
-        {loadingMore ? <ActivityIndicator accessibilityLabel="Загрузка" color={colors.muted} style={styles.more} /> : null}
+        {loadingMore ? <ActivityIndicator accessibilityLabel={t('common.loading')} color={colors.muted} style={styles.more} /> : null}
         {moreFailed ? (
           <Pressable accessibilityRole="button" onPress={() => void loadMore()} style={({ pressed }) => [styles.more, { opacity: pressed ? 0.5 : 1 }]}>
-            <Text style={[type.footnote, styles.moreText, { color: colors.muted }]}>Не получилось загрузить ещё. Нажмите, чтобы повторить</Text>
+            <Text style={[type.footnote, styles.moreText, { color: colors.muted }]}>{t('feed.gif.moreFailed')}</Text>
           </Pressable>
         ) : null}
       </ScrollView>
@@ -162,8 +162,8 @@ export function GifPicker({ visible, onPick, onClose }: { visible: boolean; onPi
               active={visible}
               onPick={onPick}
               headerRight={
-                <Pressable accessibilityRole="button" accessibilityLabel="Закрыть" onPress={onClose} style={({ pressed }) => [styles.cancelHit, { opacity: pressed ? 0.4 : 1 }]}>
-                  <Text style={[type.body, styles.cancel, { color: colors.textPrimary }]}>Отмена</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={onClose} style={({ pressed }) => [styles.cancelHit, { opacity: pressed ? 0.4 : 1 }]}>
+                  <Text style={[type.body, styles.cancel, { color: colors.textPrimary }]}>{t('common.cancel')}</Text>
                 </Pressable>
               }
             />
@@ -176,7 +176,7 @@ export function GifPicker({ visible, onPick, onClose }: { visible: boolean; onPi
 
 // Окно снизу на полэкрана («Отправить GIF» в комментариях): общий `BottomSheet` с ручкой и заголовком; закрывается свайпом вниз
 // или нажатием на затемнённый фон; потянув вверх, окно раскрывается выше
-export function GifSheet({ visible, title = 'Отправить GIF', onPick, onClose }: { visible: boolean; title?: string; onPick: (gif: Gif) => void; onClose: () => void }) {
+export function GifSheet({ visible, title = t('feed.gif.send'), onPick, onClose }: { visible: boolean; title?: string; onPick: (gif: Gif) => void; onClose: () => void }) {
   return (
     <BottomSheet visible={visible} title={title} expandable onClose={onClose}>
       <GifBrowser active={visible} onPick={onPick} />
@@ -187,7 +187,7 @@ export function GifSheet({ visible, title = 'Отправить GIF', onPick, on
 // Плитка GIF в сетке (и крупное превью в посте): картинка или, у тестовых, ровная плитка с названием
 // full — показывать полную версию (в посте), иначе маленькое превью (сетка, комментарий)
 // onFill — когда превью лежит на фоне `fill` (например, внутри строки комментария): тогда плитка на `card`, чтобы её было видно
-export function GifPreview({ gif, width, onFill = false, full = false }: { gif: Gif; width: number; onFill?: boolean; full?: boolean }) {
+export function GifPreview({ gif, width, onFill = false, full = false }: { gif: ShownGif; width: number; onFill?: boolean; full?: boolean }) {
   const colors = useColors();
   const scheme = useScheme();
   const height = Math.round((width * gif.height) / gif.width);
@@ -205,7 +205,7 @@ export function GifPreview({ gif, width, onFill = false, full = false }: { gif: 
 }
 
 // GIF в посте: во всю ширину, но не шире POST_GIF_MAX, с родными пропорциями
-export function PostGif({ gif }: { gif: Gif }) {
+export function PostGif({ gif }: { gif: ShownGif }) {
   const [width, setWidth] = useState(0);
   return (
     <View onLayout={(event) => setWidth(Math.floor(event.nativeEvent.layout.width))}>
@@ -216,7 +216,7 @@ export function PostGif({ gif }: { gif: Gif }) {
 
 function GifTile({ gif, width, onPress }: { gif: Gif; width: number; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={gif.title ? `Выбрать GIF: ${gif.title}` : 'Выбрать GIF'} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={gif.title ? t('feed.gif.pick', { title: gif.title }) : t('feed.gif.pickPlain')} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
       <GifPreview gif={gif} width={width} />
     </Pressable>
   );

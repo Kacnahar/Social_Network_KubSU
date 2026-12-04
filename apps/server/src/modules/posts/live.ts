@@ -9,8 +9,8 @@ import { authenticate } from '../../core/auth/service';
 import type { EventBus } from '../../core/events';
 import { findProfileId } from '../../core/profile/service';
 import type { Db } from '../../db/client';
-import { posts } from '../../db/schema';
-import { eq } from 'drizzle-orm';
+import { blockedIdsOf } from '../../core/blocks/service';
+import { loadVisiblePost } from './service';
 
 // То немногое, что нам нужно от соединения (типов пакета ws в проекте нет)
 export type LiveSocket = {
@@ -66,14 +66,25 @@ export function handleCommentsSocket(deps: LiveDeps, socket: LiveSocket, postId:
       const { token } = commentLiveAuthSchema.parse(JSON.parse(String(raw)));
       const session = await authenticate(deps.db, `Bearer ${token}`);
       const viewer = await findProfileId(deps.db, session.accountId);
-      const [post] = await deps.db.select({ id: posts.id }).from(posts).where(eq(posts.id, postId));
-      if (!post) return socket.close(4404, 'not_found');
+      // Пост должен быть виден смотрящему (закрытый аккаунт, блокировка с автором) — иначе «такого нет»
+      const visible = await loadVisiblePost(deps.db, postId, viewer).then(
+        () => true,
+        () => false,
+      );
+      if (!visible) return socket.close(4404, 'not_found');
+      // Комментарии людей, с которыми у смотрящего блокировка, ему не приходят (список — на момент подключения)
+      const blocked = await blockedIdsOf(deps.db, viewer);
       clearTimeout(timer);
 
       const off = await deps.events.subscribe(channelOf(postId), (payload) => {
         try {
           const { event, postAuthorId } = envelopeSchema.parse(JSON.parse(payload)) as Envelope;
-          send(event.type === 'comment_added' ? { ...event, comment: forViewer(event.comment, postAuthorId, viewer) } : event);
+          if (event.type === 'comment_added') {
+            const authorId = event.comment.author?.profileId;
+            if (authorId && blocked.has(authorId)) return;
+            // Лайки и «могу удалить» в событии — от имени автора комментария; зрителю считаем его собственные
+            send({ ...event, comment: { ...forViewer(event.comment, postAuthorId, viewer), likedByMe: false } });
+          } else send(event);
         } catch (error) {
           deps.log.error(error);
         }

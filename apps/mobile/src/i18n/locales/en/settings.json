@@ -1,0 +1,383 @@
+{
+  "language": "Language",
+  "languageSoon": "This language is coming soon",
+  "title": "Settings",
+  "signOut": "Log out",
+  "signOutTitle": "Log out?",
+  "signOutMessage": "To log back in, you'll need to enter your email and a code again",
+  "signOutConfirm": "Log out",
+  "nothingFound": "No results",
+  "linkError": "Couldn't open the link",
+  "items": {
+    "admin": "Admin panel",
+    "account": "Account",
+    "translate": "Live Translate",
+    "liked": "Liked",
+    "notifications": "Notifications",
+    "privacy": "Privacy and security",
+    "blocked": "Blocked",
+    "theme": "Appearance",
+    "help": "Help and support",
+    "about": "About"
+  },
+  "pages": {
+    "email": "Email",
+    "password": "Change password",
+    "deleteAccount": "Delete account",
+    "translateLanguage": "Translation language",
+    "loginHistory": "Login history",
+    "support": "Contact support",
+    "report": "Report a problem",
+    "whatsNew": "What's new",
+    "socials": "Follow us"
+  },
+  "app": {
+    "name": "Student Social Network",
+    "slogan": "Connect, learn and find your people",
+    "about1": "A social network for students: feed, listings, forum, events and anonymous voice rooms — all in one app.",
+    "about2": "We're building it together with students: tell us what's missing and let us know if something isn't working.",
+    "rights": "© 2026 Student Social Network",
+    "madeFor": "Made for university students",
+    "shareText": "I'm on the student social network — join me: https://example.com/app",
+    "version": "Version {{version}} ({{build}})",
+    "aboutTitle": "About the project",
+    "whatsNew": "What's new",
+    "rate": "Rate the app",
+    "share": "Share the app",
+    "socials": "Follow us",
+    "documents": "Legal",
+    "release": "Version {{version}}"
+  },
+  "socials": {
+    "vk": "VK",
+    "maxHandle": "Student social network channel"
+  },
+  "whatsNew": {
+    "v100": {
+      "date": "29 November 2026",
+      "i1": "First release: feed, posts, stories and profiles",
+      "i2": "Catalog: listings, forum and events",
+      "i3": "Anonymous voice rooms",
+      "i4": "Light and dark mode"
+    },
+    "v090": {
+      "date": "15 November 2026",
+      "i1": "Forum as a live chat",
+      "i2": "Listing filters",
+      "i3": "Address suggestions"
+    },
+    "v080": {
+      "date": "1 November 2026",
+      "i1": "Friends and friend requests",
+      "i2": "Profile editing",
+      "i3": "Improved feed"
+    }
+  },
+  "docs": {
+    "terms": {
+      "title": "Terms of service",
+      "updated": "Last updated 29 November 2026",
+      "h1": "1. General provisions",
+      "p1": "The terms of service will appear here. They describe the conditions under which you use the app and will be published after legal review.",
+      "h2": "2. Code of conduct",
+      "p2": "Please respect other members, don't share other people's personal information and don't post ads without our approval.",
+      "h3": "3. Liability",
+      "p3": "Detailed terms on the liability of the parties will be added in the final version of this document."
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "updated": "Last updated 29 November 2026",
+      "h1": "1. What data we store",
+      "p1": "This section will describe what data the app stores about you: your profile, posts and settings.",
+      "h2": "2. How we use it",
+      "p2": "We use your data only to run the app. We don't share it with third parties without your consent.",
+      "h3": "3. Your rights",
+      "p3": "You can change your data or delete your account along with all its content at any time."
+    },
+    "licenses": {
+      "title": "Open source licenses",
+      "updated": "This list is updated with every build",
+      "reactNative": "MIT License. © Meta Platforms, Inc.",
+      "expo": "MIT License. © 650 Industries, Inc.",
+      "svg": "MIT License. © Software Mansion and contributors.",
+      "simpleIcons": "CC0 1.0 License. Service logos in profiles."
+    }
+  },
+  "account": {
+    "loginData": "Login details",
+    "email": "Email",
+    "change": "Change",
+    "changeLabel": "Change email",
+    "changePassword": "Change password",
+    "delete": "Delete account",
+    "codeSent": "We sent a code to {{email}}. Enter it below.",
+    "codeLabel": "Verification code",
+    "devCode": "Development code: {{code}}",
+    "confirm": "Confirm",
+    "emailChanged": "Email changed",
+    "enterNewEmail": "Enter your new email — we'll send a verification code to it.",
+    "newEmail": "New email",
+    "sendCode": "Send code",
+    "badEmail": "Check the address: it should look like name@example.com",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "repeatPassword": "Confirm new password",
+    "passwordMismatch": "Passwords don't match",
+    "passwordSaved": "Password saved",
+    "passwordNote": "After you change your password, you will need to log in again on your other devices.",
+    "deleteWarn": "If you delete your account, everything will be gone: your profile, photos, posts, stories, comments, likes and your voice room nickname. This can't be undone.",
+    "deleteCodeInfo": "We'll send a code to your email to confirm.",
+    "deleteConfirmTitle": "Delete account permanently?",
+    "deleteConfirmMessage": "Your profile, photos and all your data will be gone. This can't be undone",
+    "otherEmail": "Use a different email",
+    "setPassword": "Set password",
+    "setPasswordIntro": "Your account has no password yet. We will send a code to your email — enter it and create a password.",
+    "codeSentIfFree": "If {{email}} is free, we have sent a code to it. Enter it below.",
+    "codeSentOwn": "We have sent a code to your email {{email}}. Enter it below.",
+    "deletePasswordInfo": "Enter your current password — then we will send a code to your email."
+  },
+  "translate": {
+    "intro": "Live Translate translates the whole app (feed, posts, comments, forum, listings, events) into your language. Handy for international students.",
+    "note": "Translation isn't available yet: for now, only your choice is saved.",
+    "enable": "Turn on Live Translate",
+    "section": "Translation",
+    "language": "Translation language",
+    "showOriginal": "Show original",
+    "showOriginalNote": "The original text will appear next to the translation",
+    "preview": "Preview",
+    "hideOriginal": "Hide original",
+    "peekOriginal": "Show original",
+    "searchLanguage": "Search languages",
+    "recent": "Recent",
+    "results": "Results",
+    "allLanguages": "All languages",
+    "sample": "Who's going to the library today to study for the exam? We can sit together.",
+    "languages": {
+      "ru": {
+        "native": "Русский",
+        "name": "Russian"
+      },
+      "hy": {
+        "native": "Հայերեն",
+        "name": "Armenian"
+      },
+      "en": {
+        "native": "English",
+        "name": "English"
+      },
+      "es": {
+        "native": "Español",
+        "name": "Spanish"
+      },
+      "it": {
+        "native": "Italiano",
+        "name": "Italian"
+      },
+      "de": {
+        "native": "Deutsch",
+        "name": "German"
+      },
+      "fr": {
+        "native": "Français",
+        "name": "French"
+      },
+      "ar": {
+        "native": "العربية",
+        "name": "Arabic"
+      },
+      "ja": {
+        "native": "日本語",
+        "name": "Japanese"
+      },
+      "zh": {
+        "native": "中文",
+        "name": "Chinese"
+      },
+      "tr": {
+        "native": "Türkçe",
+        "name": "Turkish"
+      },
+      "pt": {
+        "native": "Português",
+        "name": "Portuguese"
+      },
+      "ko": {
+        "native": "한국어",
+        "name": "Korean"
+      },
+      "hi": {
+        "native": "हिन्दी",
+        "name": "Hindi"
+      },
+      "vi": {
+        "native": "Tiếng Việt",
+        "name": "Vietnamese"
+      },
+      "uz": {
+        "native": "Oʻzbekcha",
+        "name": "Uzbek"
+      },
+      "kk": {
+        "native": "Қазақша",
+        "name": "Kazakh"
+      },
+      "az": {
+        "native": "Azərbaycanca",
+        "name": "Azerbaijani"
+      },
+      "ka": {
+        "native": "ქართული",
+        "name": "Georgian"
+      },
+      "pl": {
+        "native": "Polski",
+        "name": "Polish"
+      },
+      "uk": {
+        "native": "Українська",
+        "name": "Ukrainian"
+      }
+    },
+    "samples": {
+      "ru": "Кто идёт сегодня в библиотеку готовиться к экзамену? Можно сесть вместе.",
+      "hy": "Ո՞վ է այսօր գնում գրադարան՝ քննությանը պատրաստվելու։ Կարող ենք միասին նստել։",
+      "en": "Who's going to the library today to study for the exam? We can sit together.",
+      "es": "¿Quién va hoy a la biblioteca a prepararse para el examen? Podemos sentarnos juntos.",
+      "it": "Chi va oggi in biblioteca a prepararsi per l'esame? Possiamo sederci insieme.",
+      "de": "Wer geht heute in die Bibliothek, um für die Prüfung zu lernen? Wir können uns zusammensetzen.",
+      "fr": "Qui va à la bibliothèque aujourd'hui pour réviser l'examen ? On peut s'asseoir ensemble.",
+      "ar": "من سيذهب اليوم إلى المكتبة للتحضير للامتحان؟ يمكننا الجلوس معًا.",
+      "ja": "今日、試験勉強のために図書館に行く人はいますか？一緒に座りましょう。",
+      "zh": "今天谁去图书馆准备考试？我们可以坐在一起。",
+      "tr": "Bugün sınava hazırlanmak için kim kütüphaneye gidiyor? Birlikte oturabiliriz.",
+      "pt": "Quem vai hoje à biblioteca estudar para o exame? Podemos sentar juntos.",
+      "ko": "오늘 시험 공부하러 도서관 가는 사람 있어요? 같이 앉아요.",
+      "hi": "आज परीक्षा की तैयारी के लिए कौन लाइब्रेरी जा रहा है? हम साथ बैठ सकते हैं।",
+      "vi": "Hôm nay ai đến thư viện ôn thi không? Chúng ta có thể ngồi cùng nhau.",
+      "uz": "Bugun imtihonga tayyorlanish uchun kim kutubxonaga boradi? Birga o'tirsak bo'ladi.",
+      "kk": "Бүгін емтиханға дайындалу үшін кім кітапханаға барады? Бірге отыра аламыз.",
+      "az": "Bu gün imtahana hazırlaşmaq üçün kim kitabxanaya gedir? Birlikdə otura bilərik.",
+      "ka": "ვინ მიდის დღეს ბიბლიოთეკაში გამოცდისთვის მოსამზადებლად? შეგვიძლია ერთად დავსხდეთ.",
+      "pl": "Kto idzie dziś do biblioteki uczyć się do egzaminu? Możemy usiąść razem.",
+      "uk": "Хто йде сьогодні до бібліотеки готуватися до іспиту? Можна сісти разом."
+    }
+  },
+  "notifications": {
+    "push": "Push notifications",
+    "pushEnabled": "Send push notifications",
+    "pause": "Pause",
+    "pauseNone": "Off",
+    "pause1": "1 hour",
+    "pause8": "8 hours",
+    "pause24": "24 hours",
+    "pauseUntil": "until {{time}}",
+    "note": "A turned-off type sends no push but stays in the notifications list.",
+    "saveFailed": "Could not save",
+    "groups": {
+      "posts": "Posts",
+      "friends": "Friends",
+      "stories": "Stories",
+      "forum": "Forum",
+      "other": "Other"
+    },
+    "types": {
+      "post_comment": "Comments on posts",
+      "comment_reply": "Replies to comments",
+      "post_like": "Post likes",
+      "comment_like": "Comment likes",
+      "post_mention": "Mentions in posts",
+      "friend_request": "Friend requests",
+      "friend_accept": "Accepted requests",
+      "story_mention": "Mentions in stories",
+      "story_reply": "Story replies",
+      "forum_reply": "Replies in my topics",
+      "forum_like": "Forum likes",
+      "forum_best_answer": "Best answer",
+      "direct_message": "Direct messages",
+      "event_reminder": "Event reminders"
+    }
+  },
+  "privacy": {
+    "all": "Everyone",
+    "friends": "Friends",
+    "nobody": "Nobody",
+    "soonMessages": "Who can message me",
+    "soonTwoFactor": "Two-factor authentication",
+    "soonSessions": "Active sessions",
+    "soonLabel": "{{title}}: coming soon",
+    "endOthers": "End all other sessions",
+    "endOthersTitle": "End other sessions?",
+    "endOthersMessage": "You'll be logged out on all devices except this one",
+    "endOthersConfirm": "End sessions",
+    "ended": "Other sessions ended",
+    "noOthers": "No other sessions",
+    "section": "Privacy",
+    "private": "Private account",
+    "privateNote": "Only your friends will see your posts, photos, replies and friends list",
+    "mentions": "Who can mention me",
+    "lastSeen": "Who can see when I'm online",
+    "lastSeenNote": "If you hide your status from someone, you won't see when they were online either: instead of a time, it will say “last seen recently”.",
+    "security": "Security",
+    "loginHistory": "Login history",
+    "noLogins": "No logins yet",
+    "loginNote": "We don't detect your city: part of your IP address is shown instead, and the rest is hidden."
+  },
+  "help": {
+    "search": "Search questions",
+    "faq": "FAQ",
+    "faqTopic": "FAQ · {{topic}}",
+    "empty": "No results. Get in touch and we'll help",
+    "topics": "Topics",
+    "topicLabel": "Topic: {{name}}",
+    "contact": "Contact us",
+    "email": "Support email",
+    "topicAccount": "Account",
+    "topicPosts": "Posts",
+    "topicForum": "Forum",
+    "topicAds": "Listings",
+    "topicVoice": "Voice",
+    "topicSecurity": "Security",
+    "q1": "How do I change my name and photo?",
+    "a1": "Open the Profile tab and tap Edit profile. There you can change your name, faculty, year, bio and photo.",
+    "q2": "How do I change my email?",
+    "a2": "Go to Settings → Account → Email → Change. We'll send a verification code to your new address.",
+    "q3": "Can people in a room see my name?",
+    "a3": "No. You're anonymous in voice rooms: others only see your room nickname, which isn't linked to your profile.",
+    "q4": "How do I post a listing?",
+    "a4": "Go to Catalog → Listings → “+”. Choose a category, fill out the form and tap Post.",
+    "q5": "How do I keep my account secure?",
+    "a5": "Turn on two-factor authentication in Settings → Privacy and security, and check your active sessions from time to time.",
+    "q6": "How do I mark the best answer in a topic?",
+    "a6": "If you asked the question, press and hold the message and choose Best answer. The topic will be marked Solved."
+  },
+  "support": {
+    "replyTime": "We usually reply within 24 hours",
+    "subjectAccount": "Account and login",
+    "subjectPosts": "Posts and stories",
+    "subjectForum": "Forum",
+    "subjectAds": "Listings",
+    "subjectVoice": "Voice rooms",
+    "subjectOther": "Other",
+    "maxShots": "You can attach up to {{max}} screenshots",
+    "photoError": "Couldn't open the photo",
+    "reportHint": "Describe what went wrong: what you were doing and what you saw on the screen.",
+    "supportHint": "Tell us how we can help. The more details, the faster we can reply.",
+    "subject": "Topic",
+    "whatHappened": "What happened",
+    "message": "Message",
+    "screenshot": "Screenshot",
+    "removeScreenshot": "Remove screenshot",
+    "attach": "Attach screenshot",
+    "sent": "Message sent"
+  },
+  "blocked": {
+    "unblockedToast": "User unblocked",
+    "blockedOn": "Blocked on {{date}}",
+    "unblockLabel": "Unblock {{name}}",
+    "unblock": "Unblock",
+    "search": "Search blocked users",
+    "none": "You haven't blocked anyone",
+    "confirmTitle": "Unblock {{name}}?",
+    "confirmMessage": "They'll be able to see your posts and message you again"
+  }
+}

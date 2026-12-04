@@ -38,6 +38,8 @@ const comment = {
   rootId: null,
   author,
   text: 'Ок',
+  likeCount: 0,
+  likedByMe: false,
   createdAt: '2026-11-22T10:05:00.000Z',
   canDelete: false,
   deleted: false,

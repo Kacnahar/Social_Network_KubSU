@@ -34,6 +34,14 @@ async function write(store: Store): Promise<void> {
 
 export const readTestSessions = read;
 
+// Профиль для сервера: у студента факультет и курс задаёт подтверждение статуса, сервер их от него не принимает (403)
+const profileFor = (account: TestAccount) => {
+  if (!account.profile) return null;
+  if (account.role !== 'student') return account.profile;
+  const { displayName, about } = account.profile;
+  return { displayName, about };
+};
+
 // Токен тестового аккаунта: сохранённый, если он ещё действует, иначе новый вход (или регистрация) с автоподстановкой кода
 export async function ensureTestSession(account: TestAccount): Promise<string> {
   const store = await read();
@@ -42,7 +50,7 @@ export async function ensureTestSession(account: TestAccount): Promise<string> {
     try {
       await getAccount(saved.token);
       // Профиль мог не создаться (например, сервер перезапускали) — создаём, чтобы приложение не просило его заполнить
-      if (account.profile && !(await getProfile(saved.token))) await updateProfile(saved.token, account.profile);
+      if (account.profile && !(await getProfile(saved.token))) await updateProfile(saved.token, profileFor(account) ?? account.profile);
       return saved.token;
     } catch (caught) {
       if (!(caught instanceof ApiError && caught.code === 'unauthorized')) throw caught;
@@ -63,8 +71,13 @@ export async function ensureTestSession(account: TestAccount): Promise<string> {
 
   if (account.profile) {
     const existing = await getProfile(token);
-    const profile = existing ?? (await updateProfile(token, account.profile));
-    if (account.nick) setNickname(profile.profileId, account.nick);
+    const profile = existing ?? (await updateProfile(token, profileFor(account) ?? account.profile));
+    // Никнейм хранится на сервере; если его кто-то уже занял, входим без него
+    if (account.nick && !profile.username) {
+      await updateProfile(token, { displayName: profile.displayName, username: account.nick })
+        .then((saved) => setNickname(saved.profileId, saved.username ?? ''))
+        .catch(() => undefined);
+    }
   }
   store[account.email] = { token, seeded: false };
   await write(store);

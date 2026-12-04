@@ -1,9 +1,9 @@
-// Удаление комментария с учётом ветки и счётчиков. Единственное место, где комментарии удаляются поштучно:
+// Удаление комментария с учётом ветки и счётчика ответов. Единственное место, где комментарии удаляются поштучно:
 // им пользуются запросы модуля, админка и удаление аккаунта. Зависит только от таблиц.
 
 import { and, desc, eq, isNull, ne, sql } from 'drizzle-orm';
 import type { DbOrTx } from '../../db/client';
-import { postComments, posts, profiles } from '../../db/schema';
+import { commentLikes, postComments, posts, profiles } from '../../db/schema';
 
 // Удаляет комментарий. Если у него есть ответы — оставляет в ветке «заглушку» без текста, GIF и автора.
 // false — такого комментария нет или он уже удалён
@@ -11,12 +11,9 @@ export async function removeComment(db: DbOrTx, commentId: string, now: Date): P
   const [row] = await db.select().from(postComments).where(eq(postComments.id, commentId));
   if (!row || row.deletedAt !== null) return false;
 
-  await db
-    .update(posts)
-    .set({ commentCount: sql`greatest(${posts.commentCount} - 1, 0)` })
-    .where(eq(posts.id, row.postId));
-
   if (row.replyCount > 0) {
+    // У «заглушки» не остаётся ни текста, ни лайков
+    await db.delete(commentLikes).where(eq(commentLikes.commentId, commentId));
     await db
       .update(postComments)
       .set({ deletedAt: now, text: '', gif: null, authorProfileId: null })

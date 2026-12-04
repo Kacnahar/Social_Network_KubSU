@@ -20,7 +20,6 @@ import { ApiError } from '../../core/errors';
 import { authenticate } from '../../core/auth/service';
 import type { MediaStorage } from '../../core/media/storage';
 import type { EventBus } from '../../core/events';
-import { pushToProfiles, type PushGateway } from '../../core/push/service';
 import { findProfileId, requireProfile } from '../../core/profile/service';
 import type { Db } from '../../db/client';
 import {
@@ -33,6 +32,7 @@ import {
   listReplies,
   listProfilePosts,
   report,
+  setCommentLike,
   setLike,
 } from './service';
 import { handleCommentsSocket, publishCommentEvent } from './live';
@@ -40,13 +40,9 @@ import { handleCommentsSocket, publishCommentEvent } from './live';
 const idParam = z.uuid();
 const cursorQuery = z.string().max(100).optional();
 
-// push: null — уведомления выключены
-export type PostsDeps = { db: Db; media: MediaStorage; push: PushGateway | null; events: EventBus };
+export type PostsDeps = { db: Db; media: MediaStorage; events: EventBus };
 
-// Сколько push-сервис держит уведомление о комментарии, если телефон не в сети
-const COMMENT_PUSH_TTL_SECONDS = 24 * 60 * 60;
-
-export function registerPostsRoutes(app: FastifyInstance, { db, media, push, events }: PostsDeps): void {
+export function registerPostsRoutes(app: FastifyInstance, { db, media, events }: PostsDeps): void {
   const POSTS = `${API_PREFIX}/posts`;
   const accountOf = async (request: FastifyRequest) => (await authenticate(db, request.headers.authorization)).accountId;
   // Смотреть может любой вошедший, в том числе гость
@@ -134,26 +130,9 @@ export function registerPostsRoutes(app: FastifyInstance, { db, media, push, eve
   app.post<{ Params: { postId: string } }>(`${POSTS}/:postId/comments`, async (request): Promise<Comment> => {
     const me = await requireProfile(db, await accountOf(request), 'react', 'new');
     const postId = idParam.parse(request.params.postId);
-    const { comment, notices, postAuthorId } = await addComment(db, me, postId, createCommentRequestSchema.parse(request.body));
+    const { comment, postAuthorId } = await addComment(db, me, postId, createCommentRequestSchema.parse(request.body));
     // Всем, у кого открыт этот пост
     publishCommentEvent({ events, log: app.log }, postId, postAuthorId, { type: 'comment_added', comment });
-    // Уведомления не задерживают ответ и не ломают его. В тексте нет ни имён, ни слов комментария
-    if (push && notices.length > 0) {
-      const deps = { db, push, onError: (error: unknown) => app.log.error(error) };
-      void Promise.all(
-        notices.map((notice) =>
-          pushToProfiles(
-            deps,
-            [notice.profileId],
-            notice.kind === 'reply'
-              ? { title: 'Вам ответили', body: 'На ваш комментарий ответили', url: `/posts/${postId}` }
-              : { title: 'Новый комментарий', body: 'Ваш пост прокомментировали', url: `/posts/${postId}` },
-            COMMENT_PUSH_TTL_SECONDS,
-            new Date(),
-          ),
-        ),
-      ).catch(deps.onError);
-    }
     return comment;
   });
 
@@ -164,6 +143,20 @@ export function registerPostsRoutes(app: FastifyInstance, { db, media, push, eve
     publishCommentEvent({ events, log: app.log }, removed.postId, removed.postAuthorId, { type: 'comment_removed', commentId });
     return { ok: true };
   });
+
+  for (const [method, liked] of [
+    ['PUT', true],
+    ['DELETE', false],
+  ] as const) {
+    app.route<{ Params: { commentId: string } }>({
+      method,
+      url: `${POSTS}/comments/:commentId/like`,
+      handler: async (request): Promise<LikeResponse> => {
+        const me = await requireProfile(db, await accountOf(request), 'react', liked ? 'new' : undefined);
+        return setCommentLike(db, me, idParam.parse(request.params.commentId), liked);
+      },
+    });
+  }
 
   // ---------- Жалобы: может любой вошедший, включая гостя ----------
 

@@ -1,12 +1,12 @@
 import type { Comment } from '@app/shared';
 import { describe, expect, it } from 'vitest';
-import { ancestorsOf, buildTree, isCommentLiked, likeCountOf, parentOfComment, rememberReply, setBaseLikes, toggleCommentLike, visibleReplies, type TreeNode } from './commentThreads';
+import { ancestorsOf, buildTree, parentOfComment, rememberReply, visibleReplies, withoutBlocked, type TreeNode } from './commentThreads';
 
 const comment = (commentId: string): Comment => ({
   commentId,
   author: { profileId: 'p', displayName: 'Анна', avatarUrl: null, role: 'student' },
   text: commentId,
-  createdAt: '2026-11-22T10:00:00.000Z',
+  likeCount: 0, likedByMe: false, createdAt: '2026-11-22T10:00:00.000Z',
   canDelete: false,
   postId: 'post',
   parentId: null,
@@ -88,14 +88,23 @@ describe('ответы и лайки в памяти', () => {
     expect(parentOfComment('r2')).toBe('r1');
     expect(ancestorsOf('r2')).toEqual(['r1', 'a']);
   });
+});
 
-  it('лайк переключается и входит в счётчик', () => {
-    setBaseLikes('z', 4);
-    expect(likeCountOf('z')).toBe(4);
-    toggleCommentLike('z');
-    expect(isCommentLiked('z')).toBe(true);
-    expect(likeCountOf('z')).toBe(5);
-    toggleCommentLike('z');
-    expect(likeCountOf('z')).toBe(4);
+describe('withoutBlocked', () => {
+  const by = (commentId: string, profileId: string): Comment => ({ ...comment(commentId), author: { profileId, displayName: profileId, avatarUrl: null, role: 'student' } });
+  const list = [by('a', 'x'), by('b', 'bad'), by('c', 'y'), by('d', 'z'), by('e', 'x')];
+  const parent: Record<string, string> = { c: 'b', d: 'c', e: 'a' };
+  const parentOf = (id: string) => parent[id];
+
+  it('без заблокированных ничего не прячет', () => {
+    expect(withoutBlocked(list, new Set(), parentOf).map((item) => item.commentId)).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+
+  it('прячет комментарии заблокированного и всю ветку под ними', () => {
+    expect(withoutBlocked(list, new Set(['bad']), parentOf).map((item) => item.commentId)).toEqual(['a', 'e']);
+  });
+
+  it('не зацикливается на кривых связях', () => {
+    expect(withoutBlocked([by('a', 'x'), by('b', 'y')], new Set(['q']), (id) => (id === 'a' ? 'b' : 'a')).length).toBe(2);
   });
 });

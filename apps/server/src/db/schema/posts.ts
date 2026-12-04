@@ -13,8 +13,6 @@ export const posts = pgTable('posts', {
   text: text('text').notNull(),
   // GIF из gifs.ru: идентификатор, адреса и размеры; сам файл у нас не хранится
   gif: jsonb('gif').$type<Gif>(),
-  // Счётчик комментариев и ответов (без удалённых «заглушек»). Меняется только в modules/posts/comments.ts
-  commentCount: integer('comment_count').notNull().default(0),
   createdAt: time('created_at').notNull(),
 });
 
@@ -44,7 +42,7 @@ export const postLikes = pgTable(
       .references(() => profiles.id, { onDelete: 'cascade' }),
     createdAt: time('created_at').notNull(),
   },
-  (table) => [primaryKey({ columns: [table.postId, table.profileId] })],
+  (table) => [primaryKey({ columns: [table.postId, table.profileId] }), index('post_likes_profile_created_idx').on(table.profileId, table.createdAt)],
 );
 
 // Комментарии деревом: parentId — на какой комментарий ответ, rootId — верхний комментарий ветки.
@@ -75,20 +73,18 @@ export const postComments = pgTable(
   ],
 );
 
-// Блокировки между пользователями: blocker заблокировал blocked. Пока проверяются только в комментариях;
-// кнопки «Заблокировать» в приложении ещё нет (отдельный этап)
-export const profileBlocks = pgTable(
-  'profile_blocks',
+export const commentLikes = pgTable(
+  'comment_likes',
   {
-    blockerProfileId: uuid('blocker_profile_id')
+    commentId: uuid('comment_id')
       .notNull()
-      .references(() => profiles.id, { onDelete: 'cascade' }),
-    blockedProfileId: uuid('blocked_profile_id')
+      .references(() => postComments.id, { onDelete: 'cascade' }),
+    profileId: uuid('profile_id')
       .notNull()
       .references(() => profiles.id, { onDelete: 'cascade' }),
     createdAt: time('created_at').notNull(),
   },
-  (table) => [primaryKey({ columns: [table.blockerProfileId, table.blockedProfileId] }), index('profile_blocks_blocked_idx').on(table.blockedProfileId)],
+  (table) => [primaryKey({ columns: [table.commentId, table.profileId] }), index('comment_likes_profile_created_idx').on(table.profileId, table.createdAt)],
 );
 
 // Жалобы на посты и комментарии. Разбирать их будет админ (админка — позже)

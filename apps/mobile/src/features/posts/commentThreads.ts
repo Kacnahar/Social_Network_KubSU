@@ -2,7 +2,7 @@ import type { Comment } from '@app/shared';
 
 // Дерево комментариев. Связь «ответ → комментарий» приходит с сервера (parentId у комментария) и запоминается здесь
 // через rememberReply, чтобы дерево собиралось одинаково для сервера и для тестового экрана /comments-demo.
-// Лайки комментариев сервер пока не хранит: они живут только в памяти приложения и после перезапуска пропадают.
+// Лайки комментариев хранит сервер.
 
 export type TreeNode = {
   comment: Comment;
@@ -93,23 +93,12 @@ export function visibleReplies<T>(replies: readonly T[], expanded: boolean): { s
 }
 
 const parents = new Map<string, string>();
-const liked = new Set<string>();
-const baseLikes = new Map<string, number>();
 
 // Запоминает, на какой именно комментарий отвечают (сам, без «схлопывания» в корень)
 export const rememberReply = (commentId: string, replyTo: string) => {
   parents.set(commentId, replyTo);
 };
 export const parentOfComment = (commentId: string) => parents.get(commentId);
-
-export const isCommentLiked = (commentId: string) => liked.has(commentId);
-export const toggleCommentLike = (commentId: string) => {
-  if (!liked.delete(commentId)) liked.add(commentId);
-};
-
-// Сколько лайков у комментария: «настоящие» (пока только в тестовых данных) плюс мой
-export const setBaseLikes = (commentId: string, count: number) => baseLikes.set(commentId, count);
-export const likeCountOf = (commentId: string) => (baseLikes.get(commentId) ?? 0) + (liked.has(commentId) ? 1 : 0);
 
 // Предки комментария от ближайшего вверх (нужны, чтобы раскрыть ветку, когда в ней появился новый ответ)
 export function ancestorsOf(commentId: string): string[] {
@@ -120,4 +109,22 @@ export function ancestorsOf(commentId: string): string[] {
     current = parents.get(current);
   }
   return out;
+}
+
+// Убирает комментарии заблокированных и все ответы в их ветках (дерево у нас клиентское: ответ на скрытый — тоже скрыт)
+export function withoutBlocked(comments: readonly Comment[], blocked: ReadonlySet<string>, parentOf: (commentId: string) => string | undefined): Comment[] {
+  if (blocked.size === 0) return [...comments];
+  const byId = new Map(comments.map((comment) => [comment.commentId, comment]));
+  const hidden = (comment: Comment): boolean => {
+    const seen = new Set<string>();
+    let current: Comment | undefined = comment;
+    while (current && !seen.has(current.commentId)) {
+      if (current.author && blocked.has(current.author.profileId)) return true;
+      seen.add(current.commentId);
+      const parentId = parentOf(current.commentId);
+      current = parentId ? byId.get(parentId) : undefined;
+    }
+    return false;
+  };
+  return comments.filter((comment) => !hidden(comment));
 }

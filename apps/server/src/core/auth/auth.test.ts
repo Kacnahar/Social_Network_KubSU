@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { inviteCodes } from '../../db/schema';
+import { accounts, emailLoginCodes, inviteCodes } from '../../db/schema';
 import { createInviteCode } from '../invites';
 import { TEST_INVITE, createTestContext, type TestContext } from '../../testing';
 
@@ -111,7 +111,9 @@ describe('вход', () => {
       expect(t.mailer.sent.filter((item) => item.email === 'stranger@example.com')).toHaveLength(0);
 
       for (const code of ['000000', '123456', '999999']) {
-        expect((await verify('stranger@example.com', code)).json().error.code).toBe('invalid_code');
+        const error = (await verify('stranger@example.com', code)).json().error;
+        expect(error.code).toBe('invalid_code');
+        expect(error.key).toBe('auth.invalidCode');
       }
     });
   });
@@ -247,5 +249,60 @@ describe('вход: режимы', () => {
     expect(limited.statusCode).toBe(429);
     expect(limited.json().error.code).toBe('too_many_requests');
     await t.close();
+  });
+});
+
+describe('вход по паролю', () => {
+  let t: TestContext;
+  const PASSWORD = 'Passw0rd-ok';
+  const login = (email: string, password: string) => t.app.inject({ method: 'POST', url: '/v1/auth/login', payload: { email, password } });
+  const register = async (email: string, password?: string) => {
+    const start = await t.app.inject({ method: 'POST', url: '/v1/auth/start', payload: { email, inviteCode: TEST_INVITE, ...(password === undefined ? {} : { password, isGraduate: true }) } });
+    expect(start.statusCode).toBe(200);
+    return t.app.inject({ method: 'POST', url: '/v1/auth/verify', payload: { email, code: t.mailer.lastCodeFor(email) } });
+  };
+
+  beforeEach(async () => {
+    t = await createTestContext({ AUTH_RATE_LIMIT_PER_MINUTE: '1000' });
+  });
+  afterEach(async () => {
+    await t.close();
+  });
+
+  it('регистрация с паролем: потом можно войти по почте и паролю; в базе только хеш', async () => {
+    expect((await register('pw@example.com', PASSWORD)).statusCode).toBe(200);
+    const ok = await login('  PW@example.com ', PASSWORD);
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().token.length).toBeGreaterThan(20);
+
+    const [account] = await t.db.select().from(accounts);
+    expect(account!.passwordHash).toMatch(/^scrypt\$/);
+    expect(account!.passwordHash).not.toContain(PASSWORD);
+    expect(account!.isGraduate).toBe(true);
+    // Пароль не лежит и в ожидании подтверждения
+    expect(JSON.stringify(await t.db.select().from(emailLoginCodes))).not.toContain(PASSWORD);
+  });
+
+  it('неверный пароль, неизвестная почта и аккаунт без пароля отвечают одинаково', async () => {
+    await register('pw@example.com', PASSWORD);
+    await register('nopass@example.com');
+    const answers = [await login('pw@example.com', 'wrong-pass1'), await login('nobody@example.com', PASSWORD), await login('nopass@example.com', PASSWORD)];
+    for (const response of answers) {
+      expect(response.statusCode).toBe(401);
+      expect(response.json().error.message).toBe('Неверная почта или пароль');
+    }
+  });
+
+  it('слабый пароль при регистрации отвергается тем же правилом, что в приложении', async () => {
+    for (const password of ['short1', 'onlyletters', '12345678', 'а'.repeat(129) + '1']) {
+      const response = await t.app.inject({ method: 'POST', url: '/v1/auth/start', payload: { email: 'weak@example.com', inviteCode: TEST_INVITE, password } });
+      expect(response.statusCode, password).toBe(400);
+    }
+  });
+
+  it('после 10 неверных попыток почта временно блокируется', async () => {
+    await register('lock@example.com', PASSWORD);
+    for (let i = 0; i < 10; i += 1) expect((await login('lock@example.com', 'wrong-pass1')).statusCode).toBe(401);
+    expect((await login('lock@example.com', PASSWORD)).statusCode).toBe(429);
   });
 });
