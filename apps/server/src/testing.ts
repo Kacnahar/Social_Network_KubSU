@@ -11,6 +11,7 @@ import type { NativePushGateway, NativePushMessage, PushGateway, PushTarget } fr
 import { processPushJobs } from './core/notifications/queue';
 import type { PushMessage } from '@app/shared';
 import type { VoiceGateway } from './modules/rooms/voice/gateway';
+import { createMemoryBus, type RealtimeBus } from './core/realtime/bus';
 
 export class CapturingMailer implements Mailer {
   readonly sent: { email: string; code: string }[] = [];
@@ -116,6 +117,8 @@ export type TestContext = {
   drainPush: () => Promise<void>;
   voice: FakeVoice;
   media: MemoryMediaStorage;
+  // Рассылка живых событий (в памяти): тесты могут сами отметить «переписка открыта»
+  bus: RealtimeBus;
   // Все адреса сервера — чтобы тесты могли пройти по каждому
   routes: { method: string; url: string }[];
   registerAs: (role: Role, email: string) => Promise<string>;
@@ -147,7 +150,8 @@ export async function createTestContext(env: Record<string, string> = {}): Promi
   const voice = new FakeVoice();
   const media = new MemoryMediaStorage();
   const routes: TestContext['routes'] = [];
-  const app = await buildApp({ config, db, mailer, push, voice, media, onRoute: (route) => routes.push(route) });
+  const bus = createMemoryBus();
+  const app = await buildApp({ config, db, mailer, push, voice, media, bus, onRoute: (route) => routes.push(route) });
 
   const responses: TestContext['responses'] = [];
   app.addHook('onSend', async (request, _reply, payload) => {
@@ -180,6 +184,7 @@ export async function createTestContext(env: Record<string, string> = {}): Promi
     },
     voice,
     media,
+    bus,
     routes,
     registerAs: (role, email) => register(email, TEST_INVITE_BY_ROLE[role]),
     responses,

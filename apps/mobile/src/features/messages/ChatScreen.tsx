@@ -1,60 +1,379 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import type { CannotWriteReason, Conversation, DirectMessage, MessageAttachment, SendMessageRequest } from '@app/shared';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { openProfile, openStories, RingAvatar } from './people';
+import { openProfile, openStories, RingAvatar, useStoryRings } from './people';
+import { uploadMedia } from '../../lib/api';
+import { checkPhoto, readPhoto } from '../../lib/photo';
+import { useSignedIn } from '../../lib/session';
+import { useFail } from '../../lib/useFail';
+import { lastSeenLabel } from '../../ui/lastSeen';
 import { BackButton } from '../../ui/BackButton';
+import { Checkbox } from '../../ui/Checkbox';
+import { Button } from '../../ui/components';
+import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
 import { BlockIcon, DotsIcon, GalleryIcon, SearchIcon, TrashIcon } from '../../ui/icons';
 import { RoleLabel } from '../../ui/RoleLabel';
 import { type, useColors } from '../../ui/theme';
 import { showToast } from '../../ui/toastStore';
-import { CHATS, ME, PEOPLE, type Message } from '../../mocks/messages';
+import { PhotoViewer } from '../ads/detail/AdGallery';
+import { useBlockAction } from '../blocks/useBlockAction';
+import { clearHistory, deleteMessage, editMessage, getConversation, getMessages, markRead, reactToMessage, sendMessage, setMuted, uploadFile } from './api';
+import { photoUri } from './BubbleParts';
+import { onLiveEvent, refreshUnread, sendTyping, setOpenConversation, usePresence, useTyping } from './live';
+import { openMessageFile } from './openFile';
+import { openForward } from './sharePicker';
 import { TypingDots } from './TypingDots';
-import { ChatComposer } from './ChatComposer';
+import { ChatComposer, type Draft, type DraftAttachment } from './ChatComposer';
 import { MessageBubble } from './MessageBubble';
 import { MuteIcon } from './MessageIcons';
-import { buildThread } from './thread';
+import { buildThread, messageKey, newClientId, type ChatMessage } from './thread';
 import { t } from '../../i18n';
 
-// Экран переписки (макет): сообщения хранятся только в памяти экрана, на сервер ничего не уходит
+const CANNOT_WRITE_TEXT: Record<CannotWriteReason, string> = {
+  blocked: 'messages.chat.cannotBlocked',
+  friends_only: 'messages.chat.cannotFriendsOnly',
+  nobody: 'messages.chat.cannotNobody',
+  guest: 'messages.chat.cannotGuest',
+};
+
+// Что нужно для повторной отправки: тело запроса и ещё не загруженные вложения
+type Outgoing = { body: Omit<SendMessageRequest, 'attachments'>; files: DraftAttachment[]; uploaded: Map<string, { kind: 'photo' | 'file'; id: string; name?: string }> };
+
+type Load = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready' };
+
+// Новое сообщение встаёт на место «оптимистичного» с той же меткой или добавляется
+function merge(list: readonly ChatMessage[], incoming: DirectMessage): ChatMessage[] {
+  const index = list.findIndex((item) => item.messageId === incoming.messageId || (incoming.clientId !== null && item.clientId === incoming.clientId && item.mine === incoming.mine));
+  if (index === -1) return [...list, incoming];
+  const next = [...list];
+  next[index] = incoming;
+  return next;
+}
+
+// Экран переписки: история с сервера (подгрузка старых при прокрутке вверх), отправка сразу на экран,
+// «печатает…» и «в сети» в шапке, «прочитано» — двумя галочками
 export function ChatScreen() {
   const { chatId } = useLocalSearchParams<{ chatId: string }>();
-  const chat = CHATS.find((item) => item.id === chatId);
   const router = useRouter();
   const colors = useColors();
-  const [messages, setMessages] = useState<Message[]>(chat?.messages ?? []);
-  const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const fail = useFail();
+  const { token } = useSignedIn();
+  const rings = useStoryRings();
+  const [conversation, setConversation] = useState<Conversation | null>(null);
+  const [load, setLoad] = useState<Load>({ status: 'loading' });
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [olderCursor, setOlderCursor] = useState<string | null>(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [editing, setEditing] = useState<ChatMessage | null>(null);
+  const [deleting, setDeleting] = useState<ChatMessage | null>(null);
+  const [deleteForAll, setDeleteForAll] = useState(true);
+  const [clearing, setClearing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [viewer, setViewer] = useState<{ photos: string[]; index: number } | null>(null);
+  const [highlight, setHighlight] = useState<string | null>(null);
   const list = useRef<FlatList>(null);
+  const atBottom = useRef(true);
+  const outgoing = useRef(new Map<string, Outgoing>());
+  const lastReadSent = useRef<string | null>(null);
   const menu = useAnchor();
   const [menuAt, setMenuAt] = useState<Rect | null>(null);
-  const [now] = useState(() => new Date());
+  const [now, setNow] = useState(() => new Date());
+  const typing = useTyping(chatId ?? null);
+  const peer = conversation?.peer ?? null;
+  const presence = usePresence(peer?.profileId ?? null, peer?.lastSeen ?? null);
   const items = useMemo(() => buildThread(messages, now), [messages, now]);
-  const byId = useMemo(() => new Map(messages.map((message) => [message.id, message])), [messages]);
+  const block = useBlockAction(() => void reloadConversation());
+
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/messages'));
+  const scrollToEnd = (animated: boolean) => setTimeout(() => list.current?.scrollToEnd({ animated }), 60);
+
+  const reloadConversation = useCallback(async () => {
+    if (!chatId) return;
+    try {
+      setConversation(await getConversation(token, chatId));
+    } catch {
+      // Шапка останется прежней; ошибку покажет загрузка истории
+    }
+  }, [chatId, token]);
+
+  const loadAll = useCallback(
+    async (quiet: boolean) => {
+      if (!chatId) return;
+      if (!quiet) setLoad({ status: 'loading' });
+      try {
+        const [conv, page] = await Promise.all([getConversation(token, chatId), getMessages(token, chatId)]);
+        setConversation(conv);
+        // Ещё не ушедшие сообщения остаются на экране
+        setMessages((current) => page.messages.reduce<ChatMessage[]>((acc, message) => merge(acc, message), current.filter((item) => item.pending || item.failed)));
+        setOlderCursor(page.nextCursor);
+        setNow(new Date());
+        setLoad({ status: 'ready' });
+        if (!quiet) scrollToEnd(false);
+      } catch (caught) {
+        const message = await fail(caught);
+        if (message !== null && !quiet) setLoad({ status: 'error', message });
+      }
+    },
+    [chatId, token, fail],
+  );
 
   useEffect(() => {
-    const timer = setTimeout(() => list.current?.scrollToEnd({ animated: false }), 60);
-    return () => clearTimeout(timer);
-  }, []);
+    void loadAll(false);
+  }, [loadAll]);
 
-  if (!chat) return null;
-  const person = chat.personId ? PEOPLE[chat.personId] : undefined;
-  const group = chat.kind === 'group';
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/messages'));
-  const status = group ? t('messages.chat.members', { count: chat.members }) : chat.online ? t('messages.chat.online') : (chat.lastSeen ?? '');
+  // Пока экран открыт, push об этой переписке не приходит
+  useFocusEffect(
+    useCallback(() => {
+      if (!chatId) return;
+      setOpenConversation(chatId);
+      return () => setOpenConversation(null);
+    }, [chatId]),
+  );
 
-  // Имя и статус ведут в профиль (в группе — в «Информацию о группе»); аватарка с кольцом открывает истории, без кольца — профиль
-  const openHeaderTitle = () => (group ? router.push({ pathname: '/messages/group', params: { chatId: chat.id } }) : chat.personId ? openProfile(router, chat.personId) : undefined);
-  const openHeaderAvatar = () => (group ? openHeaderTitle() : chat.personId ? (person?.story ? openStories(router, chat.personId) : openProfile(router, chat.personId)) : undefined);
+  // События живого соединения
+  useEffect(() => {
+    return onLiveEvent((event) => {
+      if (event.type === 'ready') return void loadAll(true);
+      if (event.type === 'message' && event.message.conversationId === chatId) {
+        setMessages((current) => merge(current, event.message));
+        if (atBottom.current || event.message.mine) scrollToEnd(true);
+      }
+      if (event.type === 'message_updated' && event.message.conversationId === chatId) setMessages((current) => current.map((item) => (item.messageId === event.message.messageId ? event.message : item)));
+      if (event.type === 'message_deleted' && event.conversationId === chatId) setMessages((current) => current.filter((item) => item.messageId !== event.messageId));
+      if (event.type === 'read' && event.conversationId === chatId) setMessages((current) => current.map((item) => (item.mine && !item.read && !item.pending && item.createdAt <= event.readAt ? { ...item, read: true } : item)));
+      if (event.type === 'conversation' && event.conversationId === chatId) void loadAll(true);
+    });
+  }, [chatId, loadAll]);
 
-  const send = (text: string) => {
-    const next: Message = { id: `local-${Date.now()}`, from: ME, at: new Date().toISOString(), text, ...(replyTo ? { replyTo: replyTo.id } : {}) };
-    setMessages((current) => [...current, next]);
-    setReplyTo(null);
-    setTimeout(() => list.current?.scrollToEnd({ animated: true }), 60);
+  // Последнее чужое сообщение на экране — отмечаем прочитанным
+  const lastTheirs = useMemo(() => [...messages].reverse().find((item) => !item.mine && !item.pending), [messages]);
+  useEffect(() => {
+    if (!chatId || !lastTheirs || lastReadSent.current === lastTheirs.messageId) return;
+    lastReadSent.current = lastTheirs.messageId;
+    markRead(token, chatId, lastTheirs.messageId)
+      .then(() => refreshUnread())
+      .catch(() => {
+        lastReadSent.current = null;
+      });
+  }, [chatId, lastTheirs, token]);
+
+  const loadOlder = async () => {
+    if (!chatId || !olderCursor || loadingOlder) return;
+    setLoadingOlder(true);
+    try {
+      const page = await getMessages(token, chatId, olderCursor);
+      setMessages((current) => [...page.messages.filter((item) => !current.some((c) => c.messageId === item.messageId)), ...current]);
+      setOlderCursor(page.nextCursor);
+    } catch {
+      // Попробуем при следующей прокрутке вверх
+    } finally {
+      setLoadingOlder(false);
+    }
   };
-  const react = (message: Message, emoji: string) =>
-    setMessages((current) => current.map((item) => (item.id === message.id ? { ...item, reactions: item.reactions?.includes(emoji) ? item.reactions.filter((value) => value !== emoji) : [...(item.reactions ?? []), emoji] } : item)));
+
+  // ---------- Отправка ----------
+
+  const deliver = async (clientId: string) => {
+    const job = outgoing.current.get(clientId);
+    if (!job || !chatId) return;
+    setMessages((current) => current.map((item) => (item.clientId === clientId ? { ...item, pending: true, failed: false } : item)));
+    try {
+      // Вложения загружаем по одному; уже загруженные при повторе не грузим заново
+      for (const file of job.files) {
+        if (job.uploaded.has(file.id)) continue;
+        if (file.kind === 'image') {
+          const blob = await readPhoto(file.uri);
+          const problem = checkPhoto(blob);
+          if (problem) throw new Error(problem);
+          const done = await uploadMedia(token, 'message', blob);
+          job.uploaded.set(file.id, { kind: 'photo', id: done.mediaId });
+        } else {
+          const blob = await (await fetch(file.uri)).blob();
+          const done = await uploadFile(token, blob, file.name, file.mime);
+          job.uploaded.set(file.id, { kind: 'file', id: done.fileId, name: file.name });
+        }
+      }
+      const attachments = job.files.map((file) => job.uploaded.get(file.id)).filter((item): item is NonNullable<typeof item> => item !== undefined);
+      const saved = await sendMessage(token, chatId, { ...job.body, ...(attachments.length > 0 ? { attachments } : {}) });
+      outgoing.current.delete(clientId);
+      setMessages((current) => merge(current, saved));
+    } catch (caught) {
+      setMessages((current) => current.map((item) => (item.clientId === clientId ? { ...item, pending: false, failed: true } : item)));
+      const message = await fail(caught);
+      if (message !== null) showToast(message);
+      // Написать больше нельзя (блокировка, «только друзья») — обновим шапку и строку ввода
+      void reloadConversation();
+    }
+  };
+
+  const send = (draft: Draft) => {
+    if (!chatId || !conversation) return;
+    const clientId = newClientId();
+    const body: Outgoing['body'] = {
+      clientId,
+      ...(draft.text ? { text: draft.text } : {}),
+      ...(replyTo ? { replyToId: replyTo.messageId } : {}),
+      ...(draft.gif ? { gif: { id: draft.gif.id, title: draft.gif.title.slice(0, 140), url: draft.gif.url, previewUrl: draft.gif.previewUrl, width: draft.gif.width, height: draft.gif.height } } : {}),
+    };
+    outgoing.current.set(clientId, { body, files: draft.attachments, uploaded: new Map() });
+    const localAttachments: MessageAttachment[] = draft.attachments.map((file) =>
+      file.kind === 'image' ? { kind: 'photo', mediaId: file.id, url: file.uri, width: 1, height: 1 } : { kind: 'file', fileId: file.id, name: file.name, size: file.size, mime: file.mime },
+    );
+    const optimistic: ChatMessage = {
+      messageId: clientId,
+      conversationId: chatId,
+      clientId,
+      senderProfileId: '',
+      mine: true,
+      text: draft.text || null,
+      attachments: localAttachments,
+      gif: body.gif ?? null,
+      share: null,
+      replyTo: replyTo ? { messageId: replyTo.messageId, mine: replyTo.mine, senderName: replyTo.mine ? '' : conversation.peer.displayName, text: replyTo.text, kind: replyTo.text ? 'text' : replyTo.attachments.length > 0 ? 'photo' : replyTo.gif ? 'gif' : 'share' } : null,
+      forwardedFrom: null,
+      reactions: [],
+      read: false,
+      editedAt: null,
+      createdAt: new Date().toISOString(),
+      pending: true,
+    };
+    setMessages((current) => [...current, optimistic]);
+    setReplyTo(null);
+    scrollToEnd(true);
+    void deliver(clientId);
+  };
+
+  const retry = (message: ChatMessage) => {
+    if (message.clientId) void deliver(message.clientId);
+  };
+
+  const saveEdit = async (text: string) => {
+    const target = editing;
+    setEditing(null);
+    if (!target) return;
+    try {
+      const saved = await editMessage(token, target.messageId, text);
+      setMessages((current) => current.map((item) => (item.messageId === saved.messageId ? saved : item)));
+    } catch (caught) {
+      const message = await fail(caught);
+      if (message !== null) showToast(message);
+    }
+  };
+
+  const react = async (message: ChatMessage, emoji: string | null) => {
+    if (message.pending || message.failed) return;
+    try {
+      const saved = await reactToMessage(token, message.messageId, emoji);
+      setMessages((current) => current.map((item) => (item.messageId === saved.messageId ? saved : item)));
+    } catch (caught) {
+      const text = await fail(caught);
+      if (text !== null) showToast(text);
+    }
+  };
+
+  const askDelete = (message: ChatMessage) => {
+    // Не ушедшее удаляем сразу: на сервере его нет
+    if (message.failed) {
+      if (message.clientId) outgoing.current.delete(message.clientId);
+      setMessages((current) => current.filter((item) => messageKey(item) !== messageKey(message)));
+      return;
+    }
+    setDeleteForAll(true);
+    setDeleting(message);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleting) return;
+    setBusy(true);
+    const forAll = deleting.mine && deleteForAll;
+    try {
+      await deleteMessage(token, deleting.messageId, forAll);
+      setMessages((current) => current.filter((item) => item.messageId !== deleting.messageId));
+    } catch (caught) {
+      const message = await fail(caught);
+      if (message !== null) showToast(message);
+    } finally {
+      setBusy(false);
+      setDeleting(null);
+    }
+  };
+
+  const confirmClear = async () => {
+    if (!chatId) return;
+    setBusy(true);
+    try {
+      await clearHistory(token, chatId);
+      setMessages([]);
+      setOlderCursor(null);
+      void refreshUnread();
+    } catch (caught) {
+      const message = await fail(caught);
+      if (message !== null) showToast(message);
+    } finally {
+      setBusy(false);
+      setClearing(false);
+    }
+  };
+
+  const toggleMute = async () => {
+    if (!conversation || !chatId) return;
+    const muted = !conversation.muted;
+    setConversation({ ...conversation, muted });
+    try {
+      await setMuted(token, chatId, muted);
+      showToast(muted ? t('messages.list.mutedOn') : t('messages.list.mutedOff'));
+      void refreshUnread();
+    } catch (caught) {
+      setConversation({ ...conversation, muted: !muted });
+      const message = await fail(caught);
+      if (message !== null) showToast(message);
+    }
+  };
+
+  const openQuote = (messageId: string) => {
+    const index = items.findIndex((item) => item.kind === 'msg' && item.message.messageId === messageId);
+    if (index === -1) return showToast(t('messages.chat.quoteMissing'));
+    list.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
+    setHighlight(messageId);
+    setTimeout(() => setHighlight((current) => (current === messageId ? null : current)), 1500);
+  };
+
+  const openPhoto = (message: ChatMessage, index: number) => {
+    const photos = message.attachments.filter((item) => item.kind === 'photo').map((item) => photoUri(item.url));
+    setViewer({ photos, index });
+  };
+
+  if (load.status === 'loading' && !conversation) {
+    return (
+      <View style={[styles.fill, styles.center, { backgroundColor: colors.background }]}>
+        <ActivityIndicator color={colors.textSecondary} />
+      </View>
+    );
+  }
+  if (!conversation || !peer) {
+    return (
+      <View style={[styles.fill, { backgroundColor: colors.background }]}>
+        <SafeAreaView style={styles.fill} edges={['top']}>
+          <BackButton onPress={back} />
+          <View style={styles.errorBox}>
+            <Text style={[type.subhead, styles.centerText, { color: colors.textSecondary }]}>{load.status === 'error' ? load.message : t('errors.messages.notFound')}</Text>
+            <Button title={t('common.retry')} variant="secondary" onPress={() => void loadAll(false)} />
+          </View>
+        </SafeAreaView>
+      </View>
+    );
+  }
+
+  const story = rings.get(peer.profileId);
+  const online = presence?.state === 'online';
+  const status = presence ? lastSeenLabel(presence, now) : '';
+  // Имя и статус ведут в профиль; аватарка с кольцом открывает истории, без кольца — профиль
+  const openHeaderTitle = () => openProfile(router, peer.profileId);
+  const openHeaderAvatar = () => (story ? openStories(router, peer.profileId) : openProfile(router, peer.profileId));
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
@@ -62,25 +381,25 @@ export function ChatScreen() {
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.fill}>
           <View style={[styles.header, { borderBottomColor: colors.border }]}>
             <BackButton inline onPress={back} />
-            <RingAvatar personId={chat.personId} name={chat.title} size={34} onPress={openHeaderAvatar} />
-            <Pressable accessibilityRole="link" accessibilityLabel={group ? t('messages.chat.groupInfo', { title: chat.title }) : t('messages.chat.profile', { title: chat.title })} onPress={openHeaderTitle} style={({ pressed }) => [styles.titleCol, { opacity: pressed ? 0.6 : 1 }]}>
+            <RingAvatar avatarUrl={peer.avatarUrl} name={peer.displayName} size={34} story={story} onPress={openHeaderAvatar} />
+            <Pressable accessibilityRole="link" accessibilityLabel={t('messages.chat.profile', { title: peer.displayName })} onPress={openHeaderTitle} style={({ pressed }) => [styles.titleCol, { opacity: pressed ? 0.6 : 1 }]}>
               <View style={styles.nameLine}>
                 <Text numberOfLines={1} style={[type.headline, styles.name, { color: colors.textPrimary }]}>
-                  {chat.title}
+                  {peer.displayName}
                 </Text>
-                {person && chat.kind === 'direct' && person.role === 'teacher' ? <RoleLabel role={person.role} displayName={person.name} /> : null}
-                {chat.muted ? <MuteIcon color={colors.textSecondary} size={14} /> : null}
+                {peer.role === 'teacher' ? <RoleLabel role={peer.role} displayName={peer.displayName} /> : null}
+                {conversation.muted ? <MuteIcon color={colors.textSecondary} size={14} /> : null}
               </View>
-              {chat.typing ? (
+              {typing ? (
                 // «печатает…» только здесь, под именем, вместо «в сети»; три точки бегут
                 <View style={styles.typingLine}>
                   <Text numberOfLines={1} style={[type.footnote, { color: colors.text }]}>
-                    {chat.typingBy ? t('messages.chat.typingBy', { name: chat.typingBy }) : t('messages.chat.typing')}
+                    {t('messages.chat.typing')}
                   </Text>
                   <TypingDots color={colors.text} />
                 </View>
               ) : (
-                <Text numberOfLines={1} style={[type.footnote, { color: chat.online ? colors.text : colors.muted }]}>
+                <Text numberOfLines={1} style={[type.footnote, { color: online ? colors.text : colors.muted }]}>
                   {status}
                 </Text>
               )}
@@ -96,9 +415,17 @@ export function ChatScreen() {
             ref={list}
             data={items}
             keyExtractor={(item) => item.key}
-            contentContainerStyle={styles.thread}
+            contentContainerStyle={[styles.thread, items.length === 0 && styles.threadEmpty]}
             keyboardShouldPersistTaps="handled"
-            onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
+            onScroll={(event) => {
+              const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+              atBottom.current = contentOffset.y + layoutMeasurement.height >= contentSize.height - 80;
+              if (contentOffset.y < 120) void loadOlder();
+            }}
+            scrollEventThrottle={100}
+            onScrollToIndexFailed={() => undefined}
+            ListHeaderComponent={loadingOlder ? <ActivityIndicator style={styles.older} color={colors.textSecondary} /> : undefined}
+            ListEmptyComponent={<Text style={[type.subhead, styles.centerText, { color: colors.textSecondary }]}>{t('messages.chat.empty')}</Text>}
             renderItem={({ item }) =>
               item.kind === 'day' ? (
                 <View style={styles.day}>
@@ -107,28 +434,91 @@ export function ChatScreen() {
                   </View>
                 </View>
               ) : (
-                <MessageBubble message={item.message} first={item.first} last={item.last} group={group} quoted={item.message.replyTo ? byId.get(item.message.replyTo) : undefined} onReply={setReplyTo} onReact={react} />
+                <MessageBubble
+                  message={item.message}
+                  first={item.first}
+                  last={item.last}
+                  highlighted={highlight === item.message.messageId}
+                  onReply={(message) => {
+                    if (message.pending || message.failed) return;
+                    setEditing(null);
+                    setReplyTo(message);
+                  }}
+                  onReact={(message, emoji) => void react(message, emoji)}
+                  onForward={(message) => (message.pending || message.failed ? undefined : openForward(message.messageId))}
+                  onEdit={(message) => {
+                    setReplyTo(null);
+                    setEditing(message);
+                  }}
+                  onDelete={askDelete}
+                  onRetry={retry}
+                  onOpenPhoto={openPhoto}
+                  onOpenFile={(fileId, name) => void openMessageFile(token, fileId, name)}
+                  onOpenQuote={openQuote}
+                />
               )
             }
           />
 
-          <ChatComposer replyTo={replyTo} onCancelReply={() => setReplyTo(null)} onSend={send} />
+          {conversation.canWrite ? (
+            <ChatComposer
+              replyTo={replyTo}
+              editing={editing}
+              peerName={peer.displayName}
+              onCancelReply={() => setReplyTo(null)}
+              onCancelEdit={() => setEditing(null)}
+              onSend={send}
+              onSaveEdit={(text) => void saveEdit(text)}
+              onTyping={() => chatId && sendTyping(chatId)}
+            />
+          ) : (
+            <View style={[styles.cannot, { borderTopColor: colors.border }]}>
+              <Text style={[type.subhead, styles.centerText, { color: colors.textSecondary }]}>{t(CANNOT_WRITE_TEXT[conversation.cannotWriteReason ?? 'blocked'])}</Text>
+            </View>
+          )}
         </KeyboardAvoidingView>
       </SafeAreaView>
 
       <Popover visible={menuAt !== null} anchor={menuAt} onClose={() => setMenuAt(null)}>
-        <PopoverItem first title={t('messages.chat.media')} icon={<GalleryIcon color={colors.textPrimary} />} onPress={() => { setMenuAt(null); router.push({ pathname: '/messages/media', params: { chatId: chat.id } }); }} />
+        <PopoverItem first title={t('messages.chat.media')} icon={<GalleryIcon color={colors.textPrimary} />} onPress={() => { setMenuAt(null); router.push({ pathname: '/messages/media', params: { chatId: conversation.conversationId } }); }} />
         <PopoverItem title={t('messages.chat.search')} icon={<SearchIcon color={colors.textPrimary} />} onPress={() => { setMenuAt(null); showToast(t('messages.list.soon')); }} />
-        <PopoverItem title={t('messages.list.muted')} icon={<MuteIcon color={colors.textPrimary} size={20} />} onPress={() => { setMenuAt(null); showToast(t('messages.list.soon')); }} />
-        <PopoverItem title={t('messages.chat.clear')} icon={<TrashIcon color={colors.textPrimary} />} onPress={() => { setMenuAt(null); showToast(t('messages.list.soon')); }} />
-        <PopoverItem danger title={t('messages.chat.block')} icon={<BlockIcon color={colors.danger} />} onPress={() => { setMenuAt(null); showToast(t('messages.list.soon')); }} />
+        <PopoverItem title={conversation.muted ? t('messages.list.unmute') : t('messages.list.muted')} icon={<MuteIcon color={colors.textPrimary} size={20} />} onPress={() => { setMenuAt(null); void toggleMute(); }} />
+        <PopoverItem title={t('messages.chat.clear')} icon={<TrashIcon color={colors.textPrimary} />} onPress={() => { setMenuAt(null); setClearing(true); }} />
+        <PopoverItem danger title={t('messages.chat.block')} icon={<BlockIcon color={colors.danger} />} onPress={() => { setMenuAt(null); block.ask({ profileId: peer.profileId, displayName: peer.displayName }); }} />
       </Popover>
+
+      <ConfirmDialog
+        visible={deleting !== null}
+        title={t('messages.chat.deleteTitle')}
+        confirmTitle={t('common.delete')}
+        danger
+        loading={busy}
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setDeleting(null)}
+      >
+        {deleting?.mine ? <Checkbox compact label={t('messages.chat.deleteForAll', { name: peer.displayName })} checked={deleteForAll} onChange={setDeleteForAll} /> : null}
+      </ConfirmDialog>
+      <ConfirmDialog
+        visible={clearing}
+        title={t('messages.chat.clearTitle')}
+        message={t('messages.chat.clearMessage')}
+        confirmTitle={t('messages.chat.clearConfirm')}
+        danger
+        loading={busy}
+        onConfirm={() => void confirmClear()}
+        onCancel={() => setClearing(false)}
+      />
+      {block.dialog}
+      {viewer ? <PhotoViewer photos={viewer.photos} start={viewer.index} onClose={() => setViewer(null)} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  centerText: { textAlign: 'center' },
+  errorBox: { alignItems: 'center', gap: 12, marginTop: 48, paddingHorizontal: 32 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 8, paddingBottom: 6, borderBottomWidth: StyleSheet.hairlineWidth },
   titleCol: { flex: 1, minWidth: 0 },
   nameLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -136,6 +526,9 @@ const styles = StyleSheet.create({
   typingLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   more: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   thread: { paddingVertical: 8 },
+  threadEmpty: { flexGrow: 1, justifyContent: 'center' },
+  older: { paddingVertical: 12 },
   day: { alignItems: 'center', marginVertical: 10 },
   dayPill: { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3 },
+  cannot: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 24, paddingVertical: 16 },
 });

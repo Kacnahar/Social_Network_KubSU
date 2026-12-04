@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
 import { PushSetup } from '../features/notifications/PushSetup';
+import { MessagesLive } from '../features/messages/MessagesLive';
 import { SessionProvider, useSession } from '../lib/session';
 import { Body, Button, LoadingScreen, Screen, Title } from '../ui/components';
 import { useScheme } from '../ui/theme';
@@ -36,6 +37,8 @@ function Navigation() {
     <>
     {/* Push: только вошедшим и не гостям */}
     {state.status === 'signedIn' && hasProfile && state.account.role !== 'guest' ? <PushSetup token={state.token} /> : null}
+    {/* Живое соединение личных сообщений: тем, кто может писать */}
+    {state.status === 'signedIn' && state.profile !== null && can(state.account.role, 'message') ? <MessagesLive token={state.token} /> : null}
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="welcome" />
@@ -53,7 +56,6 @@ function Navigation() {
         <Stack.Screen name="profile/verify" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="messages/index" options={{ animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
         <Stack.Screen name="messages/media" options={{ animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
-        <Stack.Screen name="messages/group" options={{ animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
         <Stack.Screen name="messages/[chatId]" options={{ animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
         <Stack.Screen name="notifications" options={{ animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
         <Stack.Screen name="friends" options={{ animation: 'slide_from_right' }} />

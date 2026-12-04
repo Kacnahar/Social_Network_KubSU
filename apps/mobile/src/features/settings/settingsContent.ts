@@ -158,7 +158,7 @@ export const AUDIENCE_CHOICES: readonly { value: AudienceChoice; label: string }
   { value: 'nobody', get label() { return t('settings.privacy.nobody'); } },
 ];
 // Пока не сделано: строки показываются серыми с подписью «Скоро»
-export const privacySoon = () => [t('settings.privacy.soonMessages'), t('settings.privacy.soonTwoFactor'), t('settings.privacy.soonSessions')] as const;
+export const privacySoon = () => [t('settings.privacy.soonTwoFactor'), t('settings.privacy.soonSessions')] as const;
 
 // ——— Помощь и поддержка ———
 // TODO: настоящие адреса поддержки

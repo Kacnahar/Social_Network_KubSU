@@ -301,7 +301,6 @@
     "all": "Everyone",
     "friends": "Friends",
     "nobody": "Nobody",
-    "soonMessages": "Who can message me",
     "soonTwoFactor": "Two-factor authentication",
     "soonSessions": "Active sessions",
     "soonLabel": "{{title}}: coming soon",
@@ -320,7 +319,8 @@
     "security": "Security",
     "loginHistory": "Login history",
     "noLogins": "No logins yet",
-    "loginNote": "We don't detect your city: part of your IP address is shown instead, and the rest is hidden."
+    "loginNote": "We don't detect your city: part of your IP address is shown instead, and the rest is hidden.",
+    "messages": "Who can message me"
   },
   "help": {
     "search": "Search questions",

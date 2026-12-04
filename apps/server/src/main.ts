@@ -17,6 +17,7 @@ import { seedDevEvents } from './modules/events/service';
 import { seedDevForum } from './modules/forum/seed';
 import { ensureDevLiveSlot } from './modules/rooms/schedule/service';
 import { createLiveKitGateway } from './modules/rooms/voice/gateway';
+import { createMemoryBus, createRedisBus } from './core/realtime/bus';
 
 const config = loadConfig();
 
@@ -56,7 +57,9 @@ const push = vapid ? createWebPushGateway(vapid) : null;
 const mailer = new ConsoleMailer((message) => app.log.info(message));
 const voice = config.voice ? createLiveKitGateway(config.voice) : null;
 const media = config.mediaDir ? new DiskMediaStorage(config.mediaDir) : new MemoryMediaStorage();
-const app = await buildApp({ config, db, mailer, push, voice, media });
+// Живые события личных сообщений: Redis, если задан REDIS_URL (несколько серверов), иначе — в памяти процесса
+const bus = config.redisUrl ? await createRedisBus(config.redisUrl, (error) => console.error('redis:', error instanceof Error ? error.message : error)) : createMemoryBus();
+const app = await buildApp({ config, db, mailer, push, voice, media, bus });
 
 await startBackgroundJobs({ db, schedule: config.schedule, push, voice, onError: (error) => app.log.error(error) });
 if (config.devLiveSlot) await ensureDevLiveSlot(db, new Date());

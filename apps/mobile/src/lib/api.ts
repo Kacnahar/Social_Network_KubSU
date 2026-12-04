@@ -32,7 +32,7 @@ export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000
 
 const REQUEST_TIMEOUT_MS = 8000;
 // Фото весит заметно больше обычного запроса
-const UPLOAD_TIMEOUT_MS = 60_000;
+export const UPLOAD_TIMEOUT_MS = 60_000;
 
 export class ApiError extends Error {
   constructor(
@@ -63,10 +63,12 @@ type RequestOptions = {
   token?: string;
   baseUrl?: string;
   timeoutMs?: number;
+  // Дополнительные заголовки (например, тип и имя файла при загрузке)
+  headers?: Record<string, string>;
 };
 
 export async function request<T>(path: string, schema: z.ZodType<T>, options: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...options.headers };
   if (options.rawBody) headers['content-type'] = options.rawBody.contentType;
   else if (options.body !== undefined) headers['content-type'] = 'application/json';
   if (options.token) headers.authorization = `Bearer ${options.token}`;

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { MEDIA_MAX_BYTES, can, mediaPath, type MediaPurpose, type UploadMediaResponse } from '@app/shared';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import sharp from 'sharp';
 import type { Db, DbOrTx } from '../../db/client';
 import { mediaFiles } from '../../db/schema';
@@ -53,8 +53,8 @@ export async function uploadMedia(
 ): Promise<UploadMediaResponse> {
   const account = await getAccountStanding(deps.db, accountId);
   if (!account) throw unauthorized();
-  // Аватар нужен всем; фото для постов и историй — только тем, кто может публиковать
-  if (purpose !== 'avatar' && !can(account.role, 'publish')) throw forbidden();
+  // Аватар нужен всем; фото для личных сообщений — тем, кто может писать; для постов и историй — тем, кто может публиковать
+  if (purpose === 'message' ? !can(account.role, 'message') : purpose !== 'avatar' && !can(account.role, 'publish')) throw forbidden();
 
   if (!Buffer.isBuffer(body) || body.length === 0) throw invalid();
   if (body.length > MEDIA_MAX_BYTES) throw new ApiError(413, 'media_too_large', 'Фото больше 10 МБ', 'media.tooLarge');
@@ -81,7 +81,8 @@ export async function readMedia(deps: MediaDeps, mediaId: string): Promise<{ dat
   const [file] = await deps.db
     .select({ storageKey: mediaFiles.storageKey, mime: mediaFiles.mime })
     .from(mediaFiles)
-    .where(eq(mediaFiles.id, mediaId));
+    // Файлы личных сообщений по общему адресу не отдаются: только участникам переписки (модуль сообщений)
+    .where(and(eq(mediaFiles.id, mediaId), ne(mediaFiles.purpose, 'message_file')));
   if (!file) return null;
   const data = await deps.media.get(file.storageKey);
   return data ? { data, mime: file.mime } : null;

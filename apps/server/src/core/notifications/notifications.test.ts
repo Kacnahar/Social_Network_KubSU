@@ -240,8 +240,8 @@ describe('уведомления', () => {
   });
 
   it('настройки: не подключённые типы всегда выключены, гость получает пустой список', async () => {
-    const settings = notificationSettingsSchema.parse(await ok('PUT', '/v1/notifications/settings', anya, { types: { direct_message: true } }));
-    expect(settings.types.direct_message).toBe(false);
+    const settings = notificationSettingsSchema.parse(await ok('PUT', '/v1/notifications/settings', anya, { types: { event_reminder: true } }));
+    expect(settings.types.event_reminder).toBe(false);
     expect(settings.types.post_comment).toBe(true);
     expect(await list(guest)).toEqual([]);
     expect(await unread(guest)).toBe(0);

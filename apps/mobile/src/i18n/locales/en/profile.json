@@ -108,7 +108,6 @@
     "noFriends": "No friends yet",
     "noRequests": "No requests",
     "write": "Message",
-    "messagesSoon": "Direct messages coming soon",
     "removeAction": "Remove friend",
     "removeTitle": "Remove friend?",
     "removeMessage": "{{name}} will be removed from your friends list"
@@ -154,7 +153,6 @@
     "shareMessage": "Profile on the student social network: {{name}}",
     "moreActions": "More actions",
     "reportSoon": "Reporting profiles is coming soon. For now, you can report a post via “…” on the post",
-    "messagesSoon": "Direct messages are coming soon",
     "notFound": "User not found",
     "loadFailed": "Couldn't load"
   },
