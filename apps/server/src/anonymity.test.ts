@@ -51,6 +51,9 @@ describe('анонимность', () => {
     await t.app.inject({ method: 'DELETE', url: `/v1/posts/${postId}/like`, headers });
     await t.app.inject({ method: 'POST', url: '/v1/posts', headers, payload: {} });
     await t.app.inject({ method: 'GET', url: '/v1/feed', headers });
+    await t.app.inject({ method: 'GET', url: '/v1/gifs/trending', headers });
+    await t.app.inject({ method: 'GET', url: '/v1/gifs/search?q=кот', headers });
+    await t.app.inject({ method: 'GET', url: '/v1/gifs/search', headers });
     // Друзья, приватность, история входов
     const other = await t.register('anon-friend@example.com');
     const otherProfile = await t.app.inject({ method: 'PUT', url: '/v1/profile', headers: t.authed(other), payload: { displayName: 'Друг' } });
