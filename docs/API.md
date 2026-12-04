@@ -376,4 +376,4 @@
 
 ## Коды ошибок
 
-`validation_error`, `invalid_invite`, `invalid_code`, `too_many_requests`, `unauthorized`, `nickname_invalid`, `nickname_taken`, `nickname_change_too_soon`, `nickname_required`, `room_not_open`, `account_banned`, `voice_unavailable`, `push_unavailable`, `not_found`, `internal_error`. `forbidden` (роль не позволяет), `username_taken` (никнейм занят), `profile_required` (сначала заполните профиль), `media_invalid`, `media_too_large`.
+`validation_error`, `invalid_invite`, `invalid_code`, `too_many_requests`, `unauthorized`, `nickname_invalid`, `nickname_taken`, `nickname_change_too_soon`, `nickname_required`, `room_not_open`, `account_banned`, `voice_unavailable`, `push_unavailable`, `not_found`, `internal_error`. `forbidden` (роль не позволяет), `username_taken` (никнейм занят), `profile_required` (сначала заполните профиль), `media_invalid`, `media_too_large` (файл больше предела — только у загрузки фото и файлов), `payload_too_large` (413: тело обычного запроса слишком большое, «Слишком большой запрос»).

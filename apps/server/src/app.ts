@@ -8,7 +8,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
 import { registerAdminRoutes } from './admin/routes';
 import type { Config } from './config';
-import { ApiError } from './core/errors';
+import { ApiError, FILE_TOO_LARGE, FILE_TYPE, INTERNAL, isUploadRoute, PAYLOAD_TOO_LARGE, ROUTE_NOT_FOUND, TOO_MANY_REQUESTS, VALIDATION } from './core/errors';
 import type { Mailer } from './core/mailer';
 import type { MediaStorage } from './core/media/storage';
 import type { PushGateway } from './core/push/service';
@@ -69,7 +69,7 @@ export async function buildApp({ config, db, mailer, push, voice, media, bus = c
     timeWindow: '1 minute',
   });
 
-  app.setErrorHandler((error, _request, reply) => {
+  app.setErrorHandler((error, request, reply) => {
     if (error instanceof ApiError) {
       return reply.status(error.statusCode).send(errorBody(error.code, error.message, error.key, error.params));
     }
@@ -78,27 +78,30 @@ export async function buildApp({ config, db, mailer, push, voice, media, bus = c
       const keyOf = (i: object) => (i as { params?: { key?: unknown } }).params?.key;
       const issue = error.issues.find((i) => i.code === 'custom' && typeof keyOf(i) === 'string');
       if (issue) return reply.status(400).send(errorBody('validation_error', issue.message, keyOf(issue) as string));
-      return reply.status(400).send(errorBody('validation_error', 'Проверьте введённые данные', 'common.validationError'));
+      return reply.status(400).send(errorBody('validation_error', VALIDATION.message, VALIDATION.key));
     }
     const statusCode = (error as { statusCode?: number }).statusCode;
     if (statusCode === 413) {
-      return reply.status(413).send(errorBody('media_too_large', 'Файл слишком большой', 'common.fileTooLarge'));
+      // «Файл слишком большой» — только у загрузки файлов; у обычного запроса (JSON) — свой текст
+      if (isUploadRoute(request.url)) return reply.status(413).send(errorBody('media_too_large', FILE_TOO_LARGE.message, FILE_TOO_LARGE.key));
+      return reply.status(413).send(errorBody('payload_too_large', PAYLOAD_TOO_LARGE.message, PAYLOAD_TOO_LARGE.key));
     }
     if (statusCode === 415) {
-      return reply.status(415).send(errorBody('media_invalid', 'Такой тип файла не подходит', 'common.fileTypeUnsupported'));
+      return reply.status(415).send(errorBody('media_invalid', FILE_TYPE.message, FILE_TYPE.key));
     }
     if (statusCode === 429) {
-      return reply.status(429).send(errorBody('too_many_requests', 'Слишком много запросов. Подождите минуту', 'common.tooManyRequests', { minutes: 1 }));
+      return reply.status(429).send(errorBody('too_many_requests', TOO_MANY_REQUESTS.message, TOO_MANY_REQUESTS.key, { minutes: 1 }));
     }
     if (statusCode !== undefined && statusCode >= 400 && statusCode < 500) {
-      return reply.status(statusCode).send(errorBody('validation_error', 'Некорректный запрос', 'common.badRequest'));
+      // Испорченный запрос (неверный JSON и т. п.) — тот же текст, что у любой ошибки проверки
+      return reply.status(statusCode).send(errorBody('validation_error', VALIDATION.message, VALIDATION.key));
     }
     app.log.error(error);
-    return reply.status(500).send(errorBody('internal_error', 'Что-то пошло не так. Попробуйте позже', 'common.internalError'));
+    return reply.status(500).send(errorBody('internal_error', INTERNAL.message, INTERNAL.key));
   });
 
   app.setNotFoundHandler((_request, reply) =>
-    reply.status(404).send(errorBody('not_found', 'Такого адреса нет', 'common.routeNotFound')),
+    reply.status(404).send(errorBody('not_found', ROUTE_NOT_FOUND.message, ROUTE_NOT_FOUND.key)),
   );
 
   registerCoreRoutes(app, { config, db, mailer, push, media });

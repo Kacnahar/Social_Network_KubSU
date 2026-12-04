@@ -18,7 +18,7 @@ import { z } from 'zod';
 import { isUniqueViolation, type Db, type DbOrTx } from '../../db/client';
 import { notificationActors, notificationSettings, notifications, profiles, pushJobs } from '../../db/schema';
 import { isBlockedEitherWay, notBlockedWith, onBlock } from '../blocks/service';
-import { ApiError } from '../errors';
+import { validationError } from '../errors';
 import { canMention, canSeeContent } from '../friends/service';
 import { loadAuthors } from '../profile/service';
 
@@ -78,11 +78,22 @@ async function loadSettings(db: DbOrTx, profileId: string): Promise<Settings> {
   return row ?? { pushEnabled: true, pausedUntil: null, disabledTypes: [] };
 }
 
-// Пришлёт ли push этот тип прямо сейчас
+// Типы, которые нельзя выключить в настройках. Сейчас таких нет: уведомлений о безопасности (вход с нового
+// устройства, смена почты или пароля) в колокольчике нет — эти события приходят письмом на почту.
+// Если появятся — вписать сюда, и они будут приходить всегда
+export const ALWAYS_ON_NOTIFICATION_TYPES: readonly NotificationType[] = [];
+
+// Включён ли тип у получателя. Выключенный тип не создаёт ни строки в колокольчике, ни push.
+// Старые строки при выключении не удаляются; включил обратно — новые снова приходят
+export function typeEnabled(settings: Settings, type: NotificationType): boolean {
+  return ALWAYS_ON_NOTIFICATION_TYPES.includes(type) || !settings.disabledTypes.includes(type);
+}
+
+// Пришлёт ли push этот тип прямо сейчас (общий выключатель push и пауза касаются только push, не списка)
 export function pushAllowed(settings: Settings, type: NotificationType, now: Date): boolean {
   if (!settings.pushEnabled) return false;
   if (settings.pausedUntil && settings.pausedUntil.getTime() > now.getTime()) return false;
-  return !settings.disabledTypes.includes(type);
+  return typeEnabled(settings, type);
 }
 
 // ---------- Тексты push (push не переводятся — см. «Перевод интерфейса») ----------
@@ -166,15 +177,18 @@ export async function notify(db: Db, input: NotifyInput, now: Date = new Date())
   const [recipient] = await db.select({ accountId: profiles.accountId }).from(profiles).where(eq(profiles.id, input.recipientProfileId));
   if (!recipient) return;
 
+  // Единственное место проверки «тип выключен»: обработчики (комментарии, лайки, друзья…) об этом не знают
+  const settings = await loadSettings(db, input.recipientProfileId);
+  if (!typeEnabled(settings, input.type)) return;
+
   // Личные сообщения в список уведомлений не попадают (у них свой счётчик на кнопке сообщений) — только push
-  if (input.type === 'direct_message') return queueMessagePush(db, input, recipient.accountId, now);
+  if (input.type === 'direct_message') return queueMessagePush(db, input, settings, recipient.accountId, now);
 
   const groupKey = groupKeyOf(input);
   const preview = trimPreview(input.preview);
   const result = await saveRow(db, input, groupKey, preview, now);
   if (!result) return;
 
-  const settings = await loadSettings(db, input.recipientProfileId);
   if (!pushAllowed(settings, input.type, now) || !result.pushNow || repeatPushTooSoon(input, now)) return;
 
   const [actor] = await db.select({ displayName: profiles.displayName }).from(profiles).where(eq(profiles.id, input.actorProfileId));
@@ -192,8 +206,7 @@ export async function notify(db: Db, input: NotifyInput, now: Date = new Date())
 
 // Push о личном сообщении: с учётом общего выключателя, паузы и типа. Записи в списке нет.
 // Решать, слать ли вообще (переписка открыта, «без звука»), — модулю сообщений; сюда он приходит, только если слать
-async function queueMessagePush(db: Db, input: NotifyInput, recipientAccountId: string, now: Date): Promise<void> {
-  const settings = await loadSettings(db, input.recipientProfileId);
+async function queueMessagePush(db: Db, input: NotifyInput, settings: Settings, recipientAccountId: string, now: Date): Promise<void> {
   if (!pushAllowed(settings, input.type, now)) return;
   const [actor] = await db.select({ displayName: profiles.displayName }).from(profiles).where(eq(profiles.id, input.actorProfileId));
   const texts = pushTexts(input.type, actor?.displayName ?? 'Пользователь', 0, trimPreview(input.preview));
@@ -309,7 +322,7 @@ onBlock(async (tx, a, b) => {
 // ---------- Список ----------
 
 const cursorSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z_[0-9a-f-]{36}$/);
-const badRequest = () => new ApiError(400, 'validation_error', 'Некорректный запрос', 'common.badRequest');
+const badRequest = () => validationError();
 
 export async function listNotifications(db: Db, me: string, before: string | undefined): Promise<NotificationsPage> {
   let older;

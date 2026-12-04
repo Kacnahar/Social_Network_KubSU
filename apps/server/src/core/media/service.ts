@@ -5,7 +5,7 @@ import sharp from 'sharp';
 import type { Db, DbOrTx } from '../../db/client';
 import { mediaFiles } from '../../db/schema';
 import { forbidden, getAccountStanding } from '../account';
-import { ApiError, unauthorized } from '../errors';
+import { ApiError, FILE_TOO_LARGE, unauthorized } from '../errors';
 import type { MediaStorage } from './storage';
 
 const ALLOWED_FORMATS = ['jpeg', 'png', 'webp'];
@@ -57,7 +57,7 @@ export async function uploadMedia(
   if (purpose === 'message' ? !can(account.role, 'message') : purpose !== 'avatar' && !can(account.role, 'publish')) throw forbidden();
 
   if (!Buffer.isBuffer(body) || body.length === 0) throw invalid();
-  if (body.length > MEDIA_MAX_BYTES) throw new ApiError(413, 'media_too_large', 'Фото больше 10 МБ', 'media.tooLarge');
+  if (body.length > MEDIA_MAX_BYTES) throw new ApiError(413, 'media_too_large', FILE_TOO_LARGE.message, FILE_TOO_LARGE.key);
 
   const image = await processImage(body, purpose);
   const id = randomUUID();

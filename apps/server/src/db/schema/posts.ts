@@ -4,14 +4,23 @@ import { index, integer, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-
 import { id, time } from './columns';
 import { mediaFiles, profiles } from './core';
 
-export const posts = pgTable('posts', {
-  id: id(),
-  authorProfileId: uuid('author_profile_id')
-    .notNull()
-    .references(() => profiles.id, { onDelete: 'cascade' }),
-  text: text('text').notNull(),
-  createdAt: time('created_at').notNull(),
-});
+export const posts = pgTable(
+  'posts',
+  {
+    id: id(),
+    authorProfileId: uuid('author_profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    text: text('text').notNull(),
+    createdAt: time('created_at').notNull(),
+  },
+  (table) => [
+    // Вкладка «Посты» в профиле: посты автора, новые сверху
+    index('posts_author_created_idx').on(table.authorProfileId, table.createdAt, table.id),
+    // Лента: все посты, новые сверху
+    index('posts_created_idx').on(table.createdAt, table.id),
+  ],
+);
 
 export const postPhotos = pgTable(
   'post_photos',
@@ -42,17 +51,26 @@ export const postLikes = pgTable(
   (table) => [primaryKey({ columns: [table.postId, table.profileId] }), index('post_likes_profile_created_idx').on(table.profileId, table.createdAt)],
 );
 
-export const postComments = pgTable('post_comments', {
-  id: id(),
-  postId: uuid('post_id')
-    .notNull()
-    .references(() => posts.id, { onDelete: 'cascade' }),
-  authorProfileId: uuid('author_profile_id')
-    .notNull()
-    .references(() => profiles.id, { onDelete: 'cascade' }),
-  text: text('text').notNull(),
-  createdAt: time('created_at').notNull(),
-});
+export const postComments = pgTable(
+  'post_comments',
+  {
+    id: id(),
+    postId: uuid('post_id')
+      .notNull()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    authorProfileId: uuid('author_profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    text: text('text').notNull(),
+    createdAt: time('created_at').notNull(),
+  },
+  (table) => [
+    // Комментарии под постом по порядку и их число
+    index('post_comments_post_created_idx').on(table.postId, table.createdAt, table.id),
+    // Вкладка «Ответы» в профиле: комментарии автора, новые сверху
+    index('post_comments_author_created_idx').on(table.authorProfileId, table.createdAt, table.id),
+  ],
+);
 
 export const commentLikes = pgTable(
   'comment_likes',
