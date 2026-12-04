@@ -123,12 +123,34 @@ describe('смена почты и пароля', () => {
       expect((await t.app.inject({ method: 'GET', url: '/v1/account', headers: t.authed(other) })).statusCode).toBe(401);
     });
 
-    it('к одному адресу код ждёт только у одного аккаунта: подбирать с многих аккаунтов нельзя', async () => {
-      const first = await signUp('multi-a@example.com');
-      const second = await signUp('multi-b@example.com');
-      expect((await post('/v1/account/email/start', first, { email: 'target@example.com', password: PASSWORD })).statusCode).toBe(200);
-      const blocked = await post('/v1/account/email/start', second, { email: 'target@example.com', password: PASSWORD });
-      expect(blocked.statusCode).toBe(429);
+    it('к одному адресу код действует только у одного аккаунта: подбирать с многих нельзя, а ответ не выдаёт, что адрес ждёт код', async () => {
+      const dev = await createTestContext({ DEV_EXPOSE_LOGIN_CODES: 'true' });
+      const devPost = (url: string, token: string, payload: object) => dev.app.inject({ method: 'POST', url, headers: dev.authed(token), payload });
+      const devSignUp = async (email: string) => {
+        await dev.app.inject({ method: 'POST', url: '/v1/auth/start', payload: { email, signup: STUDENT, password: PASSWORD } });
+        const verified = await dev.app.inject({ method: 'POST', url: '/v1/auth/verify', payload: { email, code: dev.mailer.lastCodeFor(email) } });
+        return verified.json().token as string;
+      };
+      try {
+        const first = await devSignUp('multi-a@example.com');
+        const second = await devSignUp('multi-b@example.com');
+        const normal = await devPost('/v1/account/email/start', first, { email: 'target@example.com', password: PASSWORD });
+        expect(normal.statusCode).toBe(200);
+        const sent = dev.mailer.sent.length;
+        const again = await devPost('/v1/account/email/start', second, { email: 'target@example.com', password: PASSWORD });
+        // Тот же ответ, что в обычном случае; письмо второму не уходит
+        expect(again.statusCode).toBe(200);
+        expect(Object.keys(again.json()).sort()).toEqual(Object.keys(normal.json()).sort());
+        expect(dev.mailer.sent.length).toBe(sent);
+        // Даже угаданный код второй заявки не меняет почту
+        const verify = await devPost('/v1/account/email/verify', second, { code: again.json().devCode });
+        expect(verify.statusCode).toBe(409);
+        // А у первого всё работает
+        const done = await devPost('/v1/account/email/verify', first, { code: normal.json().devCode });
+        expect(done.statusCode).toBe(200);
+      } finally {
+        await dev.close();
+      }
     });
 
     it('шаг 1 одинаковый для свободной и занятой почты; «занята» — только на шаге 2 после верного кода', async () => {

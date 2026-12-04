@@ -57,6 +57,8 @@ function Navigation() {
         <Stack.Screen name="messages/[chatId]" options={{ animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
         <Stack.Screen name="notifications" options={{ animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
         <Stack.Screen name="friends" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="friends-of" options={{ animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
+        <Stack.Screen name="search" options={{ animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
         <Stack.Screen name="settings/index" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="settings/[item]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="settings/more/[page]" options={{ animation: 'slide_from_right' }} />

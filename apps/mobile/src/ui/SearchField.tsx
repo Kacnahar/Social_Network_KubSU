@@ -5,7 +5,7 @@ import { SearchIcon } from './icons';
 import { radius, type, useColors, useScheme } from './theme';
 
 // Строка поиска: лупа слева, без рамки; активная — чуть плотнее фон, как у остальных полей
-export function SearchField({ value, onChangeText, placeholder }: { value: string; onChangeText: (text: string) => void; placeholder: string }) {
+export function SearchField({ value, onChangeText, placeholder, autoFocus = false }: { value: string; onChangeText: (text: string) => void; placeholder: string; autoFocus?: boolean }) {
   const colors = useColors();
   const light = useScheme() === 'light';
   const [focused, setFocused] = useState(false);
@@ -19,6 +19,7 @@ export function SearchField({ value, onChangeText, placeholder }: { value: strin
         placeholder={placeholder}
         placeholderTextColor={colors.muted}
         selectionColor={colors.accent}
+        autoFocus={autoFocus}
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="search"

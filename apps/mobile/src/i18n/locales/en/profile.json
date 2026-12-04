@@ -11,7 +11,6 @@
     "recently": "last seen recently",
     "at": "last seen {{when}}"
   },
-  "verifiedLine": "University student",
   "roleVerified": "{{role}}, verified",
   "publicId": {
     "copied": "ID copied",
@@ -31,7 +30,6 @@
   "nicknameLabel": "Username: {{nickname}}",
   "nicknameHint": "Press and hold to copy username",
   "friendsOpen": "{{friends}}. Open friends list",
-  "friendsLater": "This person's friends list will be available later",
   "photoAndStory": "Profile photo and story",
   "form": {
     "errName": "Enter a name (up to {{max}} characters)",
@@ -207,7 +205,8 @@
     "discardTitle": "Discard changes?",
     "discardMessage": "All your changes will be lost",
     "discardConfirm": "Discard",
-    "goToField": "{{note}}. Go to field"
+    "goToField": "{{note}}. Go to field",
+    "graduate": "I'm a graduate"
   },
   "cropper": {
     "title": "Profile photo",
@@ -220,5 +219,36 @@
     "flipV": "Flip vertically",
     "reset": "Reset",
     "scale": "Zoom"
-  }
+  },
+  "graduate": "Graduate",
+  "friendsOf": {
+    "title": "Friends",
+    "loadFailed": "Couldn't load friends",
+    "empty": "No friends yet",
+    "locked": "Private account",
+    "lockedHint": "Add this person as a friend to see their friends",
+    "add": "Add",
+    "sent": "Request sent",
+    "friends": "Friends",
+    "accept": "Accept",
+    "addTo": "Add friend: {{name}}",
+    "acceptOf": "Accept request: {{name}}"
+  },
+  "repliesList": {
+    "loadFailed": "Couldn't load replies",
+    "open": "Open reply: {{name}}",
+    "photo": "Photo"
+  },
+  "search": {
+    "label": "Search people",
+    "title": "Search",
+    "placeholder": "Name, @username or ID",
+    "hint": "Search by name, @username or ID",
+    "nobody": "No one found",
+    "failed": "Search failed",
+    "showAll": "Search everyone",
+    "open": "Open profile: {{name}}"
+  },
+  "aboutMore": "more",
+  "aboutLess": "Show less"
 }

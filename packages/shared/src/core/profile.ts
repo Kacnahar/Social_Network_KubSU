@@ -48,6 +48,8 @@ export const profileSchema = z.object({
   course: z.number().int().nullable(),
   about: z.string().nullable(),
   role: roleSchema,
+  // Выпускник (только у студента): вместо «Студент» показывается «Выпускник»
+  isGraduate: z.boolean(),
   username: z.string().nullable(),
   // Кафедра — только у преподавателя
   department: z.string().nullable(),
@@ -95,6 +97,8 @@ export const updateProfileRequestSchema = z.object({
   links: z.array(z.url({ protocol: /^https?$/ }).max(PROFILE_LINK_MAX)).max(PROFILE_LINKS_MAX).optional(),
   birthDate: dateOnlySchema.nullable().optional(),
   privacy: profilePrivacySchema.partial().optional(),
+  // «Я выпускник» — только студент
+  isGraduate: z.boolean().optional(),
 });
 export type UpdateProfileRequest = z.infer<typeof updateProfileRequestSchema>;
 

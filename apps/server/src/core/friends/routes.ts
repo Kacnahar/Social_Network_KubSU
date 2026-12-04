@@ -7,9 +7,9 @@ import type { Db } from '../../db/client';
 import { authenticate } from '../auth/service';
 import { findProfileId, requireProfile } from '../profile/service';
 import { isBlockedEitherWay, userNotFound } from '../blocks/service';
-import { notifySafely, removeFriendRequestNotification } from '../notifications/service';
+import { notifySafely, removeFriendRequestNotification, removeFriendshipNotifications } from '../notifications/service';
 import { perMinuteLimit } from '../rateLimit';
-import { befriend, canSeeFriends, friendshipOf, profileExists, listFriends, listMentionable, listRequests, privateAccount, unfriend } from './service';
+import { befriend, canSeeFriends, friendshipOf, friendshipsWith, profileExists, listFriends, listMentionable, listRequests, privateAccount, unfriend } from './service';
 
 const idParam = z.uuid();
 
@@ -47,6 +47,8 @@ export function registerFriendsRoutes(app: FastifyInstance, { db }: { db: Db }):
     // Отозванная или отклонённая заявка — уведомление о ней больше не нужно
     if (before === 'outgoing') await removeFriendRequestNotification(db, self, target);
     if (before === 'incoming') await removeFriendRequestNotification(db, target, self);
+    // Удалили из друзей — убираем «заявку приняли»; уведомления об удалении нет
+    if (before === 'friends') await removeFriendshipNotifications(db, self, target);
     return { friendship };
   });
 
@@ -57,7 +59,9 @@ export function registerFriendsRoutes(app: FastifyInstance, { db }: { db: Db }):
     // Нет профиля или блокировка в любую сторону — одинаковое «не найдено»
     if (!(await profileExists(db, owner)) || (await isBlockedEitherWay(db, viewer, owner))) throw userNotFound();
     if (!(await canSeeFriends(db, viewer, owner))) throw privateAccount();
-    return { friends: await listFriends(db, owner, viewer) };
+    const friends = await listFriends(db, owner, viewer);
+    const mine = await friendshipsWith(db, viewer, friends.map((friend) => friend.profileId));
+    return { friends: friends.map((friend) => ({ ...friend, friendship: mine.get(friend.profileId) ?? 'none' })) };
   });
 
   // Подсказки при вводе @

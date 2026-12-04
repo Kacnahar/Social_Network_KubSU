@@ -1,5 +1,5 @@
-// ТЕСТОВЫЕ данные для экрана «Друзья»: выдуманные люди, никаких запросов к серверу.
-// Друзей на сервере нет и в плане нет (CLAUDE.md, жёсткое правило 8).
+// ТЕСТОВЫЕ выдуманные люди, никаких запросов к серверу. Экран «Друзья» работает через сервер (features/friends/api.ts);
+// эти данные остались для заглушки «Отметить» в редакторе историй (StoryPickers) и тип Person
 
 // addedAt — когда человек стал другом (или прислал заявку), в миллисекундах; нужен для сортировки «новые / старые»
 export type Person = { id: string; nickname: string; name: string; faculty: string; addedAt: number; profileId?: string };
@@ -31,5 +31,3 @@ const make = (index: number, faculty?: string): Person => {
 // 128 друзей, чтобы показать длинный список
 export const TEST_FRIENDS: Person[] = Array.from({ length: 128 }, (_, index) => make(index));
 export const TEST_REQUESTS: Person[] = [make(40), make(57), make(73)].map((person, index) => ({ ...person, id: `r${index}`, addedAt: NOW - (index + 1) * 3_600_000 }));
-// «Возможно, знакомы»: люди с того же факультета, что и вы
-export const testSuggestions = (faculty: string): Person[] => [7, 19, 26, 33, 50].map((index) => ({ ...make(index + 200, faculty), id: `s${index}` }));

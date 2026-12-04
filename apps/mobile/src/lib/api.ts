@@ -49,6 +49,12 @@ const networkError = () => new ApiError('network_error', t('errors.client.networ
 export const serverErrorText = (error: { key?: string; params?: Record<string, string | number>; message: string }): string =>
   error.key ? t(`errors.${error.key}`, { ...error.params, defaultValue: error.message }) : error.message;
 
+// Лимит запросов (429): всегда один общий текст; с числом минут, если сервер его прислал
+export const rateLimitText = (minutes: unknown): string => {
+  const count = typeof minutes === 'number' ? Math.ceil(minutes) : typeof minutes === 'string' ? Math.ceil(Number(minutes)) : NaN;
+  return Number.isFinite(count) && count > 0 ? t('errors.client.rateLimit', { count }) : t('errors.client.rateLimitLater');
+};
+
 type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
@@ -80,6 +86,10 @@ export async function request<T>(path: string, schema: z.ZodType<T>, options: Re
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const parsed = errorResponseSchema.safeParse(json);
+    if (response.status === 429) {
+      const minutes = parsed.success ? parsed.data.error.params?.minutes : undefined;
+      throw new ApiError(parsed.success ? parsed.data.error.code : 'too_many_requests', rateLimitText(minutes));
+    }
     if (parsed.success) throw new ApiError(parsed.data.error.code, serverErrorText(parsed.data.error));
     throw new ApiError('internal_error', t('errors.client.unknown'));
   }

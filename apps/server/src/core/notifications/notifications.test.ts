@@ -169,6 +169,9 @@ describe('уведомления', () => {
     expect(await list(anya)).toEqual([]);
     expect((await list(boris)).map((item) => [item.type, item.targetId])).toEqual([['friend_accept', anya.profileId]]);
     await ok('DELETE', `/v1/friends/${boris.profileId}`, anya);
+    // Удалили из друзей — «заявку приняли» пропало, а нового уведомления (об удалении) нет ни у кого
+    expect(await list(boris)).toEqual([]);
+    expect(await list(anya)).toEqual([]);
   });
 
   it('удалённый комментарий и пост уносят свои уведомления', async () => {
