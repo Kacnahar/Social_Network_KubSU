@@ -7,7 +7,6 @@ import { useSignedIn } from '../../lib/session';
 import { useFail } from '../../lib/useFail';
 import { Body, Button, LoadingScreen, Screen, Title } from '../../ui/components';
 import { getStories } from '../../features/stories/api';
-import { isMockProfileId, mockStoryGroup } from '../../mocks/messages';
 import { StoryViewer } from '../../features/stories/StoryViewer';
 
 type LoadState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; group: StoryGroup | null };
@@ -25,8 +24,6 @@ export default function StoriesScreen() {
   const load = useCallback(async () => {
     setState({ status: 'loading' });
     try {
-      // Истории людей из макета сообщений берутся из моков, без сервера
-      if (isMockProfileId(profileId)) return setState({ status: 'ready', group: mockStoryGroup(profileId) });
       const { groups } = await getStories(token);
       setState({ status: 'ready', group: groups.find((group) => group.author.profileId === profileId && group.stories.length > 0) ?? null });
     } catch (caught) {

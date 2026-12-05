@@ -10,13 +10,13 @@ export const ROLE_LABEL: Record<Role, string> = {
   guest: 'Гость',
 };
 
-// rooms — голосовые комнаты; publish — посты и истории; react — лайки и комментарии
-export type Capability = 'rooms' | 'publish' | 'react';
+// rooms — голосовые комнаты; publish — посты и истории; react — лайки и комментарии; message — личные сообщения
+export type Capability = 'rooms' | 'publish' | 'react' | 'message';
 
 // Единственное место, где записано, что кому можно: им пользуются и проверки сервера, и скрытие кнопок
 const CAPABILITIES: Record<Role, readonly Capability[]> = {
-  student: ['rooms', 'publish', 'react'],
-  teacher: ['publish', 'react'],
+  student: ['rooms', 'publish', 'react', 'message'],
+  teacher: ['publish', 'react', 'message'],
   guest: [],
 };
 

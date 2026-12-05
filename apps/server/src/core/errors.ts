@@ -21,3 +21,10 @@ export const unauthorized = () => new ApiError(401, 'unauthorized', 'Нужно 
 export const invalidCode = () => new ApiError(400, 'invalid_code', 'Код не подошёл или устарел', 'auth.invalidCode');
 export const invalidInvite = () =>
   new ApiError(400, 'invalid_invite', 'Код приглашения не подошёл или больше не действует', 'auth.invalidInvite');
+
+// Слишком много запросов: в params.minutes — через сколько минут можно снова (приложение пишет «попробуйте через N минут»)
+export const tooManyRequests = (
+  retryMs: number,
+  message = 'Слишком много запросов. Подождите минуту',
+  key = 'common.tooManyRequests',
+) => new ApiError(429, 'too_many_requests', message, key, { minutes: Math.max(1, Math.ceil(retryMs / 60_000)) });

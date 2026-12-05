@@ -1,6 +1,8 @@
 import {
   COMMENTS_PAGE_SIZE,
   POSTS_PAGE_SIZE,
+  REPLIES_PAGE_SIZE,
+  type ProfileRepliesPage,
   mediaPath,
   type Comment,
   type CommentsPage,
@@ -8,7 +10,7 @@ import {
   type Post,
   type PostsPage,
 } from '@app/shared';
-import { and, asc, desc, eq, gt, inArray, lt, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, lt, ne, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { isBlockedEitherWay, notBlockedWith, onBlock, unlessBlocked, userNotFound } from '../../core/blocks/service';
 import { ApiError } from '../../core/errors';
@@ -203,6 +205,54 @@ export async function listProfilePosts(
   if (!profile || (await isBlockedEitherWay(db, viewerProfileId, profileId))) throw userNotFound();
   if (!(await canSeeContent(db, viewerProfileId, profileId))) throw privateAccount();
   return pageOfPosts(db, and(eq(posts.authorProfileId, profileId), olderThan(decodeCursor(before))), viewerProfileId);
+}
+
+// Вкладка «Ответы»: комментарии человека к чужим постам, новые сверху. Те же правила, что у его постов
+// (закрытый аккаунт — только друзьям), плюс сам пост должен быть виден смотрящему: пост закрытого
+// аккаунта не друга и пост человека, с которым у смотрящего блокировка, не показываются
+export async function listProfileReplies(
+  db: Db,
+  profileId: string,
+  before: string | undefined,
+  viewerProfileId: string | null,
+): Promise<ProfileRepliesPage> {
+  const [profile] = await db.select({ id: profiles.id }).from(profiles).where(eq(profiles.id, profileId));
+  if (!profile || (await isBlockedEitherWay(db, viewerProfileId, profileId))) throw userNotFound();
+  if (!(await canSeeContent(db, viewerProfileId, profileId))) throw privateAccount();
+  const cursor = decodeCursor(before);
+  const older = cursor
+    ? or(lt(postComments.createdAt, cursor.createdAt), and(eq(postComments.createdAt, cursor.createdAt), lt(postComments.id, cursor.id)))
+    : undefined;
+  const rows = await db
+    .select({ comment: postComments, post: posts })
+    .from(postComments)
+    .innerJoin(posts, eq(posts.id, postComments.postId))
+    .where(
+      and(
+        eq(postComments.authorProfileId, profileId),
+        // Ответы на свои же посты — не «ответы»
+        ne(posts.authorProfileId, profileId),
+        visibleAuthor(posts.authorProfileId, viewerProfileId),
+        older,
+      ),
+    )
+    .orderBy(desc(postComments.createdAt), desc(postComments.id))
+    .limit(REPLIES_PAGE_SIZE + 1);
+  const page = rows.slice(0, REPLIES_PAGE_SIZE);
+  const uniquePosts = [...new Map(page.map((row) => [row.post.id, row.post])).values()];
+  const [postList, comments] = await Promise.all([
+    toPosts(db, uniquePosts, viewerProfileId),
+    toComments(db, page.map((row) => row.comment), '', viewerProfileId),
+  ]);
+  const postById = new Map(postList.map((post) => [post.postId, post]));
+  return {
+    replies: page.map((row, index) => ({
+      post: postById.get(row.post.id)!,
+      // Удалить ответ может его автор и автор поста
+      comment: { ...comments[index]!, canDelete: viewerProfileId !== null && (row.comment.authorProfileId === viewerProfileId || row.post.authorProfileId === viewerProfileId) },
+    })),
+    nextCursor: rows.length > REPLIES_PAGE_SIZE ? encodeCursor(page.at(-1)!.comment) : null,
+  };
 }
 
 // ---------- Лайки ----------

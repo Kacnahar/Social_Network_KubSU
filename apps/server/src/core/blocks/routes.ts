@@ -5,7 +5,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Db } from '../../db/client';
 import { authenticate } from '../auth/service';
-import { ApiError } from '../errors';
+import { tooManyRequests } from '../errors';
 import { requireProfile } from '../profile/service';
 import { block, listBlocked, unblock } from './service';
 
@@ -27,7 +27,7 @@ export function registerBlocksRoutes(app: FastifyInstance, { db }: { db: Db }): 
     const window = current && now - current.startedAt < 60_000 ? current : { startedAt: now, count: 0 };
     window.count += 1;
     windows.set(accountId, window);
-    if (window.count > BLOCKS_PER_MINUTE) throw new ApiError(429, 'too_many_requests', 'Слишком много запросов. Подождите минуту', 'common.tooManyRequests');
+    if (window.count > BLOCKS_PER_MINUTE) throw tooManyRequests(60_000 - (now - window.startedAt));
     return requireProfile(db, accountId, 'react');
   };
   const url = `${API_PREFIX}/users/:profileId/block`;

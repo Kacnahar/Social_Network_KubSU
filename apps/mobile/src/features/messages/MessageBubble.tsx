@@ -1,42 +1,46 @@
+import { MESSAGE_REACTIONS } from '@app/shared';
 import { useRef, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { breakWords } from '../../ui/breakWords';
-import { useRouter } from 'expo-router';
-import { openProfile, openStories, RingAvatar } from './people';
 import { copyText } from '../../ui/copyText';
 import { Popover, PopoverItem, PopoverSeparator, useAnchor, type Rect } from '../../ui/Popover';
-import { TrashIcon } from '../../ui/icons';
+import { PencilIcon, TrashIcon } from '../../ui/icons';
 import { type, useColors } from '../../ui/theme';
 import { showToast } from '../../ui/toastStore';
-import { ME, PEOPLE, REACTION_CHOICES, type Message } from '../../mocks/messages';
 import { timeLabel } from '../forum/chat';
-import { EventBlock, FileBlock, GifBlock, PhotoBlock, StoryReplyBlock, VoiceBlock } from './BubbleParts';
+import { AttachmentsBlock, GifBlock, ShareBlock } from './BubbleParts';
+import type { ChatMessage } from './thread';
 import { ChecksIcon, CopyIcon, ForwardIcon, ReplyArrowIcon } from './MessageIcons';
 import { t } from '../../i18n';
 
 const RADIUS = 16;
 const TAIL = 4;
-const AVATAR = 28;
 const SWIPE = 56;
 const native = Platform.OS !== 'web';
 
 type Props = {
-  message: Message;
+  message: ChatMessage;
   first: boolean;
   last: boolean;
-  group: boolean;
-  quoted: Message | undefined;
-  onReply: (message: Message) => void;
-  onReact: (message: Message, emoji: string) => void;
+  highlighted?: boolean;
+  onReply: (message: ChatMessage) => void;
+  onReact: (message: ChatMessage, emoji: string | null) => void;
+  onForward: (message: ChatMessage) => void;
+  onEdit: (message: ChatMessage) => void;
+  onDelete: (message: ChatMessage) => void;
+  onRetry: (message: ChatMessage) => void;
+  onOpenPhoto: (message: ChatMessage, index: number) => void;
+  onOpenFile: (fileId: string, name: string) => void;
+  onOpenQuote: (messageId: string) => void;
 };
 
 // Пузырь сообщения как в Telegram: мои справа (цвет primary), чужие слева; под ним реакции.
-// Долгое нажатие — меню (реакции, «Ответить», «Копировать», «Переслать», «Удалить»); свайп вправо — «Ответить»
-export function MessageBubble({ message, first, last, group, quoted, onReply, onReact }: Props) {
+// Долгое нажатие — меню (реакции, «Ответить», «Копировать», «Переслать», «Изменить» у своего текста, «Удалить»); свайп вправо — «Ответить».
+// Не ушедшее сообщение — бледное, под ним «Не отправлено · Повторить»
+export function MessageBubble({ message, first, last, highlighted = false, onReply, onReact, onForward, onEdit, onDelete, onRetry, onOpenPhoto, onOpenFile, onOpenQuote }: Props) {
   const colors = useColors();
-  const mine = message.from === ME;
-  const person = PEOPLE[message.from];
-  const router = useRouter();
+  const mine = message.mine;
+  const sending = message.pending === true || message.failed === true;
   const { width: screenWidth } = useWindowDimensions();
   const [expanded, setExpanded] = useState(false);
   // Очень длинное сообщение сворачиваем до 15 строк с кнопкой «Читать полностью»
@@ -73,50 +77,42 @@ export function MessageBubble({ message, first, last, group, quoted, onReply, on
     : { borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS, borderBottomRightRadius: RADIUS, borderBottomLeftRadius: last ? TAIL : RADIUS };
 
   const close = () => setMenuAt(null);
-  const seed = message.id.length + message.at.length;
+  const myReaction = message.reactions.find((item) => item.mine)?.emoji ?? null;
+  const quoted = message.replyTo;
 
   return (
     <View style={{ marginTop: first ? 10 : 2 }}>
       <Animated.View {...swipe} style={[styles.row, mine ? styles.mine : styles.theirs, { transform: [{ translateX: shift }] }]}>
-        {!mine && group ? <View style={styles.avatarCol}>{last ? <RingAvatar personId={message.from} name={person?.name ?? '?'} size={AVATAR} onPress={() => (person?.story ? openStories(router, message.from) : openProfile(router, message.from))} /> : null}</View> : null}
         <View style={[styles.column, { maxWidth: screenWidth * 0.78 }, mine ? styles.columnMine : styles.columnTheirs]}>
           <View ref={anchor.ref} collapsable={false}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t('messages.bubble.message')}
               delayLongPress={350}
-              onLongPress={() => anchor.measure(setMenuAt)}
-              style={[styles.bubble, corners, { backgroundColor: bubble }]}
+              onLongPress={() => (message.pending ? undefined : anchor.measure(setMenuAt))}
+              style={[styles.bubble, corners, { backgroundColor: bubble, opacity: sending ? 0.6 : 1 }, highlighted ? { borderWidth: 2, borderColor: colors.textSecondary } : null]}
             >
-              {first && !mine && group ? (
-                <Text numberOfLines={1} onPress={() => openProfile(router, message.from)} suppressHighlighting accessibilityLabel={t('messages.bubble.profile', { name: person?.name })} style={[type.footnote, styles.sender, { color: colors.text }]}>
-                  {person?.name}
-                </Text>
-              ) : null}
               {message.forwardedFrom ? (
                 <Text numberOfLines={1} style={[type.footnote, styles.forwarded, { color: soft, opacity: dim }]}>
                   {t('messages.bubble.forwardedFrom', { name: message.forwardedFrom })}
                 </Text>
               ) : null}
               {quoted ? (
-                <View style={styles.quote}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('messages.bubble.openQuote')} onPress={() => onOpenQuote(quoted.messageId)} style={styles.quote}>
                   <View style={[styles.quoteBar, { backgroundColor: mine ? colors.onPrimary : colors.primary }]} />
                   <View style={{ flexShrink: 1, minWidth: 0 }}>
                     <Text numberOfLines={1} style={[type.footnote, { color: text, fontWeight: '700' }]}>
-                      {quoted.from === ME ? t('messages.bubble.you') : (PEOPLE[quoted.from]?.name ?? '')}
+                      {quoted.mine ? t('messages.bubble.you') : quoted.senderName}
                     </Text>
                     <Text numberOfLines={1} style={[type.footnote, { color: soft, opacity: dim }]}>
-                      {quoted.text ?? (quoted.photos ? t('messages.bubble.photo') : quoted.voice ? t('messages.bubble.voice') : t('messages.bubble.attachment'))}
+                      {quoted.text ?? (quoted.kind === 'photo' ? t('messages.bubble.photo') : quoted.kind === 'gif' ? 'GIF' : t('messages.bubble.attachment'))}
                     </Text>
                   </View>
-                </View>
+                </Pressable>
               ) : null}
-              {message.storyReply ? <StoryReplyBlock caption={message.storyReply.caption} tint={message.storyReply.tint} mine={mine} color={text} soft={soft} /> : null}
-              {message.photos ? <PhotoBlock count={message.photos} seed={seed} /> : null}
-              {message.gif ? <GifBlock title={message.gif} /> : null}
-              {message.voice ? <VoiceBlock seconds={message.voice.seconds} color={text} soft={soft} bubble={bubble} /> : null}
-              {message.file ? <FileBlock name={message.file.name} size={message.file.size} color={text} soft={soft} bubble={bubble} /> : null}
-              {message.event ? <EventBlock title={message.event.title} when={message.event.when} place={message.event.place} color={text} soft={soft} border={border} bubble={bubble} /> : null}
+              {message.attachments.length > 0 ? <AttachmentsBlock items={message.attachments} mine={mine} onOpenPhoto={(index) => onOpenPhoto(message, index)} onOpenFile={onOpenFile} /> : null}
+              {message.gif ? <GifBlock gif={message.gif} /> : null}
+              {message.share ? <ShareBlock share={message.share} color={text} soft={soft} border={border} bubble={bubble} /> : null}
               {message.text ? (
                 <View>
                   <Text numberOfLines={long && !expanded ? 15 : undefined} style={[type.body, breakWords, { color: text }]}>
@@ -131,35 +127,48 @@ export function MessageBubble({ message, first, last, group, quoted, onReply, on
                 </View>
               ) : null}
               <View style={styles.meta}>
-                <Text style={[type.caption, { color: soft, opacity: 0.75 }]}>{timeLabel(new Date(message.at))}</Text>
-                {mine ? <ChecksIcon color={soft} double={message.read === true} /> : null}
+                {message.editedAt ? <Text style={[type.caption, { color: soft, opacity: 0.75 }]}>{t('messages.bubble.edited')}</Text> : null}
+                <Text style={[type.caption, { color: soft, opacity: 0.75 }]}>{timeLabel(new Date(message.createdAt))}</Text>
+                {mine && !sending ? <ChecksIcon color={soft} double={message.read} /> : null}
               </View>
             </Pressable>
           </View>
-          {message.reactions && message.reactions.length > 0 ? (
+          {message.reactions.length > 0 ? (
             <View style={[styles.reactions, mine ? styles.reactionsMine : null]}>
-              {message.reactions.map((emoji, i) => (
-                <View key={`${emoji}-${i}`} style={[styles.reaction, { backgroundColor: colors.surfaceSecondary, borderColor: colors.background }]}>
-                  <Text style={styles.emoji}>{emoji}</Text>
-                </View>
+              {message.reactions.map((reaction, i) => (
+                // Своя реакция снимается нажатием; на чужую нажатие ставит такую же
+                <Pressable
+                  key={`${reaction.emoji}-${i}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('messages.bubble.reaction', { emoji: reaction.emoji })}
+                  onPress={() => onReact(message, reaction.mine ? null : reaction.emoji)}
+                  style={[styles.reaction, { backgroundColor: reaction.mine ? colors.fillActive : colors.surfaceSecondary, borderColor: colors.background }]}
+                >
+                  <Text style={styles.emoji}>{reaction.emoji}</Text>
+                </Pressable>
               ))}
             </View>
+          ) : null}
+          {message.failed ? (
+            <Text onPress={() => onRetry(message)} suppressHighlighting accessibilityRole="button" style={[type.caption, styles.failed, { color: colors.danger }]}>
+              {t('messages.bubble.failed')}
+            </Text>
           ) : null}
         </View>
       </Animated.View>
 
       <Popover visible={menuAt !== null} anchor={menuAt} onClose={close}>
         <View style={styles.emojiRow}>
-          {REACTION_CHOICES.map((emoji) => (
+          {MESSAGE_REACTIONS.map((emoji) => (
             <Pressable
               key={emoji}
               accessibilityRole="button"
               accessibilityLabel={t('messages.bubble.reaction', { emoji })}
               onPress={() => {
                 close();
-                onReact(message, emoji);
+                onReact(message, myReaction === emoji ? null : emoji);
               }}
-              style={({ pressed }) => [styles.emojiButton, { opacity: pressed ? 0.5 : 1 }]}
+              style={({ pressed }) => [styles.emojiButton, { opacity: pressed ? 0.5 : 1 }, myReaction === emoji ? { backgroundColor: colors.fill, borderRadius: 19 } : null]}
             >
               <Text style={styles.emojiBig}>{emoji}</Text>
             </Pressable>
@@ -187,9 +196,19 @@ export function MessageBubble({ message, first, last, group, quoted, onReply, on
           icon={<ForwardIcon color={colors.textPrimary} />}
           onPress={() => {
             close();
-            showToast(t('messages.bubble.forwardSoon'));
+            onForward(message);
           }}
         />
+        {mine && message.text && !message.forwardedFrom && !sending ? (
+          <PopoverItem
+            title={t('messages.bubble.edit')}
+            icon={<PencilIcon color={colors.textPrimary} size={20} />}
+            onPress={() => {
+              close();
+              onEdit(message);
+            }}
+          />
+        ) : null}
         <PopoverSeparator />
         <PopoverItem
           danger
@@ -198,7 +217,7 @@ export function MessageBubble({ message, first, last, group, quoted, onReply, on
           icon={<TrashIcon color={colors.danger} />}
           onPress={() => {
             close();
-            showToast(t('messages.bubble.deleteSoon'));
+            onDelete(message);
           }}
         />
       </Popover>
@@ -210,12 +229,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 6, paddingHorizontal: 12 },
   mine: { justifyContent: 'flex-end' },
   theirs: { justifyContent: 'flex-start' },
-  avatarCol: { width: AVATAR + 2, alignItems: 'center', justifyContent: 'flex-end' },
   column: { minWidth: 0, flexShrink: 1 },
   columnMine: { alignItems: 'flex-end' },
   columnTheirs: { alignItems: 'flex-start' },
   bubble: { paddingHorizontal: 11, paddingTop: 7, paddingBottom: 5, gap: 5, maxWidth: '100%', minWidth: 0 },
-  sender: { fontWeight: '700' },
   forwarded: { fontStyle: 'italic' },
   quote: { flexDirection: 'row', gap: 8, alignItems: 'stretch', minWidth: 120 },
   quoteBar: { width: 3, borderRadius: 2 },
@@ -224,6 +241,7 @@ const styles = StyleSheet.create({
   reactionsMine: { justifyContent: 'flex-end' },
   reaction: { borderRadius: 11, borderWidth: 2, paddingHorizontal: 6, height: 24, alignItems: 'center', justifyContent: 'center' },
   emoji: { fontSize: 13 },
+  failed: { marginTop: 4, marginHorizontal: 4, fontWeight: '600' },
   emojiRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 8, paddingVertical: 6 },
   emojiButton: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
   emojiBig: { fontSize: 24 },

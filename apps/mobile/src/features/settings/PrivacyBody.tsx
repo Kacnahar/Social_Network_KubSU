@@ -14,6 +14,7 @@ import { type, useColors } from '../../ui/theme';
 import { NavRow, Note, PickRow, Section, ToggleRow } from './parts';
 import { getBlocked } from '../blocks/api';
 import { endOtherSessions, getLoginHistory, savePrivacy } from './privacyApi';
+import { useLatestSave } from './useLatestSave';
 import { AUDIENCE_CHOICES, privacySoon } from './settingsContent';
 
 // Строка того, что ещё не сделано: серая, с подписью «Скоро», не нажимается
@@ -74,16 +75,31 @@ export function PrivacyBody() {
   const [error, setError] = useState<string | null>(null);
   const [blockedTotal, setBlockedTotal] = useState<number | null>(null);
 
+  // Сохранение: побеждает последний выбор, устаревший ответ экран не затирает
+  const saver = useLatestSave<Partial<ProfilePrivacy>, ProfilePrivacy>({
+    send: (patch) => savePrivacy(token, patch),
+    merge: (older, newer) => ({ ...older, ...newer }),
+    onSaved: (saved) => setPrivacy(saved),
+    onError: (caught, confirmed) => {
+      if (confirmed) setPrivacy(confirmed);
+      void fail(caught).then((message) => {
+        if (message !== null) showToast(message);
+      });
+    },
+  });
+
   const load = useCallback(async () => {
     setError(null);
     try {
-      setPrivacy((await getMyProfile(token)).privacy);
+      const loaded = (await getMyProfile(token)).privacy;
+      if (loaded) saver.confirm(loaded);
+      setPrivacy(loaded);
       // Число заблокированных — только подсказка у строки: не вышло, так без числа
       setBlockedTotal(await getBlocked(token).then((page) => page.total, () => null));
     } catch (caught) {
       setError(await fail(caught));
     }
-  }, [token, fail]);
+  }, [token, fail, saver]);
   useFocusEffect(
     useCallback(() => {
       void load();
@@ -91,17 +107,9 @@ export function PrivacyBody() {
   );
 
   // Переключаем сразу, а если сервер не сохранил — возвращаем как было
-  const change = async (patch: Partial<ProfilePrivacy>) => {
-    if (!privacy) return;
-    const before = privacy;
-    setPrivacy({ ...privacy, ...patch });
-    try {
-      setPrivacy(await savePrivacy(token, patch));
-    } catch (caught) {
-      setPrivacy(before);
-      const message = await fail(caught);
-      if (message !== null) showToast(message);
-    }
+  const change = (patch: Partial<ProfilePrivacy>) => {
+    setPrivacy((current) => (current ? { ...current, ...patch } : current));
+    saver.push(patch);
   };
 
   if (!privacy) {
@@ -126,13 +134,13 @@ export function PrivacyBody() {
         />
         <PickRow title={t('settings.privacy.mentions')} value={privacy.mentions} options={AUDIENCE_CHOICES} onChange={(mentions) => void change({ mentions })} />
         <PickRow title={t('settings.privacy.lastSeen')} value={privacy.lastSeen} options={AUDIENCE_CHOICES} onChange={(lastSeen) => void change({ lastSeen })} />
-        <SoonRow title={privacySoon()[0]} />
+        <PickRow title={t('settings.privacy.messages')} value={privacy.messages} options={AUDIENCE_CHOICES} onChange={(messages) => void change({ messages })} />
         <NavRow title={t('settings.items.blocked')} value={blockedTotal === null ? undefined : String(blockedTotal)} onPress={() => router.push({ pathname: '/settings/[item]', params: { item: 'blocked' } })} last />
       </Section>
       <Note>{t('settings.privacy.lastSeenNote')}</Note>
       <Section title={t('settings.privacy.security')}>
+        <SoonRow title={privacySoon()[0]} />
         <SoonRow title={privacySoon()[1]} />
-        <SoonRow title={privacySoon()[2]} />
         <NavRow title={t('settings.privacy.loginHistory')} onPress={() => router.push({ pathname: '/settings/more/[page]', params: { page: 'login-history' } })} last />
       </Section>
       <EndOthers />

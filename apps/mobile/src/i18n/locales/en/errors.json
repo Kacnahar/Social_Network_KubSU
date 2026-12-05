@@ -20,7 +20,10 @@
   "client": {
     "badResponse": "The server sent an unexpected response. Try again later",
     "network": "Can't connect to the server. Check your internet connection and try again",
-    "unknown": "Something went wrong. Try again later"
+    "unknown": "Something went wrong. Try again later",
+    "rateLimit_one": "Too many attempts, try again in {{count}} minute",
+    "rateLimit_other": "Too many attempts, try again in {{count}} minutes",
+    "rateLimitLater": "Too many attempts, try again later"
   },
   "common": {
     "account_banned": "You're temporarily unable to post, like or comment",
@@ -146,5 +149,20 @@
     "sameMail": "This is your current email",
     "codeExpired": "The code has expired. Request a new one",
     "passwordAlreadySet": "A password is already set — use “Change password”"
+  },
+  "messages": {
+    "notFound": "This chat doesn't exist",
+    "messageNotFound": "Message not found",
+    "friendsOnly": "This person only accepts messages from friends",
+    "nobody": "This person has limited who can message them",
+    "cannotWrite": "You can't message this person",
+    "self": "You can't message yourself",
+    "shareNotFound": "This can't be shared: it was deleted or hidden",
+    "attachmentInvalid": "The attachment didn't work — try again",
+    "cannotEdit": "This message can't be edited",
+    "cannotDeleteForAll": "You can only delete your own messages for everyone",
+    "fileType": "This file type isn't allowed: PDF, Word, Excel, PowerPoint, ZIP and text are",
+    "fileTooLarge": "The file is larger than 20 MB",
+    "fileNotFound": "File not found"
   }
 }

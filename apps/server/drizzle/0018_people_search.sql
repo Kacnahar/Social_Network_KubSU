@@ -1,0 +1,2 @@
+CREATE INDEX "profiles_search_name_idx" ON "profiles" USING gin (replace(lower("display_name"), 'ё', 'е') gin_trgm_ops);--> statement-breakpoint
+CREATE INDEX "profiles_search_username_idx" ON "profiles" USING gin (lower("username") gin_trgm_ops);

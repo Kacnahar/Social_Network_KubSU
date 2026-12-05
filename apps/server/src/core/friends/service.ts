@@ -26,6 +26,26 @@ export async function friendshipOf(db: DbOrTx, viewerProfileId: string | null, t
   return row.requesterProfileId === viewerProfileId ? 'outgoing' : 'incoming';
 }
 
+// Моя дружба с каждым из людей списка — одним запросом (для списка чужих друзей)
+export async function friendshipsWith(db: DbOrTx, viewerProfileId: string | null, ids: string[]): Promise<Map<string, Friendship>> {
+  const result = new Map<string, Friendship>(ids.map((id) => [id, id === viewerProfileId ? 'self' : 'none']));
+  if (viewerProfileId === null || ids.length === 0) return result;
+  const rows = await db
+    .select()
+    .from(friendships)
+    .where(
+      or(
+        and(eq(friendships.requesterProfileId, viewerProfileId), inArray(friendships.addresseeProfileId, ids)),
+        and(eq(friendships.addresseeProfileId, viewerProfileId), inArray(friendships.requesterProfileId, ids)),
+      ),
+    );
+  for (const row of rows) {
+    const other = row.requesterProfileId === viewerProfileId ? row.addresseeProfileId : row.requesterProfileId;
+    result.set(other, row.status === 'accepted' ? 'friends' : row.requesterProfileId === viewerProfileId ? 'outgoing' : 'incoming');
+  }
+  return result;
+}
+
 export async function areFriends(db: DbOrTx, a: string | null, b: string): Promise<boolean> {
   return (await friendshipOf(db, a, b)) === 'friends';
 }

@@ -45,6 +45,8 @@ const envSchema = z.object({
   LIVEKIT_API_KEY: z.string().optional(),
   LIVEKIT_API_SECRET: z.string().optional(),
   DEV_LIVE_SLOT: flag.optional(),
+  // Redis для живых событий личных сообщений, когда серверов несколько. Не задан — рассылка в памяти процесса
+  REDIS_URL: z.string().optional(),
   // Почты админов через запятую; порядок задаёт подписи «Админ 1», «Админ 2» в журнале
   ADMIN_EMAILS: z.string().optional(),
 });
@@ -93,6 +95,8 @@ export type Config = {
   devLiveSlot: boolean;
   // Отпечатки почт админов, по порядку. Пусто — админов нет
   adminEmailHashes: string[];
+  // null — живые события в памяти процесса (один сервер)
+  redisUrl: string | null;
 };
 
 export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
@@ -153,6 +157,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 
   return {
     adminEmailHashes,
+    redisUrl: parsed.REDIS_URL ?? null,
     mediaDir: parsed.MEDIA_DIR ?? (parsed.NODE_ENV === 'test' ? null : '.data/media'),
     voice,
     devLiveSlot: parsed.DEV_LIVE_SLOT ?? parsed.NODE_ENV === 'development',

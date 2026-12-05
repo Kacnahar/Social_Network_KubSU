@@ -2,14 +2,15 @@ import { t } from '../../i18n';
 import { can, type Friendship, type Profile } from '@app/shared';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { rememberProfile } from '../../features/profile/profileCache';
 import { ApiError, getProfileById } from '../../lib/api';
-import { isMockProfileId, mockProfile } from '../../mocks/messages';
 import { useSession, useSignedIn } from '../../lib/session';
 import { useFail } from '../../lib/useFail';
 import { addFriend, removeFriend } from '../../features/friends/api';
 import { unblockUser } from '../../features/blocks/api';
+import { openConversation } from '../../features/messages/api';
+import { openShare } from '../../features/messages/sharePicker';
 import { markUnblocked } from '../../features/blocks/store';
 import { useBlockAction } from '../../features/blocks/useBlockAction';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
@@ -120,6 +121,7 @@ export default function ProfileByIdScreen() {
   const { forgetSession } = useSession();
   const colors = useColors();
   const { token, profile: mine, account } = useSignedIn();
+  const fail = useFail();
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   // Меню «⋯» открывается от кнопки, как меню «+» у аватарки в своём профиле
   const menuAnchor = useAnchor();
@@ -132,12 +134,9 @@ export default function ProfileByIdScreen() {
   const load = useCallback(async (silent = false) => {
     if (!silent) setState({ status: 'loading' });
     try {
-      // Люди из макета личных сообщений (mocks/messages.ts) — без запроса к серверу
-      const fake = isMockProfileId(profileId) ? mockProfile(profileId) : null;
-      if (isMockProfileId(profileId) && !fake) return setState({ status: 'missing' });
-      const profile = fake ?? (await getProfileById(token, profileId));
+      const profile = await getProfileById(token, profileId);
       // Никнейм, ссылки и дату рождения шапка профиля читает из хранилища на устройстве
-      if (!fake) rememberProfile(profile, null);
+      rememberProfile(profile, null);
       setState({ status: 'ready', profile });
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === 'unauthorized') await forgetSession();
@@ -170,12 +169,20 @@ export default function ProfileByIdScreen() {
 
     const share = async () => {
       setNote(null);
+      openShare({ type: 'profile', id: profile.profileId }, t('profile.view.shareMessage', { name: profile.displayName }));
+    };
+    // «Написать»: открыть (или создать) переписку. Нельзя (блокировка, «только друзья», «никто») — понятный текст под кнопкой
+    const write = async () => {
+      setNote(null);
       try {
-        await Share.share({ message: t('profile.view.shareMessage', { name: profile.displayName }) });
-      } catch {
-        setNote(t('profile.shareUnavailable'));
+        const conversation = await openConversation(token, profile.profileId);
+        router.push({ pathname: '/messages/[chatId]', params: { chatId: conversation.conversationId } });
+      } catch (caught) {
+        const message = await fail(caught);
+        if (message !== null) setNote(message);
       }
     };
+    const canWrite = can(account.role, 'message') && profile.role !== 'guest';
 
     return (
       <Screen align="top">
@@ -232,9 +239,11 @@ export default function ProfileByIdScreen() {
                   <View style={styles.action}>
                     <FriendButton profile={profile} onChange={(friendship) => (friendship === 'friends' || profile.friendship === 'friends' ? void load(true) : setState({ status: 'ready', profile: { ...profile, friendship } }))} />
                   </View>
-                  <View style={styles.actionSmall}>
-                    <Button size="thin" variant="secondary" title={t('profile.friends.write')} onPress={() => setNote(t('profile.view.messagesSoon'))} />
-                  </View>
+                  {canWrite ? (
+                    <View style={styles.actionSmall}>
+                      <Button size="thin" variant="secondary" title={t('profile.friends.write')} onPress={() => void write()} />
+                    </View>
+                  ) : null}
                 </View>
               ) : null}
               {note ? (

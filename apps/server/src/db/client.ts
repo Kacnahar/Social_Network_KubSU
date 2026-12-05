@@ -31,10 +31,13 @@ export async function createDb(options: DbOptions): Promise<DbHandle> {
   }
 
   const { PGlite } = await import('@electric-sql/pglite');
+  // Поиск людей по части имени — расширение pg_trgm (на обычном PostgreSQL оно встроено)
+  const { pg_trgm } = await import('@electric-sql/pglite/contrib/pg_trgm');
   const { drizzle } = await import('drizzle-orm/pglite');
   const { migrate } = await import('drizzle-orm/pglite/migrator');
   if (options.dataDir) mkdirSync(options.dataDir, { recursive: true });
-  const client = new PGlite(options.dataDir);
+  // Настройки — одним объектом: при `new PGlite(undefined, {...})` расширения не подключаются
+  const client = new PGlite({ ...(options.dataDir ? { dataDir: options.dataDir } : {}), extensions: { pg_trgm } });
   const db = drizzle(client, { schema });
   await migrate(db, { migrationsFolder });
   return { db: db as unknown as Db, close: () => client.close() };

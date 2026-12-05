@@ -18,6 +18,8 @@ import { registerEventsRoutes } from './modules/events/routes';
 import { registerFeedRoutes } from './modules/feed/routes';
 import { registerForumRoutes } from './modules/forum/routes';
 import { registerLikesRoutes } from './modules/likes/routes';
+import { registerMessagesRoutes } from './modules/messages/routes';
+import { createMemoryBus, type RealtimeBus } from './core/realtime/bus';
 import { registerPostsRoutes } from './modules/posts/routes';
 import { registerRoomsRoutes } from './modules/rooms/routes';
 import { registerStoriesRoutes } from './modules/stories/routes';
@@ -33,6 +35,8 @@ export type AppDeps = {
   voice: VoiceGateway | null;
   // Где хранятся фото
   media: MediaStorage;
+  // Рассылка живых событий (личные сообщения): по умолчанию — в памяти процесса, при REDIS_URL — Redis
+  bus?: RealtimeBus;
   // Сообщает о каждом зарегистрированном адресе — для автотестов, которые проверяют все адреса сразу
   onRoute?: (route: { method: string; url: string }) => void;
 };
@@ -41,7 +45,7 @@ const errorBody = (code: ErrorCode, message: string, key?: string, params?: Erro
   error: { code, message, key: key ?? `common.${code}`, ...(params ? { params } : {}) },
 });
 
-export async function buildApp({ config, db, mailer, push, voice, media, onRoute }: AppDeps): Promise<FastifyInstance> {
+export async function buildApp({ config, db, mailer, push, voice, media, bus = createMemoryBus(), onRoute }: AppDeps): Promise<FastifyInstance> {
   // В журнал не пишем адрес IP и строку запроса (там может быть личное): только метод и путь
   const app = Fastify({
     logger:
@@ -84,7 +88,7 @@ export async function buildApp({ config, db, mailer, push, voice, media, onRoute
       return reply.status(415).send(errorBody('media_invalid', 'Такой тип файла не подходит', 'common.fileTypeUnsupported'));
     }
     if (statusCode === 429) {
-      return reply.status(429).send(errorBody('too_many_requests', 'Слишком много запросов. Подождите минуту', 'common.tooManyRequests'));
+      return reply.status(429).send(errorBody('too_many_requests', 'Слишком много запросов. Подождите минуту', 'common.tooManyRequests', { minutes: 1 }));
     }
     if (statusCode !== undefined && statusCode >= 400 && statusCode < 500) {
       return reply.status(statusCode).send(errorBody('validation_error', 'Некорректный запрос', 'common.badRequest'));
@@ -105,6 +109,7 @@ export async function buildApp({ config, db, mailer, push, voice, media, onRoute
   registerEventsRoutes(app, { db, config });
   registerForumRoutes(app, { db, config, media });
   registerLikesRoutes(app, { db });
+  registerMessagesRoutes(app, { db, media, bus });
   registerAdminRoutes(app, { config, db, media, voice });
 
   return app;

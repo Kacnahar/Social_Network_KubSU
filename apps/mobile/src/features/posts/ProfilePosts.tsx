@@ -5,6 +5,7 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'rea
 import { mediaUrl } from '../../lib/api';
 import { useSignedIn } from '../../lib/session';
 import { Button, ErrorText } from '../../ui/components';
+import { LoadMoreError } from '../../ui/LoadMoreError';
 import { type, useColors } from '../../ui/theme';
 import { getProfilePosts } from './api';
 import { useBlockedIds } from '../blocks/store';
@@ -143,8 +144,11 @@ export function ProfilePosts({ profileId, view = 'posts', onCount }: ProfilePost
 
       {state.status === 'ready' && state.nextCursor ? (
         <View style={styles.more}>
-          <ErrorText>{moreError}</ErrorText>
-          <Button variant="secondary" title={t('common.showMore')} onPress={() => void loadMore()} loading={loadingMore} />
+          {moreError !== null ? (
+            <LoadMoreError loading={loadingMore} onRetry={() => void loadMore()} />
+          ) : (
+            <Button variant="secondary" title={t('common.showMore')} onPress={() => void loadMore()} loading={loadingMore} />
+          )}
         </View>
       ) : null}
     </View>

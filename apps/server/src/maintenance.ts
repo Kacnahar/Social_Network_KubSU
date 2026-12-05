@@ -7,13 +7,13 @@ import { findAbandonedGuestIds } from './core/auth/service';
 import { purgeExpiredMailChanges } from './core/auth/credentials';
 import { purgeOldNotifications } from './core/notifications/service';
 import { deleteMedia, type MediaDeps } from './core/media/service';
-import { forumTopicPhotos, mediaFiles, postPhotos, profiles, stories, storyLayerMedia } from './db/schema';
+import { dmAttachments, forumTopicPhotos, mediaFiles, postPhotos, profiles, stories, storyLayerMedia } from './db/schema';
 import { purgeExpiredStories } from './modules/stories/service';
 
 const UNUSED_MEDIA_AGE_MS = 24 * 60 * 60 * 1000;
 const INTERVAL_MS = 10 * 60 * 1000;
 
-// Человек выбрал фото, но не сохранил профиль, пост или историю — через сутки файл удаляется
+// Человек выбрал фото, но не сохранил профиль, пост, историю или сообщение — через сутки файл удаляется
 export async function purgeUnusedMedia(deps: MediaDeps, now: Date): Promise<number> {
   const unused = await deps.db
     .select({ id: mediaFiles.id })
@@ -23,6 +23,7 @@ export async function purgeUnusedMedia(deps: MediaDeps, now: Date): Promise<numb
     .leftJoin(forumTopicPhotos, eq(forumTopicPhotos.mediaId, mediaFiles.id))
     .leftJoin(stories, eq(stories.mediaId, mediaFiles.id))
     .leftJoin(storyLayerMedia, eq(storyLayerMedia.mediaId, mediaFiles.id))
+    .leftJoin(dmAttachments, eq(dmAttachments.mediaId, mediaFiles.id))
     .where(
       and(
         lte(mediaFiles.createdAt, new Date(now.getTime() - UNUSED_MEDIA_AGE_MS)),
@@ -31,6 +32,7 @@ export async function purgeUnusedMedia(deps: MediaDeps, now: Date): Promise<numb
         isNull(forumTopicPhotos.topicId),
         isNull(stories.id),
         isNull(storyLayerMedia.storyId),
+        isNull(dmAttachments.messageId),
       ),
     );
   for (const file of unused) await deleteMedia(deps, file.id);

@@ -1,11 +1,12 @@
 import { can } from '@app/shared';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { t } from '../../i18n';
 import { pausedUntilText } from '../../lib/banText';
 import { updateProfile } from '../../lib/api';
 import { useSession, useSignedIn } from '../../lib/session';
+import { openShare } from '../../features/messages/sharePicker';
 import { useAvatarPhoto } from '../../features/profile/useAvatarPhoto';
 import { Body, Button, ListScreen, Screen, useTabBarSpace } from '../../ui/components';
 import { Emblem } from '../../ui/Emblem';
@@ -90,13 +91,10 @@ export default function MyProfileScreen() {
   // У гостя профиля нет (его приглашение выше); у остальных без профиля приложение ведёт на его заполнение
   if (!profile) return null;
 
+  // «Поделиться» профилем: окно получателей в личных сообщениях (там же «Другие приложения»)
   const share = async () => {
     setShareNote(false);
-    try {
-      await Share.share({ message: t('profile.shareMessage', { name: profile.displayName }) });
-    } catch {
-      setShareNote(true);
-    }
+    openShare({ type: 'profile', id: profile.profileId }, t('profile.shareMessage', { name: profile.displayName }));
   };
 
   return (
