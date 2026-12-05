@@ -12,6 +12,7 @@ import {
   type OkResponse,
   type Post,
   type PostsPage,
+  type ProfileRepliesPage,
 } from '@app/shared';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -27,6 +28,7 @@ import {
   getPost,
   listComments,
   listProfilePosts,
+  listProfileReplies,
   report,
   setCommentLike,
   setLike,
@@ -68,6 +70,14 @@ export function registerPostsRoutes(app: FastifyInstance, { db, media }: PostsDe
     async (request): Promise<PostsPage> => {
       const viewer = await viewerOf(request);
       return listProfilePosts(db, idParam.parse(request.params.profileId), cursorQuery.parse(request.query.before), viewer);
+    },
+  );
+
+  app.get<{ Params: { profileId: string }; Querystring: { before?: string } }>(
+    `${API_PREFIX}/profiles/:profileId/replies`,
+    async (request): Promise<ProfileRepliesPage> => {
+      const viewer = await viewerOf(request);
+      return listProfileReplies(db, idParam.parse(request.params.profileId), cursorQuery.parse(request.query.before), viewer);
     },
   );
 

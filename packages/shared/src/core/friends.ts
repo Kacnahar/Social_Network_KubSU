@@ -21,6 +21,8 @@ export const friendItemSchema = z.object({
   username: z.string().nullable(),
   // Когда стали друзьями или когда пришла заявка
   since: z.iso.datetime(),
+  // Только в списке чужих друзей: какая у меня дружба с этим человеком
+  friendship: friendshipSchema.optional(),
 });
 export type FriendItem = z.infer<typeof friendItemSchema>;
 

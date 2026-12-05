@@ -1,4 +1,3 @@
-import { t } from '../i18n';
 import { TEST_VERIFIED } from './verification.testData';
 
 // Подтверждённый студент: прошёл проверку, факультет известен. Подтверждённым рядом с именем показывается плашка факультета (галочки нет).
@@ -22,5 +21,3 @@ export const isVerifiedStudent = (displayName: string | null | undefined): boole
 
 export const facultyBadgeFor = (displayName: string | null | undefined): string | null => badgeFaculty(verificationOf(displayName));
 
-// Строка под @никнеймом в профиле подтверждённого (название вуза не используем, пока нет разрешения — CLAUDE.md)
-export const verifiedLine = (): string => t('profile.verifiedLine');

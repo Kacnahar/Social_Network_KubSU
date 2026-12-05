@@ -6,6 +6,7 @@ import {
   okResponseSchema,
   postSchema,
   postsPageSchema,
+  profileRepliesPageSchema,
   type Comment,
   type Gif,
   type CommentsPage,
@@ -13,6 +14,7 @@ import {
   type LikeResponse,
   type Post,
   type PostsPage,
+  type ProfileRepliesPage,
 } from '@app/shared';
 import { request } from '../../lib/api';
 
@@ -53,3 +55,7 @@ export const reportPost = (token: string, postId: string, reason = '') =>
 
 export const reportComment = (token: string, commentId: string, reason = '') =>
   request(`/posts/comments/${id(commentId)}/report`, okResponseSchema, { method: 'POST', token, body: { reason } });
+
+// Вкладка «Ответы» в профиле: комментарии человека к постам, новые сверху
+export const getProfileReplies = (token: string, profileId: string, before?: string | null): Promise<ProfileRepliesPage> =>
+  request(`/profiles/${id(profileId)}/replies${before ? `?before=${encodeURIComponent(before)}` : ''}`, profileRepliesPageSchema, { token });

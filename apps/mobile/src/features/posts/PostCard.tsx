@@ -2,13 +2,14 @@ import { ROLE_LABEL, can, type Post } from '@app/shared';
 import { useRouter } from 'expo-router';
 import * as ExpoLinking from 'expo-linking';
 import { useRef, useState } from 'react';
-import { Platform, Pressable, Share, StyleSheet, Text, Vibration, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
 import { useSignedIn } from '../../lib/session';
 import { Avatar } from '../../ui/Avatar';
 import { Button, ErrorText } from '../../ui/components';
 import { CollapseRow } from '../../ui/CollapseRow';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { copyText } from '../../ui/copyText';
+import { openShare } from '../messages/sharePicker';
 import { CommentButton, DoubleTapLike, LikeButton, ShareButton } from '../../ui/ActionButtons';
 import { BlockIcon, DotsIcon, FlagIcon, LinkIcon, TrashIcon } from '../../ui/icons';
 import { Popover, PopoverItem, PopoverSeparator, useAnchor, type Rect } from '../../ui/Popover';
@@ -130,13 +131,10 @@ export function PostCard({ post, now, expanded = false, onChanged, onDeleted }: 
 
   // Сообщение под постом, когда поделиться с этого устройства не получилось
   const [shareNote, setShareNote] = useState(false);
+  // «Поделиться» (самолётик под постом): окно получателей в личных сообщениях; гостю — меню телефона
   const share = async () => {
     setShareNote(false);
-    try {
-      await Share.share({ message: post.text ? `${post.author.displayName}: ${post.text}` : t('feed.post.shareText', { name: post.author.displayName }) });
-    } catch {
-      setShareNote(true);
-    }
+    openShare({ type: 'post', id: post.postId }, post.text ? `${post.author.displayName}: ${post.text}` : t('feed.post.shareText', { name: post.author.displayName }));
   };
 
   const canReport = !isMine && canReact;

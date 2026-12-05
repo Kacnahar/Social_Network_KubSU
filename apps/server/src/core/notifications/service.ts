@@ -166,6 +166,9 @@ export async function notify(db: Db, input: NotifyInput, now: Date = new Date())
   const [recipient] = await db.select({ accountId: profiles.accountId }).from(profiles).where(eq(profiles.id, input.recipientProfileId));
   if (!recipient) return;
 
+  // Личные сообщения в список уведомлений не попадают (у них свой счётчик на кнопке сообщений) — только push
+  if (input.type === 'direct_message') return queueMessagePush(db, input, recipient.accountId, now);
+
   const groupKey = groupKeyOf(input);
   const preview = trimPreview(input.preview);
   const result = await saveRow(db, input, groupKey, preview, now);
@@ -185,6 +188,18 @@ export async function notify(db: Db, input: NotifyInput, now: Date = new Date())
     nextAttemptAt: now,
     createdAt: now,
   });
+}
+
+// Push о личном сообщении: с учётом общего выключателя, паузы и типа. Записи в списке нет.
+// Решать, слать ли вообще (переписка открыта, «без звука»), — модулю сообщений; сюда он приходит, только если слать
+async function queueMessagePush(db: Db, input: NotifyInput, recipientAccountId: string, now: Date): Promise<void> {
+  const settings = await loadSettings(db, input.recipientProfileId);
+  if (!pushAllowed(settings, input.type, now)) return;
+  const [actor] = await db.select({ displayName: profiles.displayName }).from(profiles).where(eq(profiles.id, input.actorProfileId));
+  const texts = pushTexts(input.type, actor?.displayName ?? 'Пользователь', 0, trimPreview(input.preview));
+  const url = notificationPath({ type: input.type, targetId: input.targetId ?? null, subId: null });
+  // На телефон — без адреса переписки: только экран «Сообщения»
+  await db.insert(pushJobs).values({ accountId: recipientAccountId, notificationId: null, payload: { ...texts, url, nativeUrl: '/messages' }, nextAttemptAt: now, createdAt: now });
 }
 
 // Для модулей: уведомление — дополнение к действию, его сбой не отменяет комментарий или лайк
@@ -262,6 +277,21 @@ export async function removeFriendRequestNotification(db: DbOrTx, from: string, 
   await db
     .delete(notifications)
     .where(and(eq(notifications.type, 'friend_request'), eq(notifications.actorProfileId, from), eq(notifications.recipientProfileId, to)));
+}
+
+// Дружбу прекратили — «заявку приняли» больше не нужно ни у одного из двоих (кто бы ни принимал). Об удалении не сообщаем
+export async function removeFriendshipNotifications(db: DbOrTx, a: string, b: string): Promise<void> {
+  await db
+    .delete(notifications)
+    .where(
+      and(
+        inArray(notifications.type, ['friend_request', 'friend_accept']),
+        or(
+          and(eq(notifications.actorProfileId, a), eq(notifications.recipientProfileId, b)),
+          and(eq(notifications.actorProfileId, b), eq(notifications.recipientProfileId, a)),
+        ),
+      ),
+    );
 }
 
 // При блокировке уведомления друг о друге исчезают в обе стороны

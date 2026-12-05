@@ -1,5 +1,5 @@
 import { NOTIFICATION_GROUPS, NOT_CONNECTED_NOTIFICATION_TYPES, type NotificationSettings, type NotificationType, type SaveNotificationSettingsRequest } from '@app/shared';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { t } from '../../i18n';
@@ -11,6 +11,7 @@ import { PushCard } from '../../ui/PushCard';
 import { showToast } from '../../ui/toastStore';
 import { type, useColors } from '../../ui/theme';
 import { getNotificationSettings, saveNotificationSettings } from '../notifications/api';
+import { useLatestSave } from './useLatestSave';
 import { Note, PickRow, Section, ToggleRow } from './parts';
 
 const TYPE_LABEL: Record<NotificationType, () => string> = {
@@ -57,17 +58,27 @@ export function NotificationsBody() {
   const fail = useFail();
   const [settings, setSettings] = useState<NotificationSettings | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Номер последнего отправленного изменения: ответ более раннего не должен затирать свежий выбор
-  const sent = useRef(0);
+  // Сохранение: побеждает последний выбор, устаревший ответ экран не затирает
+  const saver = useLatestSave<SaveNotificationSettingsRequest, NotificationSettings>({
+    send: (patch) => saveNotificationSettings(token, patch),
+    merge: (older, newer) => ({ ...older, ...newer, ...(older.types || newer.types ? { types: { ...older.types, ...newer.types } } : {}) }),
+    onSaved: (saved) => setSettings(saved),
+    onError: (caught, confirmed) => {
+      if (confirmed) setSettings(confirmed);
+      void fail(caught).then((message) => showToast(message ?? t('settings.notifications.saveFailed')));
+    },
+  });
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      setSettings(await getNotificationSettings(token));
+      const loaded = await getNotificationSettings(token);
+      saver.confirm(loaded);
+      setSettings(loaded);
     } catch (caught) {
       setError(await fail(caught));
     }
-  }, [token, fail]);
+  }, [token, fail, saver]);
   useFocusEffect(
     useCallback(() => {
       void load();
@@ -75,19 +86,10 @@ export function NotificationsBody() {
   );
 
   // Меняем сразу, а если сервер не сохранил — возвращаем как было и говорим об этом
-  const change = async (patch: SaveNotificationSettingsRequest, optimistic: Partial<NotificationSettings>) => {
+  const change = (patch: SaveNotificationSettingsRequest, optimistic: Partial<NotificationSettings>) => {
     if (!settings) return;
-    const before = settings;
-    const mine = ++sent.current;
     setSettings((current) => (current ? { ...current, ...optimistic, types: { ...current.types, ...(patch.types ?? {}) } } : current));
-    try {
-      const saved = await saveNotificationSettings(token, patch);
-      if (mine === sent.current) setSettings(saved);
-    } catch (caught) {
-      if (mine === sent.current) setSettings(before);
-      const message = await fail(caught);
-      showToast(message ?? t('settings.notifications.saveFailed'));
-    }
+    saver.push(patch);
   };
 
   if (!settings) {

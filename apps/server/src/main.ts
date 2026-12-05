@@ -18,6 +18,7 @@ import { seedDevEvents } from './modules/events/service';
 import { seedDevForum } from './modules/forum/seed';
 import { ensureDevLiveSlot } from './modules/rooms/schedule/service';
 import { createLiveKitGateway } from './modules/rooms/voice/gateway';
+import { createMemoryBus, createRedisBus } from './core/realtime/bus';
 
 // Секреты (например, GIFS_RU_API_KEY) читаются из файла apps/server/.env, если он есть; в git он не попадает
 if (existsSync('.env')) process.loadEnvFile('.env');
@@ -61,7 +62,9 @@ const mailer = new ConsoleMailer((message) => app.log.info(message));
 const voice = config.voice ? createLiveKitGateway(config.voice) : null;
 const media = config.mediaDir ? new DiskMediaStorage(config.mediaDir) : new MemoryMediaStorage();
 const gifs = config.gifsRuApiKey ? createGifsRuProvider(config.gifsRuApiKey) : null;
-const app = await buildApp({ config, db, mailer, push, voice, media, gifs });
+// Живые события личных сообщений: Redis, если задан REDIS_URL (несколько серверов), иначе — в памяти процесса
+const bus = config.redisUrl ? await createRedisBus(config.redisUrl, (error) => console.error('redis:', error instanceof Error ? error.message : error)) : createMemoryBus();
+const app = await buildApp({ config, db, mailer, push, voice, media, gifs, bus });
 if (!gifs) app.log.warn('GIFS_RU_API_KEY не задан: окно GIF будет отвечать «недоступно»');
 
 await startBackgroundJobs({ db, schedule: config.schedule, push, voice, onError: (error) => app.log.error(error) });

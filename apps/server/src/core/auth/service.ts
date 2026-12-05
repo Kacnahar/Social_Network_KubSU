@@ -29,7 +29,7 @@ import {
 import type { Db, DbOrTx } from '../../db/client';
 import { accounts, emailLoginCodes, inviteCodes, loginEvents, sessions } from '../../db/schema';
 import { hashPassword, verifyPassword } from '../password';
-import { ApiError, invalidCode, invalidInvite, unauthorized } from '../errors';
+import { ApiError, invalidCode, invalidInvite, tooManyRequests, unauthorized } from '../errors';
 import { createAccount, findAccountIdByEmailHash } from '../identity';
 import type { Mailer } from '../mailer';
 import { createInitialProfile } from '../profile/service';
@@ -96,7 +96,7 @@ export async function startLogin(deps: AuthDeps, input: AuthStartRequest): Promi
     .from(emailLoginCodes)
     .where(eq(emailLoginCodes.emailHash, emailHash));
   if (!testLogin && previous && now.getTime() - previous.createdAt.getTime() < LOGIN_CODE_RESEND_COOLDOWN_MS) {
-    throw new ApiError(429, 'too_many_requests', 'Код уже отправлен. Попробуйте через минуту', 'auth.codeAlreadySent');
+    throw tooManyRequests(60_000, 'Код уже отправлен. Попробуйте через минуту', 'auth.codeAlreadySent');
   }
 
   let inviteCodeId: string | null = null;
@@ -242,7 +242,7 @@ export async function loginWithPassword(deps: AuthDeps, input: AuthPasswordLogin
 
   const entry = attemptsByEmail.get(emailHash);
   if (entry && now.getTime() - entry.since < PASSWORD_WINDOW_MS && entry.count >= PASSWORD_MAX_ATTEMPTS) {
-    throw new ApiError(429, 'too_many_requests', 'Слишком много попыток. Попробуйте через несколько минут', 'auth.tooManyAttempts');
+    throw tooManyRequests(PASSWORD_WINDOW_MS - (now.getTime() - entry.since), 'Слишком много попыток. Попробуйте через несколько минут', 'auth.tooManyAttempts');
   }
 
   const [account] = await db.select({ id: accounts.id, passwordHash: accounts.passwordHash }).from(accounts).where(eq(accounts.emailHash, emailHash));

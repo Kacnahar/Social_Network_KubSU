@@ -64,6 +64,12 @@ describe('анонимность', () => {
     await t.app.inject({ method: 'GET', url: '/v1/friends/requests', headers });
     await t.app.inject({ method: 'GET', url: `/v1/profiles/${otherId}`, headers });
     await t.app.inject({ method: 'GET', url: `/v1/profiles/${otherId}/friends`, headers });
+    // Ответы в профиле и поиск людей (по имени, никнейму, ID)
+    await t.app.inject({ method: 'GET', url: `/v1/profiles/${otherId}/replies`, headers });
+    await t.app.inject({ method: 'GET', url: `/v1/profiles/${saved.json().profile.profileId}/replies`, headers });
+    await t.app.inject({ method: 'GET', url: `/v1/people/search?q=${encodeURIComponent('аня')}`, headers });
+    await t.app.inject({ method: 'GET', url: `/v1/people/search?q=${encodeURIComponent('@')}`, headers });
+    await t.app.inject({ method: 'GET', url: `/v1/people/search?q=${saved.json().profile.publicId}`, headers });
     await t.app.inject({ method: 'GET', url: '/v1/profiles/mentionable?q=Др', headers });
     await t.app.inject({ method: 'PUT', url: '/v1/profile/privacy', headers, payload: { isPrivate: true, mentions: 'nobody', lastSeen: 'friends' } });
     await t.app.inject({ method: 'GET', url: '/v1/account/logins', headers });
@@ -73,6 +79,30 @@ describe('анонимность', () => {
     await t.app.inject({ method: 'GET', url: '/v1/me/blocked', headers });
     await t.app.inject({ method: 'GET', url: `/v1/profiles/${otherId}`, headers });
     await t.app.inject({ method: 'DELETE', url: `/v1/users/${otherId}/block`, headers });
+    // Личные сообщения: переписка, отправка, ответ, реакция, «прочитано», медиафайлы, ошибки
+    const dm = await t.app.inject({ method: 'POST', url: '/v1/messages/conversations', headers, payload: { profileId: otherId } });
+    const dmId = dm.json().conversationId as string;
+    const dmSent = await t.app.inject({ method: 'POST', url: `/v1/messages/conversations/${dmId}/messages`, headers, payload: { clientId: 'anon-msg-1', text: 'Привет https://example.com' } });
+    const dmMessageId = dmSent.json().messageId as string;
+    await t.app.inject({ method: 'POST', url: `/v1/messages/conversations/${dmId}/messages`, headers: t.authed(other), payload: { clientId: 'anon-msg-2', text: 'Ответ', replyToId: dmMessageId } });
+    await t.app.inject({ method: 'POST', url: `/v1/messages/conversations/${dmId}/messages`, headers, payload: { clientId: 'anon-msg-3', share: { type: 'profile', id: otherId } } });
+    await t.app.inject({ method: 'POST', url: `/v1/messages/conversations/${dmId}/messages`, headers, payload: {} });
+    await t.app.inject({ method: 'GET', url: '/v1/messages/conversations', headers });
+    await t.app.inject({ method: 'GET', url: '/v1/messages/conversations', headers: t.authed(other) });
+    await t.app.inject({ method: 'GET', url: `/v1/messages/conversations/${dmId}`, headers });
+    await t.app.inject({ method: 'GET', url: `/v1/messages/conversations/${dmId}/messages`, headers: t.authed(other) });
+    await t.app.inject({ method: 'GET', url: '/v1/messages/unread', headers: t.authed(other) });
+    await t.app.inject({ method: 'POST', url: `/v1/messages/conversations/${dmId}/read`, headers: t.authed(other), payload: { messageId: dmMessageId } });
+    await t.app.inject({ method: 'PUT', url: `/v1/messages/messages/${dmMessageId}/reaction`, headers: t.authed(other), payload: { emoji: '👍' } });
+    await t.app.inject({ method: 'PUT', url: `/v1/messages/messages/${dmMessageId}`, headers, payload: { text: 'Изменено' } });
+    await t.app.inject({ method: 'GET', url: `/v1/messages/conversations/${dmId}/media?kind=links`, headers });
+    await t.app.inject({ method: 'GET', url: `/v1/messages/conversations/${dmId}/media?kind=photos`, headers });
+    await t.app.inject({ method: 'PUT', url: `/v1/messages/conversations/${dmId}/mute`, headers, payload: { muted: true } });
+    await t.app.inject({ method: 'POST', url: '/v1/messages/files', headers: { ...headers, 'content-type': 'application/octet-stream', 'x-file-type': 'application/pdf' }, payload: Buffer.from('%PDF-1.4') });
+    await t.app.inject({ method: 'GET', url: `/v1/messages/files/${dmId}`, headers });
+    await t.app.inject({ method: 'DELETE', url: `/v1/messages/messages/${dmMessageId}`, headers, payload: { forAll: true } });
+    await t.app.inject({ method: 'POST', url: `/v1/messages/conversations/${dmId}/clear`, headers });
+    await t.app.inject({ method: 'GET', url: '/v1/messages/conversations/not-an-id', headers });
     await t.app.inject({ method: 'POST', url: '/v1/account/sessions/end-others', headers: t.authed(other) });
     // Форум и «Мне нравится»
     const topic = await t.app.inject({ method: 'POST', url: '/v1/forum/topics', headers, payload: { category: 'study', title: 'Тема', isQuestion: true } });

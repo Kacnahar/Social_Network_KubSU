@@ -38,7 +38,7 @@ describe('регистрация с анкетой, гость и тестовы
       expect((await get('/v1/account', token)).json().role).toBe('student');
       const mine = (await get('/v1/profile', token)).json();
       expect(mine.profile).toMatchObject({ displayName: 'Иван Петров', role: 'student', birthDate: '2005-03-14', username: null });
-      expect(mine.privacy).toEqual({ isPrivate: false, mentions: 'friends', lastSeen: 'all', showBirth: false, showFriends: true, showOnline: true });
+      expect(mine.privacy).toEqual({ isPrivate: false, mentions: 'friends', lastSeen: 'all', messages: 'all', showBirth: false, showFriends: true, showOnline: true });
 
       const [account] = await t.db.select().from(accounts).where(eq(accounts.lastName, 'Петров'));
       expect(account).toMatchObject({ firstName: 'Иван', gender: 'male', inviteCodeId: null, staffId: null });

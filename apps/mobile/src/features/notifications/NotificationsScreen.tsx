@@ -1,3 +1,4 @@
+import { LoadMoreError } from '../../ui/LoadMoreError';
 import { notificationPath, type NotificationItem } from '@app/shared';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { Bell } from 'lucide-react-native';
@@ -26,12 +27,14 @@ function useNotifications() {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [moreFailed, setMoreFailed] = useState(false);
   const loadedCount = useRef(0);
   // Ответ устаревшего запроса не должен затирать свежий
   const generation = useRef(0);
 
   const load = useCallback(async () => {
     const mine = ++generation.current;
+    setMoreFailed(false);
     try {
       let page = await getNotifications(token);
       const items = [...page.notifications];
@@ -62,8 +65,9 @@ function useNotifications() {
     setRefreshing(false);
   };
 
-  const more = async () => {
-    if (state.status !== 'ready' || !state.nextCursor || loadingMore) return;
+  const more = async (manual = false) => {
+    if (state.status !== 'ready' || !state.nextCursor || loadingMore || (moreFailed && !manual)) return;
+    setMoreFailed(false);
     const mine = generation.current;
     setLoadingMore(true);
     try {
@@ -78,7 +82,7 @@ function useNotifications() {
       });
     } catch (caught) {
       const message = await fail(caught);
-      if (message !== null) showToast(message);
+      if (message !== null && mine === generation.current) setMoreFailed(true);
     } finally {
       setLoadingMore(false);
     }
@@ -89,7 +93,7 @@ function useNotifications() {
       current.status === 'ready' ? { ...current, items: current.items.map((item) => (ids === 'all' || ids.includes(item.notificationId) ? { ...item, read: true } : item)) } : current,
     );
 
-  return { token, fail, state, load, refresh, refreshing, more, loadingMore, markLocal };
+  return { token, fail, state, load, refresh, refreshing, more, loadingMore, moreFailed, markLocal };
 }
 
 // «Уведомления»: новые сверху, непрочитанные с точкой. Нажатие отмечает прочитанным и открывает нужное место
@@ -164,7 +168,7 @@ export function NotificationsScreen() {
             </View>
           )
         }
-        ListFooterComponent={list.loadingMore ? <ActivityIndicator color={colors.primary} style={styles.spinner} /> : undefined}
+        ListFooterComponent={list.moreFailed ? <LoadMoreError loading={list.loadingMore} onRetry={() => void list.more(true)} /> : list.loadingMore ? <ActivityIndicator color={colors.primary} style={styles.spinner} /> : undefined}
       />
     </ListScreen>
   );

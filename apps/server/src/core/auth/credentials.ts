@@ -23,7 +23,7 @@ import { ACCOUNT_CODE_PURPOSES, accountCodes, accounts, emailChangeCodes } from 
 import { deleteAccount } from '../account';
 import type { MediaDeps } from '../media/service';
 import { decryptEmail, encryptEmail, generateLoginCode, hashEmail, hashLoginCode, safeEqual } from '../crypto';
-import { ApiError, invalidCode } from '../errors';
+import { ApiError, invalidCode, tooManyRequests } from '../errors';
 import { findAccountIdByEmailHash } from '../identity';
 import { hashPassword, verifyPassword } from '../password';
 import { endOtherSessions, type AuthDeps, type Session } from './service';
@@ -54,7 +54,7 @@ function countAttempt(map: Map<string, { count: number; since: number }>, key: s
 }
 
 const tooManyAttempts = () => new ApiError(429, 'too_many_requests', 'Слишком много попыток. Попробуйте через несколько минут', 'auth.tooManyAttempts');
-const codeAlreadySent = () => new ApiError(429, 'too_many_requests', 'Код уже отправлен. Попробуйте через минуту', 'auth.codeAlreadySent');
+const codeAlreadySent = () => tooManyRequests(60_000, 'Код уже отправлен. Попробуйте через минуту', 'auth.codeAlreadySent');
 const mailTaken = () => new ApiError(409, 'mail_taken', 'Эта почта уже занята', 'account.mailTaken');
 
 async function checkCurrentPassword(db: Db, accountId: string, password: string): Promise<void> {
@@ -98,12 +98,14 @@ export async function startMailChange(deps: AuthDeps, accountId: string, input: 
   // Занята ли почта, наружу не говорим: ответ один и тот же. Адреса админов (ADMIN_EMAILS) сменой почты не получить —
   // только обычной регистрацией, поэтому они считаются занятыми
   const taken = config.adminEmailHashes.includes(newEmailHash) || (await findAccountIdByEmailHash(db, newEmailHash)) !== null;
-  // На один адрес в одно время ждёт только один код: нельзя подбирать код к одному адресу сразу с многих аккаунтов
+  // На один адрес в одно время действует только один код: нельзя подбирать код к одному адресу сразу с многих аккаунтов.
+  // Если на адрес уже ждёт код другого аккаунта, отвечаем как обычно (иначе ответ выдал бы, что адрес кем-то используется),
+  // но письмо не отправляем, а код этой заявки не сработает — как у занятой почты
   const [pending] = await db
     .select({ accountId: emailChangeCodes.accountId })
     .from(emailChangeCodes)
     .where(and(eq(emailChangeCodes.newEmailHash, newEmailHash), ne(emailChangeCodes.accountId, accountId), gt(emailChangeCodes.expiresAt, now)));
-  if (pending) throw codeAlreadySent();
+  const deliverable = !taken && !pending;
 
   // Постоянный тестовый код — только при разработке и только для тестовых почт, как при входе
   const code = config.devTestAccounts && isTestLoginEmail(input.email) ? TEST_LOGIN_CODE : generateLoginCode();
@@ -113,7 +115,7 @@ export async function startMailChange(deps: AuthDeps, accountId: string, input: 
     newEmailEncrypted: encryptEmail(input.email, config.emailEncryptionKey),
     // Код привязан к новой почте: подменить почту между шагами нельзя
     codeHash: hashLoginCode(code, newEmailHash, config.emailHashKey),
-    deliverable: !taken,
+    deliverable,
     attempts: 0,
     expiresAt: new Date(now.getTime() + CODE_TTL_MS),
     createdAt: now,
@@ -122,7 +124,7 @@ export async function startMailChange(deps: AuthDeps, accountId: string, input: 
 
   // На занятую почту письмо не уходит (TODO D3: письмо-предупреждение «на этот адрес уже есть аккаунт»).
   // Код при разработке показывается в любом случае — чтобы ответ не отличался
-  if (!taken) void deps.mailer.sendLoginCode(input.email, code).catch(deps.onMailError);
+  if (deliverable) void deps.mailer.sendLoginCode(input.email, code).catch(deps.onMailError);
   return config.devExposeLoginCodes ? { devCode: code } : {};
 }
 
@@ -143,7 +145,7 @@ export async function verifyMailChange(deps: AuthDeps, session: Session, input: 
   }
   if (row.expiresAt <= now) throw new ApiError(400, 'code_expired', 'Срок действия кода истёк. Запросите новый', 'account.codeExpired');
   if (!safeEqual(row.codeHash, hashLoginCode(input.code, row.newEmailHash, config.emailHashKey))) throw invalidCode();
-  // Почта была занята уже на шаге 1: говорим об этом только тому, кто ввёл верный код
+  // Почта была занята (или на неё ждал код другого аккаунта) уже на шаге 1: говорим об этом только тому, кто ввёл верный код
   if (!row.deliverable) {
     await db.delete(emailChangeCodes).where(eq(emailChangeCodes.accountId, accountId));
     throw mailTaken();

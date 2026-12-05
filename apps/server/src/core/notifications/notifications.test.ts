@@ -169,6 +169,9 @@ describe('уведомления', () => {
     expect(await list(anya)).toEqual([]);
     expect((await list(boris)).map((item) => [item.type, item.targetId])).toEqual([['friend_accept', anya.profileId]]);
     await ok('DELETE', `/v1/friends/${boris.profileId}`, anya);
+    // Удалили из друзей — «заявку приняли» пропало, а нового уведомления (об удалении) нет ни у кого
+    expect(await list(boris)).toEqual([]);
+    expect(await list(anya)).toEqual([]);
   });
 
   it('удалённый комментарий и пост уносят свои уведомления', async () => {
@@ -237,8 +240,8 @@ describe('уведомления', () => {
   });
 
   it('настройки: не подключённые типы всегда выключены, гость получает пустой список', async () => {
-    const settings = notificationSettingsSchema.parse(await ok('PUT', '/v1/notifications/settings', anya, { types: { direct_message: true } }));
-    expect(settings.types.direct_message).toBe(false);
+    const settings = notificationSettingsSchema.parse(await ok('PUT', '/v1/notifications/settings', anya, { types: { event_reminder: true } }));
+    expect(settings.types.event_reminder).toBe(false);
     expect(settings.types.post_comment).toBe(true);
     expect(await list(guest)).toEqual([]);
     expect(await unread(guest)).toBe(0);

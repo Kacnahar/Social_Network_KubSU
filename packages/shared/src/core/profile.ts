@@ -29,12 +29,14 @@ export const profilePrivacySchema = z.object({
   mentions: audienceSchema,
   // Кто видит, когда я в сети (взаимно: скрыл от кого-то — и сам не видишь его точное время)
   lastSeen: audienceSchema,
+  // Кто может писать мне в личные сообщения
+  messages: audienceSchema,
   showBirth: z.boolean(),
   showFriends: z.boolean(),
   showOnline: z.boolean(),
 });
 export type ProfilePrivacy = z.infer<typeof profilePrivacySchema>;
-export const DEFAULT_PROFILE_PRIVACY: ProfilePrivacy = { isPrivate: false, mentions: 'friends', lastSeen: 'all', showBirth: false, showFriends: true, showOnline: true };
+export const DEFAULT_PROFILE_PRIVACY: ProfilePrivacy = { isPrivate: false, mentions: 'friends', lastSeen: 'all', messages: 'all', showBirth: false, showFriends: true, showOnline: true };
 
 // Открытый профиль соцсети. Здесь никогда не бывает ника комнат и personaId.
 export const profileSchema = z.object({
@@ -48,6 +50,8 @@ export const profileSchema = z.object({
   course: z.number().int().nullable(),
   about: z.string().nullable(),
   role: roleSchema,
+  // Выпускник (только у студента): вместо «Студент» показывается «Выпускник»
+  isGraduate: z.boolean(),
   username: z.string().nullable(),
   // Кафедра — только у преподавателя
   department: z.string().nullable(),
@@ -95,6 +99,8 @@ export const updateProfileRequestSchema = z.object({
   links: z.array(z.url({ protocol: /^https?$/ }).max(PROFILE_LINK_MAX)).max(PROFILE_LINKS_MAX).optional(),
   birthDate: dateOnlySchema.nullable().optional(),
   privacy: profilePrivacySchema.partial().optional(),
+  // «Я выпускник» — только студент
+  isGraduate: z.boolean().optional(),
 });
 export type UpdateProfileRequest = z.infer<typeof updateProfileRequestSchema>;
 

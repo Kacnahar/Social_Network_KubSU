@@ -33,6 +33,7 @@ import { roleName } from '../../ui/RoleBadge';
 import { t } from '../../i18n';
 import { useNickname } from '../../ui/nicknameStore';
 import { joinName, splitName } from '../../ui/plural';
+import { Collapsible } from '../ads/Collapsible';
 import { RoleLabel } from '../../ui/RoleLabel';
 import { badgeFaculty, verificationOf } from '../../ui/verification';
 import { SearchField } from '../../ui/SearchField';
@@ -75,6 +76,7 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
   const [faculty, setFaculty] = useState(initial.faculty ?? '');
   const [course, setCourse] = useState(initial.course ? String(initial.course) : '');
   const [about, setAbout] = useState(initial.about ?? '');
+  const [graduate, setGraduate] = useState(initial.isGraduate);
   const [extras, setExtrasState] = useState<ProfileExtras>(start.extras ?? DEFAULT_EXTRAS);
   // undefined — фото не трогали; null — убрать; строка — загруженное
   // Выбор, обрезка и загрузка фото — общий код (useAvatarPhoto); здесь результат сохранится по «Готово»
@@ -161,10 +163,11 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
       c: initial.course ? String(initial.course) : '',
       a: initial.about ?? '',
       e: start.extras ?? DEFAULT_EXTRAS,
+      g: initial.isGraduate,
       p: undefined,
     }),
   ).current;
-  const dirty = snapshot({ f: firstName, l: lastName, n: nick, fa: faculty, c: course, a: about, e: extras, p: avatarMediaId }) !== initialSnap;
+  const dirty = snapshot({ f: firstName, l: lastName, n: nick, fa: faculty, c: course, a: about, e: extras, g: graduate, p: avatarMediaId }) !== initialSnap;
 
   const displayName = joinName(firstName, lastName);
   const hasPhoto = avatarMediaId === undefined ? Boolean(initial.avatarUrl) : avatarMediaId !== null;
@@ -193,7 +196,7 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
       displayName,
       faculty,
       about,
-      ...(isStudent ? { course: course === '' ? null : Number(course) } : {}),
+      ...(isStudent ? { course: graduate || course === '' ? null : Number(course), isGraduate: graduate } : {}),
       ...(avatarMediaId === undefined ? {} : { avatarMediaId }),
       // Никнейм, ссылки, дата рождения и «что видно в профиле» хранятся на сервере
       username: nickCheck?.ok ? nickCheck.value : null,
@@ -288,7 +291,7 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
                   </View>
                 </View>
                 <View style={styles.previewMeta}>
-                  <RoleLabel role={account.role} displayName={initial.displayName} />
+                  <RoleLabel role={account.role} displayName={initial.displayName} isGraduate={isStudent && graduate} />
                 </View>
                 {extras.birth ? (
                   <View style={[styles.previewBirth, { opacity: extras.showBirth ? 1 : 0.4 }]}>
@@ -355,6 +358,10 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
                     <Text style={[type.subhead, { color: colors.muted, lineHeight: 21 }]}>{t('profile.edit.facultyAfterVerify')}</Text>
                     <Button variant="secondary" size="compact" square title={t('profile.edit.verify')} onPress={() => router.push('/profile/verify')} />
                   </View>
+                    <View style={[styles.row, { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
+                      <Text style={[type.body, styles.label, styles.grow, { color: colors.text }]}>{t('profile.edit.graduate')}</Text>
+                      <IOSSwitch accessibilityLabel={t('profile.edit.graduate')} value={graduate} onValueChange={setGraduate} />
+                    </View>
                 </Group>
               ) : verifiedStudent ? (
                 <>
@@ -363,9 +370,15 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
                       <Text style={[type.body, styles.label, { color: colors.muted }]}>{t('profile.form.faculty')}</Text>
                       <Text numberOfLines={3} style={[type.body, styles.faculty, { color: colors.muted }]}>{initial.faculty ? shortFaculty(initial.faculty) : verification.faculty}</Text>
                     </View>
-                    <View style={styles.row}>
-                      <Text style={[type.body, styles.label, { color: colors.muted }]}>{t('profile.edit.course')}</Text>
-                      <Text style={[type.body, styles.faculty, { color: colors.muted }]}>{initial.course ? t('profile.edit.courseN', { course: initial.course }) : '—'}</Text>
+                    <Collapsible show={!graduate}>
+                      <View style={[styles.row, styles.rowBorder, { borderBottomColor: colors.border }]}>
+                        <Text style={[type.body, styles.label, { color: colors.muted }]}>{t('profile.edit.course')}</Text>
+                        <Text style={[type.body, styles.faculty, { color: colors.muted }]}>{initial.course ? t('profile.edit.courseN', { course: initial.course }) : '—'}</Text>
+                      </View>
+                    </Collapsible>
+                    <View style={[styles.row, null]}>
+                      <Text style={[type.body, styles.label, styles.grow, { color: colors.text }]}>{t('profile.edit.graduate')}</Text>
+                      <IOSSwitch accessibilityLabel={t('profile.edit.graduate')} value={graduate} onValueChange={setGraduate} />
                     </View>
                   </Group>
                   <Hint>{t('profile.edit.fromVerification')}</Hint>
@@ -378,6 +391,7 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
                     <ChevronRightIcon color={colors.muted} />
                   </Pressable>
                   {isStudent ? (
+                    <Collapsible show={!graduate}>
                     <View style={styles.courseRow}>
                       <Text style={[type.body, { color: colors.muted }]}>{t('profile.edit.course')}</Text>
                       <View accessibilityRole="radiogroup" style={styles.segments}>
@@ -398,6 +412,7 @@ export function EditProfile({ initial, onSaved, onClose }: Props) {
                         })}
                       </View>
                     </View>
+                    </Collapsible>
                   ) : (
                     <Row label={t('profile.edit.chair')} last>
                       <TextInput accessibilityLabel={t('profile.edit.chair')} value={extras.chair} onChangeText={(text) => setExtra('chair', text.slice(0, 100))} placeholder={t('profile.edit.chairPlaceholder')} placeholderTextColor={colors.muted} style={[type.body, styles.input, noOutline, { color: colors.text }]} />
@@ -668,6 +683,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 50, paddingHorizontal: 14, gap: 10 },
   rowBorder: { borderBottomWidth: StyleSheet.hairlineWidth },
   label: { width: 112, flexShrink: 1 },
+  grow: { flex: 1, width: undefined },
   birthLabel: { width: 130, flexShrink: 0 },
   rowField: { flex: 1 },
   input: { flex: 1, minHeight: 44, paddingVertical: 8 },

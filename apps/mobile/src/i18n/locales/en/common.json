@@ -47,5 +47,6 @@
     "map": "3D Map",
     "profile": "Profile",
     "studentsOnly": "Students only"
-  }
+  },
+  "loadMoreFailed": "Couldn’t load"
 }

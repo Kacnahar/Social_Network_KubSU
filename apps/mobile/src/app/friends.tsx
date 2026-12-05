@@ -5,6 +5,7 @@ import { ActivityIndicator, Animated, Platform, Pressable, RefreshControl, Style
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addFriend, getFriendRequests, getFriends, removeFriend } from '../features/friends/api';
 import { FriendRow } from '../features/friends/FriendRow';
+import { openConversation } from '../features/messages/api';
 import { DEFAULT_SORT, SORT_OPTIONS, sortPeople, type SortMode } from '../features/friends/sort';
 import { useFail } from '../lib/useFail';
 import { useSignedIn } from '../lib/session';
@@ -63,6 +64,7 @@ export default function FriendsScreen() {
   const goTo = (index: number) => pager.current?.scrollTo({ x: index * size.width, animated: !reduceMotion });
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
+  const searchAll = () => router.push({ pathname: '/search', params: { q: query.trim() } });
   const open = (person: FriendItem) => router.push(`/profiles/${person.profileId}`);
 
   // Ответ устаревшего запроса не затирает свежий: учитывается только последний
@@ -260,7 +262,7 @@ export default function FriendsScreen() {
                   refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load('refresh')} tintColor={colors.accent} />}
                   ListHeaderComponent={listHeader(0)}
                   renderItem={({ item }) => <FriendRow mode="friend" person={item} onOpen={() => open(item)} onMenu={(rect) => setMenuFor({ person: item, rect })} />}
-                  ListEmptyComponent={<Placeholder text={needle ? t('profile.friends.nobody') : t('profile.friends.noFriends')} />}
+                  ListEmptyComponent={<Placeholder text={needle ? t('profile.friends.nobody') : t('profile.friends.noFriends')} onSearchAll={needle ? searchAll : undefined} />}
                   contentContainerStyle={[styles.list, listPadding]}
                   initialNumToRender={14}
                 />
@@ -286,7 +288,7 @@ export default function FriendsScreen() {
                       )}
                     </CollapseRow>
                   )}
-                  ListEmptyComponent={<Placeholder text={needle ? t('profile.friends.nobody') : t('profile.friends.noRequests')} />}
+                  ListEmptyComponent={<Placeholder text={needle ? t('profile.friends.nobody') : t('profile.friends.noRequests')} onSearchAll={needle ? searchAll : undefined} />}
                   contentContainerStyle={[styles.list, listPadding]}
                 />
               </View>
@@ -316,8 +318,16 @@ export default function FriendsScreen() {
           title={t('profile.friends.write')}
           icon={<CommentIcon color={colors.textPrimary} background={colors.surface} />}
           onPress={() => {
+            const person = menuFor?.person;
             setMenuFor(null);
-            showToast(t('profile.friends.messagesSoon'));
+            if (!person) return;
+            // Открыть (или создать) переписку с другом
+            openConversation(token, person.profileId)
+              .then((conversation) => router.push({ pathname: '/messages/[chatId]', params: { chatId: conversation.conversationId } }))
+              .catch(async (caught) => {
+                const message = await fail(caught);
+                if (message !== null) showToast(message);
+              });
           }}
         />
         <PopoverItem
@@ -344,7 +354,7 @@ export default function FriendsScreen() {
 }
 
 // Пустое состояние: тонкая иконка и спокойный текст
-function Placeholder({ text }: { text: string }) {
+function Placeholder({ text, onSearchAll }: { text: string; onSearchAll?: () => void }) {
   const colors = useColors();
   return (
     <View style={styles.empty}>
@@ -352,6 +362,7 @@ function Placeholder({ text }: { text: string }) {
         <PeopleIcon color={colors.textSecondary} />
       </View>
       <Text style={[type.body, { color: colors.textSecondary }]}>{text}</Text>
+      {onSearchAll ? <Button variant="secondary" size="compact" title={t('profile.search.showAll')} onPress={onSearchAll} /> : null}
     </View>
   );
 }

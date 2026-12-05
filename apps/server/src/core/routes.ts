@@ -59,6 +59,7 @@ import type { MediaStorage } from './media/storage';
 import { getOwnProfile, getProfileById, isUsernameAvailable, saveOwnProfile, savePrivacy } from './profile/service';
 import { registerFriendsRoutes } from './friends/routes';
 import { registerBlocksRoutes } from './blocks/routes';
+import { registerSearchRoutes } from './search/routes';
 import { registerNotificationsRoutes } from './notifications/routes';
 import { removeSubscription, saveSubscription, type PushGateway } from './push/service';
 
@@ -215,6 +216,7 @@ export function registerCoreRoutes(app: FastifyInstance, { config, db, mailer, p
 
   registerFriendsRoutes(app, { db });
   registerBlocksRoutes(app, { db });
+  registerSearchRoutes(app, { db });
   registerNotificationsRoutes(app, { db });
 
   app.get<{ Params: { profileId: string } }>(`${API_PREFIX}/profiles/:profileId`, async (request): Promise<Profile> => {

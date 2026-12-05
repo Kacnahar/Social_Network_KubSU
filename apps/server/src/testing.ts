@@ -12,6 +12,7 @@ import { processPushJobs } from './core/notifications/queue';
 import type { GifsPage, PushMessage } from '@app/shared';
 import type { GifProvider } from './core/gifs/gifsru';
 import type { VoiceGateway } from './modules/rooms/voice/gateway';
+import { createMemoryBus, type RealtimeBus } from './core/realtime/bus';
 
 export class CapturingMailer implements Mailer {
   readonly sent: { email: string; code: string }[] = [];
@@ -148,6 +149,8 @@ export type TestContext = {
   voice: FakeVoice;
   media: MemoryMediaStorage;
   gifs: FakeGifs;
+  // Рассылка живых событий (в памяти): тесты могут сами отметить «переписка открыта»
+  bus: RealtimeBus;
   // Все адреса сервера — чтобы тесты могли пройти по каждому
   routes: { method: string; url: string }[];
   registerAs: (role: Role, email: string) => Promise<string>;
@@ -180,7 +183,8 @@ export async function createTestContext(env: Record<string, string> = {}): Promi
   const media = new MemoryMediaStorage();
   const gifs = new FakeGifs();
   const routes: TestContext['routes'] = [];
-  const app = await buildApp({ config, db, mailer, push, voice, media, gifs, onRoute: (route) => routes.push(route) });
+  const bus = createMemoryBus();
+  const app = await buildApp({ config, db, mailer, push, voice, media, gifs, bus, onRoute: (route) => routes.push(route) });
 
   const responses: TestContext['responses'] = [];
   app.addHook('onSend', async (request, _reply, payload) => {
@@ -214,6 +218,7 @@ export async function createTestContext(env: Record<string, string> = {}): Promi
     voice,
     media,
     gifs,
+    bus,
     routes,
     registerAs: (role, email) => register(email, TEST_INVITE_BY_ROLE[role]),
     responses,

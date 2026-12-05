@@ -1,11 +1,12 @@
 import type { EventItem } from '@app/shared';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { t } from '../../i18n';
 import { useSignedIn } from '../../lib/session';
 import { useFail } from '../../lib/useFail';
 import { Avatar } from '../../ui/Avatar';
+import { openShare } from '../messages/sharePicker';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { ShareIcon } from '../../ui/icons';
 import { showToast } from '../../ui/toastStore';
@@ -50,13 +51,13 @@ export function EventSheet({ event, canAttend, onClose, onChanged }: { event: Ev
     }
   };
 
+  // «Поделиться»: окно события закрывается, открывается окно получателей (два нижних окна сразу не показываем)
   const share = async () => {
     if (!item) return;
-    try {
-      await Share.share({ message: t('catalog.events.shareMessage', { title: item.title, day: eventDay(item.startsAt), time: eventTime(item.startsAt), place: item.place }) });
-    } catch {
-      // Закрыли меню «Поделиться» — ничего не делаем
-    }
+    const text = t('catalog.events.shareMessage', { title: item.title, day: eventDay(item.startsAt), time: eventTime(item.startsAt), place: item.place });
+    setMore(false);
+    onClose();
+    setTimeout(() => openShare({ type: 'event', id: item.eventId }, text), 300);
   };
 
   return (

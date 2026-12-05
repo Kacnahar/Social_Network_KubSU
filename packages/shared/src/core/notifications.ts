@@ -17,14 +17,14 @@ export const NOTIFICATION_TYPES = [
   'forum_reply', // новое сообщение в моей теме форума (склеиваются по теме)
   'forum_like', // лайк моей темы или сообщения форума (склеиваются)
   'forum_best_answer', // моё сообщение выбрали лучшим ответом
-  'direct_message', // личное сообщение — не подключено (личных сообщений нет, правило 8)
+  'direct_message', // личное сообщение: только push, в списке уведомлений не появляется (у сообщений свой счётчик)
   'event_reminder', // напоминание из Афиши — не подключено («Напомнить» пока заглушка)
 ] as const;
 export const notificationTypeSchema = z.enum(NOTIFICATION_TYPES);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
 
 // Для этих типов функций ещё нет: в настройках они серые с «Скоро», сервер их не создаёт
-export const NOT_CONNECTED_NOTIFICATION_TYPES: readonly NotificationType[] = ['comment_reply', 'post_mention', 'direct_message', 'event_reminder'];
+export const NOT_CONNECTED_NOTIFICATION_TYPES: readonly NotificationType[] = ['comment_reply', 'post_mention', 'event_reminder'];
 export const isNotificationConnected = (type: NotificationType): boolean => !NOT_CONNECTED_NOTIFICATION_TYPES.includes(type);
 
 // Группы для экрана настроек
@@ -126,6 +126,8 @@ export function notificationPath(item: Pick<NotificationItem, 'type' | 'targetId
     case 'forum_like':
     case 'forum_best_answer':
       return sub ? `/catalog/forum-topic?topicId=${id}&replyId=${sub}` : `/catalog/forum-topic?topicId=${id}`;
+    case 'direct_message':
+      return `/messages/${id}`;
     default:
       return '/notifications';
   }
