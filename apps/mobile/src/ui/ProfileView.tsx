@@ -8,16 +8,15 @@ import { useExtras } from '../features/profile/profileExtrasStore';
 import { ServiceLogo } from '../features/profile/ServiceLogo';
 import { useNickname } from './nicknameStore';
 import { t } from '../i18n';
+import { AboutText } from './AboutText';
 import { Avatar } from './Avatar';
 import { CakeIcon, PlusBoldIcon } from './icons';
 import { copyText } from './copyText';
 import { friendsLabel } from './friendsCount';
 import { lastSeenLabel } from './lastSeen';
-import { showToast } from './toastStore';
 import { useAnchor, type Rect } from './Popover';
 import { PublicIdChip } from './PublicIdChip';
 import { RoleLabel } from './RoleLabel';
-import { verifiedLine, facultyBadgeFor } from './verification';
 import { type, useColors } from './theme';
 
 type ProfileViewProps = {
@@ -96,17 +95,15 @@ export function ProfileView({ profile, isMine, onPlus, photoBusy = false }: Prof
               accessibilityRole="button"
               accessibilityLabel={t('profile.friendsOpen', { friends: friendsLabel(friends) })}
               hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
-              onPress={() => (isMine ? router.push('/friends') : showToast(t('profile.friendsLater')))}
+              onPress={() => (isMine ? router.push('/friends') : router.push({ pathname: '/friends-of', params: { profileId: profile.profileId } }))}
               style={({ pressed }) => [styles.friendsLink, { opacity: pressed ? 0.6 : 1 }]}
             >
               <Text style={[type.footnote, { color: colors.muted }]}>{friendsLabel(friends)}</Text>
             </Pressable>
           ) : null}
-          {/* Подтверждённому — строка серым под никнеймом */}
-          {facultyBadgeFor(profile.displayName) ? <Text style={[type.footnote, { color: colors.textSecondary }]}>{verifiedLine()}</Text> : null}
           {/* Роль и рядом публичный ID (гостю ID не показываем) */}
           <View style={styles.roleRow}>
-            <RoleLabel role={profile.role} displayName={profile.displayName} />
+            <RoleLabel role={profile.role} displayName={profile.displayName} isGraduate={profile.isGraduate} />
             {profile.role !== 'guest' ? <PublicIdChip publicId={profile.publicId} /> : null}
           </View>
         </View>
@@ -131,9 +128,7 @@ export function ProfileView({ profile, isMine, onPlus, photoBusy = false }: Prof
       </View>
 
       {profile.about ? (
-        <Text numberOfLines={2} style={[type.body, { color: colors.text }]}>
-          {profile.about}
-        </Text>
+        <AboutText text={profile.about} />
       ) : null}
 
       {extras.showBirth && extras.birth ? (

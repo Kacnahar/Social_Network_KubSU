@@ -6,7 +6,6 @@ import { startMaintenance } from './maintenance';
 import { createDb } from './db/client';
 import { seedDevPasswords } from './core/auth/service';
 import { ensureDevTestAccounts } from './core/devAccounts';
-import { createMemoryBus, createRedisBus } from './core/events';
 import { createInviteCode } from './core/invites';
 import { startBackgroundJobs } from './modules/rooms/jobs';
 import { createGifsRuProvider } from './core/gifs/gifsru';
@@ -19,6 +18,7 @@ import { seedDevEvents } from './modules/events/service';
 import { seedDevForum } from './modules/forum/seed';
 import { ensureDevLiveSlot } from './modules/rooms/schedule/service';
 import { createLiveKitGateway } from './modules/rooms/voice/gateway';
+import { createMemoryBus, createRedisBus } from './core/realtime/bus';
 
 // Секреты (например, GIFS_RU_API_KEY) читаются из файла apps/server/.env, если он есть; в git он не попадает
 if (existsSync('.env')) process.loadEnvFile('.env');
@@ -62,9 +62,9 @@ const mailer = new ConsoleMailer((message) => app.log.info(message));
 const voice = config.voice ? createLiveKitGateway(config.voice) : null;
 const media = config.mediaDir ? new DiskMediaStorage(config.mediaDir) : new MemoryMediaStorage();
 const gifs = config.gifsRuApiKey ? createGifsRuProvider(config.gifsRuApiKey) : null;
-const events = config.redisUrl ? createRedisBus(config.redisUrl, (error) => app.log.error(error)) : createMemoryBus();
-const app = await buildApp({ config, db, mailer, push, voice, media, gifs, events });
-if (!config.redisUrl) app.log.info('REDIS_URL не задан: новые комментарии рассылаются только внутри этого сервера');
+// Живые события личных сообщений: Redis, если задан REDIS_URL (несколько серверов), иначе — в памяти процесса
+const bus = config.redisUrl ? await createRedisBus(config.redisUrl, (error) => console.error('redis:', error instanceof Error ? error.message : error)) : createMemoryBus();
+const app = await buildApp({ config, db, mailer, push, voice, media, gifs, bus });
 if (!gifs) app.log.warn('GIFS_RU_API_KEY не задан: окно GIF будет отвечать «недоступно»');
 
 await startBackgroundJobs({ db, schedule: config.schedule, push, voice, onError: (error) => app.log.error(error) });

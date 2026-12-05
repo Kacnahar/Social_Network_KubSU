@@ -1,5 +1,5 @@
 import { can, type EventCategory, type EventItem } from '@app/shared';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { EventCard } from '../../features/events/EventCard';
@@ -23,7 +23,9 @@ export default function EventsScreen() {
   const { account } = useSignedIn();
   const [category, setCategory] = useState<EventCategory | null>(null);
   const [query, setQuery] = useState('');
-  const [openId, setOpenId] = useState<string | null>(null);
+  // ?eventId= — открыть окно события сразу (карточка события из личных сообщений)
+  const { eventId } = useLocalSearchParams<{ eventId?: string }>();
+  const [openId, setOpenId] = useState<string | null>(eventId ?? null);
   const [filterAt, setFilterAt] = useState<Rect | null>(null);
   const [now] = useState(() => new Date());
   const anchor = useAnchor();

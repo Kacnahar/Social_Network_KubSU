@@ -150,3 +150,17 @@ export const reportRequestSchema = z.object({
   reason: z.string().trim().max(REPORT_REASON_MAX).default(''),
 });
 export type ReportRequest = z.input<typeof reportRequestSchema>;
+
+// Вкладка «Ответы» в профиле: комментарии человека к чужим постам, новые сверху.
+// Сверху пост, на который ответили, под ним сам ответ
+export const REPLIES_PAGE_SIZE = 20;
+export const profileReplySchema = z.object({
+  post: postSchema,
+  comment: commentSchema,
+});
+export type ProfileReply = z.infer<typeof profileReplySchema>;
+export const profileRepliesPageSchema = z.object({
+  replies: z.array(profileReplySchema),
+  nextCursor: z.string().nullable(),
+});
+export type ProfileRepliesPage = z.infer<typeof profileRepliesPageSchema>;

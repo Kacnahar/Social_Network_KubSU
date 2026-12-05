@@ -130,7 +130,7 @@ describe('профиль и фото', () => {
     it('в профиле нет ничего, кроме открытых полей', async () => {
       const profile = (await save({ displayName: 'Аня' })).json().profile;
       expect(Object.keys(profile).sort()).toEqual([
-        'about', 'avatarUrl', 'birthDate', 'blockedByMe', 'course', 'department', 'displayName', 'faculty', 'friendCount', 'friendship', 'isPrivate', 'lastSeen', 'links',
+        'about', 'avatarUrl', 'birthDate', 'blockedByMe', 'course', 'department', 'displayName', 'faculty', 'friendCount', 'friendship', 'isGraduate', 'isPrivate', 'lastSeen', 'links',
         'locked', 'profileId', 'publicId', 'role', 'username',
       ]);
     });

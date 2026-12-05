@@ -1,4 +1,5 @@
 import type { LikeTarget, LikedItem, LikesFilter } from '@app/shared';
+import { LoadMoreError } from '../../ui/LoadMoreError';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useBlockedIds } from '../blocks/store';
 import { FileText, Heart, MessageCircle, MessageSquareText, MessagesSquare } from 'lucide-react-native';
@@ -47,12 +48,14 @@ function useLikes(filter: LikesFilter) {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [moreFailed, setMoreFailed] = useState(false);
   const loaded = useRef({ filter, count: 0 });
   // Ответ устаревшего запроса (сменили фильтр) не должен затирать свежий
   const generation = useRef(0);
 
   const load = useCallback(async () => {
     const mine = ++generation.current;
+    setMoreFailed(false);
     if (loaded.current.filter !== filter) {
       loaded.current = { filter, count: 0 };
       setState({ status: 'loading' });
@@ -85,8 +88,9 @@ function useLikes(filter: LikesFilter) {
     setRefreshing(false);
   };
 
-  const more = async () => {
-    if (state.status !== 'ready' || !state.nextCursor || loadingMore) return;
+  const more = async (manual = false) => {
+    if (state.status !== 'ready' || !state.nextCursor || loadingMore || (moreFailed && !manual)) return;
+    setMoreFailed(false);
     const mine = generation.current;
     setLoadingMore(true);
     try {
@@ -101,7 +105,7 @@ function useLikes(filter: LikesFilter) {
       });
     } catch (caught) {
       const message = await fail(caught);
-      if (message !== null) showToast(message);
+      if (message !== null && mine === generation.current) setMoreFailed(true);
     } finally {
       setLoadingMore(false);
     }
@@ -109,7 +113,7 @@ function useLikes(filter: LikesFilter) {
 
   const drop = (item: LikedItem) => setState((current) => (current.status === 'ready' ? { ...current, items: current.items.filter((other) => keyOf(other) !== keyOf(item)) } : current));
 
-  return { state, load, refresh, refreshing, more, loadingMore, drop };
+  return { state, load, refresh, refreshing, more, loadingMore, moreFailed, drop };
 }
 
 function Row({ item, now, onPress }: { item: LikedItem; now: Date; onPress: () => void }) {
@@ -229,7 +233,7 @@ export function LikedScreen({ onBack }: { onBack: () => void }) {
             </View>
           )
         }
-        ListFooterComponent={likes.loadingMore ? <ActivityIndicator color={colors.primary} style={styles.spinner} /> : undefined}
+        ListFooterComponent={likes.moreFailed ? <LoadMoreError loading={likes.loadingMore} onRetry={() => void likes.more(true)} /> : likes.loadingMore ? <ActivityIndicator color={colors.primary} style={styles.spinner} /> : undefined}
       />
     </ListScreen>
   );

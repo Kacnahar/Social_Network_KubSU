@@ -3,11 +3,10 @@
   "configurations": [
     {
       "name": "server",
-      "runtimeExecutable": "pnpm",
+      "runtimeExecutable": "sh",
       "runtimeArgs": [
-        "--filter",
-        "@app/server",
-        "dev"
+        "-c",
+        "IP=$(ipconfig getifaddr en0); CORS_ORIGINS=http://localhost:8081,http://localhost:8082,http://$IP:8081,http://$IP:8082 pnpm --filter @app/server dev"
       ],
       "port": 3000
     },
@@ -34,6 +33,15 @@
       ],
       "port": 7880,
       "autoPort": false
+    },
+    {
+      "name": "phone",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "EXPO_PUBLIC_API_URL=http://$(ipconfig getifaddr en0):3000 pnpm --filter @app/mobile exec expo start --lan --port 8082"
+      ],
+      "port": 8082
     }
   ]
 }

@@ -7,6 +7,7 @@ import { useSignedIn } from '../../lib/session';
 import { ListScreen, Title } from '../../ui/components';
 import { MessagesButton } from '../../ui/MessagesButton';
 import { PlusButton } from '../../ui/PlusButton';
+import { SearchButton } from '../../ui/SearchButton';
 import { showToast } from '../../ui/toastStore';
 import { useColors } from '../../ui/theme';
 import { t } from '../../i18n';
@@ -21,12 +22,16 @@ export default function FeedScreen() {
       <FeedList
         header={
           <View style={styles.header}>
-            <Title>{t('common.tabs.feed')}</Title>
-            {/* Справа: сообщения (самолётик со счётчиком; гостю — предложение зарегистрироваться) и «+» (новый пост, выезжает снизу; гостю его нет) */}
+            {/* Слева: «+» (новый пост, выезжает снизу; гостю его нет) и заголовок */}
             <View style={styles.actions}>
+              {can(account.role, 'publish') ? <PlusButton label={t('feed.list.newPost')} onPress={() => router.push('/compose')} /> : null}
+              <Title>{t('common.tabs.feed')}</Title>
+            </View>
+            {/* Справа: поиск людей (виден всем, и гостю), сообщения (самолётик со счётчиком; гостю — предложение зарегистрироваться) и уведомления */}
+            <View style={styles.actions}>
+              <SearchButton label={t('profile.search.label')} onPress={() => router.push('/search')} />
               <MessagesButton onPress={() => (account.role === 'guest' ? showToast(t('feed.list.guestMessages')) : router.push('/messages'))} />
               <NotificationsButton onPress={() => router.push('/notifications')} />
-              {can(account.role, 'publish') ? <PlusButton label={t('feed.list.newPost')} onPress={() => router.push('/compose')} /> : null}
             </View>
           </View>
         }

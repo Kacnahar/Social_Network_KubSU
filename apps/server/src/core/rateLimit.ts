@@ -1,4 +1,4 @@
-import { ApiError } from './errors';
+import { tooManyRequests } from './errors';
 
 // Простой предел «не больше N за минуту» по ключу (обычно аккаунт), в памяти сервера — как у входа и блокировок
 export function perMinuteLimit(limit: number): (key: string) => void {
@@ -10,6 +10,6 @@ export function perMinuteLimit(limit: number): (key: string) => void {
     const window = current && now - current.startedAt < 60_000 ? current : { startedAt: now, count: 0 };
     window.count += 1;
     windows.set(key, window);
-    if (window.count > limit) throw new ApiError(429, 'too_many_requests', 'Слишком много запросов. Подождите минуту', 'common.tooManyRequests');
+    if (window.count > limit) throw tooManyRequests(60_000 - (now - window.startedAt));
   };
 }

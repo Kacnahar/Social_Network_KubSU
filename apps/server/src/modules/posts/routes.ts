@@ -13,13 +13,14 @@ import {
   type OkResponse,
   type Post,
   type PostsPage,
+  type ProfileRepliesPage,
 } from '@app/shared';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { ApiError } from '../../core/errors';
 import { authenticate } from '../../core/auth/service';
 import type { MediaStorage } from '../../core/media/storage';
-import type { EventBus } from '../../core/events';
+import type { RealtimeBus } from '../../core/realtime/bus';
 import { findProfileId, requireProfile } from '../../core/profile/service';
 import type { Db } from '../../db/client';
 import {
@@ -31,6 +32,7 @@ import {
   listComments,
   listReplies,
   listProfilePosts,
+  listProfileReplies,
   report,
   setCommentLike,
   setLike,
@@ -40,9 +42,10 @@ import { handleCommentsSocket, publishCommentEvent } from './live';
 const idParam = z.uuid();
 const cursorQuery = z.string().max(100).optional();
 
-export type PostsDeps = { db: Db; media: MediaStorage; events: EventBus };
+// bus — общая рассылка живых событий (core/realtime): новые и удалённые комментарии
+export type PostsDeps = { db: Db; media: MediaStorage; bus: RealtimeBus };
 
-export function registerPostsRoutes(app: FastifyInstance, { db, media, events }: PostsDeps): void {
+export function registerPostsRoutes(app: FastifyInstance, { db, media, bus }: PostsDeps): void {
   const POSTS = `${API_PREFIX}/posts`;
   const accountOf = async (request: FastifyRequest) => (await authenticate(db, request.headers.authorization)).accountId;
   // Смотреть может любой вошедший, в том числе гость
@@ -76,6 +79,14 @@ export function registerPostsRoutes(app: FastifyInstance, { db, media, events }:
     },
   );
 
+  app.get<{ Params: { profileId: string }; Querystring: { before?: string } }>(
+    `${API_PREFIX}/profiles/:profileId/replies`,
+    async (request): Promise<ProfileRepliesPage> => {
+      const viewer = await viewerOf(request);
+      return listProfileReplies(db, idParam.parse(request.params.profileId), cursorQuery.parse(request.query.before), viewer);
+    },
+  );
+
   // ---------- Лайки ----------
 
   for (const [method, liked] of [
@@ -103,22 +114,6 @@ export function registerPostsRoutes(app: FastifyInstance, { db, media, events }:
     },
   );
 
-  // Реальное время: приложение подключается по WebSocket и первым сообщением присылает токен
-  app.route<{ Params: { postId: string } }>({
-    method: 'GET',
-    url: `${POSTS}/:postId/comments/live`,
-    // Обычный запрос сюда — ошибка: адрес только для WebSocket
-    handler: async (request) => {
-      await accountOf(request);
-      throw new ApiError(400, 'validation_error', 'Этот адрес работает только через WebSocket');
-    },
-    wsHandler: (socket, request) => {
-      const postId = idParam.safeParse(request.params.postId);
-      if (!postId.success) return socket.close(4404, 'not_found');
-      handleCommentsSocket({ db, events, log: app.log }, socket, postId.data);
-    },
-  });
-
   app.get<{ Params: { commentId: string }; Querystring: { after?: string } }>(
     `${POSTS}/comments/:commentId/replies`,
     async (request): Promise<CommentRepliesPage> => {
@@ -132,7 +127,7 @@ export function registerPostsRoutes(app: FastifyInstance, { db, media, events }:
     const postId = idParam.parse(request.params.postId);
     const { comment, postAuthorId } = await addComment(db, me, postId, createCommentRequestSchema.parse(request.body));
     // Всем, у кого открыт этот пост
-    publishCommentEvent({ events, log: app.log }, postId, postAuthorId, { type: 'comment_added', comment });
+    publishCommentEvent({ bus, log: app.log }, postId, postAuthorId, { type: 'comment_added', comment });
     return comment;
   });
 
@@ -140,7 +135,7 @@ export function registerPostsRoutes(app: FastifyInstance, { db, media, events }:
     const me = await requireProfile(db, await accountOf(request), 'react');
     const commentId = idParam.parse(request.params.commentId);
     const removed = await deleteComment(db, me, commentId);
-    publishCommentEvent({ events, log: app.log }, removed.postId, removed.postAuthorId, { type: 'comment_removed', commentId });
+    publishCommentEvent({ bus, log: app.log }, removed.postId, removed.postAuthorId, { type: 'comment_removed', commentId });
     return { ok: true };
   });
 
@@ -172,5 +167,29 @@ export function registerPostsRoutes(app: FastifyInstance, { db, media, events }:
     const { reason } = reportRequestSchema.parse(request.body ?? {});
     await report(db, reporter, { type: 'comment', id: idParam.parse(request.params.commentId) }, reason);
     return { ok: true };
+  });
+}
+
+// Реальное время комментариев. Отдельно от остальных адресов: WebSocket (@fastify/websocket) подключает модуль
+// сообщений, а адрес с wsHandler должен регистрироваться после него — поэтому вызывается в app.ts после сообщений
+export function registerCommentsLiveRoute(app: FastifyInstance, { db, bus }: Pick<PostsDeps, 'db' | 'bus'>): void {
+  const POSTS = `${API_PREFIX}/posts`;
+  const accountOf = async (request: FastifyRequest) => (await authenticate(db, request.headers.authorization)).accountId;
+  void app.register(async (scope) => {
+    // Реальное время: приложение подключается по WebSocket и первым сообщением присылает токен
+    scope.route<{ Params: { postId: string } }>({
+      method: 'GET',
+      url: `${POSTS}/:postId/comments/live`,
+      // Обычный запрос сюда — ошибка: адрес только для WebSocket
+      handler: async (request) => {
+        await accountOf(request);
+        throw new ApiError(400, 'validation_error', 'Этот адрес работает только через WebSocket', 'common.badRequest');
+      },
+      wsHandler: (socket, request) => {
+        const postId = idParam.safeParse(request.params.postId);
+        if (!postId.success) return socket.close(4404, 'not_found');
+        handleCommentsSocket({ db, bus, log: app.log }, socket, postId.data);
+      },
+    });
   });
 }

@@ -10,6 +10,7 @@ export * from './core/media';
 export * from './core/profile';
 export * from './core/push';
 export * from './core/notifications';
+export * from './core/search';
 export * from './core/roles';
 
 // Модуль «Голосовые комнаты»
@@ -36,3 +37,6 @@ export * from './forum/forum';
 
 // «Мне нравится»
 export * from './likes/likes';
+
+// Модуль «Личные сообщения»
+export * from './messages/messages';

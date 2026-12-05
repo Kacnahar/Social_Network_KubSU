@@ -45,13 +45,13 @@ const envSchema = z.object({
   LIVEKIT_API_KEY: z.string().optional(),
   LIVEKIT_API_SECRET: z.string().optional(),
   DEV_LIVE_SLOT: flag.optional(),
+  // Redis для живых событий личных сообщений, когда серверов несколько. Не задан — рассылка в памяти процесса
+  REDIS_URL: z.string().optional(),
   // Почты админов через запятую; порядок задаёт подписи «Админ 1», «Админ 2» в журнале
   ADMIN_EMAILS: z.string().optional(),
   // Ключ каталога gifs.ru (поиск GIF). Только здесь, в переменных окружения сервера; в приложение не попадает
   GIFS_RU_API_KEY: z.string().trim().min(1).optional(),
   GIFS_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(90),
-  // Redis для рассылки событий между серверами (новые комментарии). Не задан — события живут в памяти одного сервера
-  REDIS_URL: z.string().trim().min(1).optional(),
 });
 
 // url — адрес для приложений; apiUrl — адрес, по которому к серверу звука ходит наш сервер
@@ -102,7 +102,7 @@ export type Config = {
   gifsRuApiKey: string | null;
   // Сколько запросов GIF в минуту можно одному человеку
   gifsRateLimitPerMinute: number;
-  // null — Redis не подключён
+  // null — живые события в памяти процесса (один сервер)
   redisUrl: string | null;
 };
 

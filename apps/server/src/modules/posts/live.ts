@@ -6,7 +6,7 @@ import { commentLiveAuthSchema, type Comment, type CommentLiveEvent } from '@app
 import type { FastifyBaseLogger } from 'fastify';
 import { z } from 'zod';
 import { authenticate } from '../../core/auth/service';
-import type { EventBus } from '../../core/events';
+import type { RealtimeBus } from '../../core/realtime/bus';
 import { findProfileId } from '../../core/profile/service';
 import type { Db } from '../../db/client';
 import { blockedIdsOf } from '../../core/blocks/service';
@@ -29,12 +29,12 @@ const channelOf = (postId: string) => `post-comments:${postId}`;
 type Envelope = { event: CommentLiveEvent; postAuthorId: string };
 const envelopeSchema = z.object({ event: z.unknown(), postAuthorId: z.string() });
 
-export type LiveDeps = { db: Db; events: EventBus; log: FastifyBaseLogger };
+export type LiveDeps = { db: Db; bus: RealtimeBus; log: FastifyBaseLogger };
 
-export function publishCommentEvent(deps: Pick<LiveDeps, 'events' | 'log'>, postId: string, postAuthorId: string, event: CommentLiveEvent): void {
+export function publishCommentEvent(deps: Pick<LiveDeps, 'bus' | 'log'>, postId: string, postAuthorId: string, event: CommentLiveEvent): void {
   const envelope: Envelope = { event, postAuthorId };
   // Рассылка не должна ломать сам запрос
-  deps.events.publish(channelOf(postId), JSON.stringify(envelope)).catch((error: unknown) => deps.log.error(error));
+  deps.bus.publish(channelOf(postId), JSON.stringify(envelope)).catch((error: unknown) => deps.log.error(error));
 }
 
 // «Могу удалить» зависит от того, кто смотрит: автор комментария или автор поста
@@ -44,7 +44,7 @@ function forViewer(comment: Comment, postAuthorId: string, viewerProfileId: stri
 }
 
 export function handleCommentsSocket(deps: LiveDeps, socket: LiveSocket, postId: string): void {
-  let unsubscribe: (() => Promise<void>) | null = null;
+  let unsubscribe: (() => void) | null = null;
   let closed = false;
   let started = false;
   const send = (event: CommentLiveEvent) => {
@@ -55,7 +55,7 @@ export function handleCommentsSocket(deps: LiveDeps, socket: LiveSocket, postId:
   socket.on('close', () => {
     closed = true;
     clearTimeout(timer);
-    void unsubscribe?.().catch((error: unknown) => deps.log.error(error));
+    unsubscribe?.();
   });
 
   socket.on('message', (raw) => {
@@ -76,7 +76,7 @@ export function handleCommentsSocket(deps: LiveDeps, socket: LiveSocket, postId:
       const blocked = await blockedIdsOf(deps.db, viewer);
       clearTimeout(timer);
 
-      const off = await deps.events.subscribe(channelOf(postId), (payload) => {
+      const off = deps.bus.subscribe(channelOf(postId), (payload) => {
         try {
           const { event, postAuthorId } = envelopeSchema.parse(JSON.parse(payload)) as Envelope;
           if (event.type === 'comment_added') {

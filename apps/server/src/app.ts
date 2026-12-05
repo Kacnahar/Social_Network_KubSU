@@ -3,14 +3,12 @@
 
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
-import websocket from '@fastify/websocket';
 import type { ErrorCode, ErrorParams, ErrorResponse } from '@app/shared';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
 import { registerAdminRoutes } from './admin/routes';
 import type { Config } from './config';
 import { ApiError } from './core/errors';
-import { createMemoryBus, type EventBus } from './core/events';
 import type { GifProvider } from './core/gifs/gifsru';
 import { registerGifsRoutes } from './core/gifs/routes';
 import type { Mailer } from './core/mailer';
@@ -22,7 +20,9 @@ import { registerEventsRoutes } from './modules/events/routes';
 import { registerFeedRoutes } from './modules/feed/routes';
 import { registerForumRoutes } from './modules/forum/routes';
 import { registerLikesRoutes } from './modules/likes/routes';
-import { registerPostsRoutes } from './modules/posts/routes';
+import { registerMessagesRoutes } from './modules/messages/routes';
+import { createMemoryBus, type RealtimeBus } from './core/realtime/bus';
+import { registerCommentsLiveRoute, registerPostsRoutes } from './modules/posts/routes';
 import { registerRoomsRoutes } from './modules/rooms/routes';
 import { registerStoriesRoutes } from './modules/stories/routes';
 import type { VoiceGateway } from './modules/rooms/voice/gateway';
@@ -39,8 +39,8 @@ export type AppDeps = {
   media: MediaStorage;
   // Источник GIF (gifs.ru); null — ключ не задан, GIF недоступны
   gifs: GifProvider | null;
-  // Рассылка событий реального времени; не задана — в памяти этого сервера
-  events?: EventBus;
+  // Рассылка живых событий (личные сообщения): по умолчанию — в памяти процесса, при REDIS_URL — Redis
+  bus?: RealtimeBus;
   // Сообщает о каждом зарегистрированном адресе — для автотестов, которые проверяют все адреса сразу
   onRoute?: (route: { method: string; url: string }) => void;
 };
@@ -49,7 +49,7 @@ const errorBody = (code: ErrorCode, message: string, key?: string, params?: Erro
   error: { code, message, key: key ?? `common.${code}`, ...(params ? { params } : {}) },
 });
 
-export async function buildApp({ config, db, mailer, push, voice, media, gifs, events = createMemoryBus(), onRoute }: AppDeps): Promise<FastifyInstance> {
+export async function buildApp({ config, db, mailer, push, voice, media, gifs, bus = createMemoryBus(), onRoute }: AppDeps): Promise<FastifyInstance> {
   // В журнал не пишем адрес IP и строку запроса (там может быть личное): только метод и путь
   const app = Fastify({
     logger:
@@ -68,8 +68,6 @@ export async function buildApp({ config, db, mailer, push, voice, media, gifs, e
     origin: config.corsOrigins,
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
   });
-  // Приложение по WebSocket шлёт только короткое сообщение с токеном
-  await app.register(websocket, { options: { maxPayload: 2048 } });
   await app.register(rateLimit, {
     max: config.rateLimitPerMinute,
     timeWindow: '1 minute',
@@ -94,7 +92,7 @@ export async function buildApp({ config, db, mailer, push, voice, media, gifs, e
       return reply.status(415).send(errorBody('media_invalid', 'Такой тип файла не подходит', 'common.fileTypeUnsupported'));
     }
     if (statusCode === 429) {
-      return reply.status(429).send(errorBody('too_many_requests', 'Слишком много запросов. Подождите минуту', 'common.tooManyRequests'));
+      return reply.status(429).send(errorBody('too_many_requests', 'Слишком много запросов. Подождите минуту', 'common.tooManyRequests', { minutes: 1 }));
     }
     if (statusCode !== undefined && statusCode >= 400 && statusCode < 500) {
       return reply.status(statusCode).send(errorBody('validation_error', 'Некорректный запрос', 'common.badRequest'));
@@ -110,12 +108,15 @@ export async function buildApp({ config, db, mailer, push, voice, media, gifs, e
   registerCoreRoutes(app, { config, db, mailer, push, media });
   registerGifsRoutes(app, { db, gifs, rateLimitPerMinute: config.gifsRateLimitPerMinute });
   registerRoomsRoutes(app, { db, voice });
-  registerPostsRoutes(app, { db, media, events });
+  registerPostsRoutes(app, { db, media, bus });
   registerFeedRoutes(app, { db });
   registerStoriesRoutes(app, { db, media });
   registerEventsRoutes(app, { db, config });
   registerForumRoutes(app, { db, config, media });
   registerLikesRoutes(app, { db });
+  registerMessagesRoutes(app, { db, media, bus });
+  // WebSocket подключает модуль сообщений (строкой выше), поэтому «живые» комментарии регистрируются после него
+  registerCommentsLiveRoute(app, { db, bus });
   registerAdminRoutes(app, { config, db, media, voice });
 
   return app;
