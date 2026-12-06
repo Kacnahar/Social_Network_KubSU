@@ -1,7 +1,7 @@
 import { MESSAGE_ATTACHMENTS_MAX, MESSAGE_FILE_MAX_BYTES, MESSAGE_FILE_TYPES, MESSAGE_TEXT_MAX } from '@app/shared';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { breakWords } from '../../ui/breakWords';
 import { noOutline } from '../../ui/components';
@@ -36,6 +36,8 @@ type Props = {
   onSend: (draft: Draft) => void;
   onSaveEdit: (text: string) => void;
   onTyping: () => void;
+  // Плашка над полем (например, «По объявлению»): уходит вместе с первым сообщением
+  context?: ReactNode;
 };
 
 const extensionMime: Record<string, string> = {
@@ -53,7 +55,7 @@ const guessMime = (name: string, mime: string | null | undefined) => mime || ext
 
 // Строка ввода одним блоком: скрепка (фото, камера, файл), поле (растёт до ~5 строк), GIF; справа микрофон, а когда есть что отправить — «Отправить».
 // В режиме правки сверху плашка «Редактирование», «Отправить» сохраняет текст
-export function ChatComposer({ replyTo, editing, peerName, onCancelReply, onCancelEdit, onSend, onSaveEdit, onTyping }: Props) {
+export function ChatComposer({ replyTo, editing, peerName, onCancelReply, onCancelEdit, onSend, onSaveEdit, onTyping, context = null }: Props) {
   const colors = useColors();
   const [draft, setDraft] = useState('');
   const [height, setHeight] = useState(MIN_H);
@@ -147,6 +149,7 @@ export function ChatComposer({ replyTo, editing, peerName, onCancelReply, onCanc
 
   return (
     <View style={[styles.composer, { borderTopColor: colors.border, backgroundColor: colors.background }]}>
+      {!editing ? context : null}
       {editing ? (
         <View style={styles.quote}>
           <View style={[styles.quoteBar, { backgroundColor: colors.primary }]} />

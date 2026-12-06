@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { lastSeenSchema } from '../core/friends';
+import { AD_TYPES } from '../ads/ads';
 import { roleSchema } from '../core/roles';
 
 // Модуль «Личные сообщения»: переписка один на один. Групповых чатов нет.
@@ -45,7 +46,7 @@ export const messagePeerSchema = z.object({
 });
 export type MessagePeer = z.infer<typeof messagePeerSchema>;
 
-// Карточка «поделился»: публикация, профиль или событие Афиши. available: false — удалено или скрыто от меня
+// Карточка «поделился»: публикация, профиль, событие Афиши или объявление (его прикрепляет «Написать» на странице объявления). available: false — удалено или скрыто от меня
 export const shareCardSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('post'),
@@ -66,6 +67,15 @@ export const shareCardSchema = z.discriminatedUnion('type', [
     role: roleSchema.nullable(),
   }),
   z.object({
+    type: z.literal('ad'),
+    id: z.string(),
+    available: z.boolean(),
+    adType: z.enum(AD_TYPES).nullable(),
+    title: z.string().nullable(),
+    price: z.number().nullable(),
+    photoUrl: z.string().nullable(),
+  }),
+  z.object({
     type: z.literal('event'),
     id: z.string(),
     available: z.boolean(),
@@ -75,7 +85,7 @@ export const shareCardSchema = z.discriminatedUnion('type', [
   }),
 ]);
 export type ShareCard = z.infer<typeof shareCardSchema>;
-export const SHARE_TYPES = ['post', 'profile', 'event'] as const;
+export const SHARE_TYPES = ['post', 'profile', 'event', 'ad'] as const;
 export type ShareType = (typeof SHARE_TYPES)[number];
 
 export const messageAttachmentSchema = z.discriminatedUnion('kind', [

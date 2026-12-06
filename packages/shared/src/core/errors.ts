@@ -32,6 +32,7 @@ export const ERROR_CODES = [
   'mail_taken',
   'same_mail',
   'code_expired',
+  'ad_contact_required',
   'internal_error',
   // В закрытую тему форума писать нельзя
   'forum_topic_closed',

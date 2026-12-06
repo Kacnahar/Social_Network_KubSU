@@ -40,3 +40,7 @@ export * from './likes/likes';
 
 // Модуль «Личные сообщения»
 export * from './messages/messages';
+
+// Модуль «Объявления»
+export * from './ads/ads';
+export * from './ads/filters';

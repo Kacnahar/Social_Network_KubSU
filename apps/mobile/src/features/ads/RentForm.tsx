@@ -35,11 +35,12 @@ import {
   type RentDraft,
 } from './rent';
 import { digitsOf, groupDigits } from './sell';
-import { addAd } from './store';
+import { contactForServer, rentDraftOf } from './editAd';
+import { usePublishAd } from './usePublishAd';
 import { t } from '../../i18n';
 
 // «Сдать жильё»: одна страница, оформление и поведение как у «Продать вещь» (общие части — FormParts.tsx).
-// «Опубликовать» пока заглушка: объявление попадает в тестовые данные и появляется в сетке «Объявлений».
+// «Опубликовать» отправляет объявление на сервер (usePublishAd); с ?adId=… та же форма правит объявление.
 export function RentForm() {
   const router = useRouter();
   const { profile } = useSignedIn();
@@ -48,27 +49,18 @@ export function RentForm() {
   const set = (patch: Partial<RentDraft>) => setDraft((current) => ({ ...current, ...patch }));
   const ready = isRentReady(draft);
 
+  const form = usePublishAd(rentDraftOf, setDraft);
+
   const publish = () => {
     if (!ready) return;
-    addAd({
-      section: 'ads',
-      kind: 'rent',
-      title: rentTitle(draft),
-      description: draft.description.trim(),
-      price: draft.negotiable ? null : Number(draft.price),
-      // Для карточки: район, а если его нет, то адрес
-      district: districtLabel(draft.district) ?? draft.address.trim(),
-      rentTerm: rentTermOf(draft.term),
-      photos: draft.photos,
-      rentDetails: toRentDetails(draft),
-      ...contactFields(draft),
-      author: { profileId: profile?.profileId ?? null, displayName: profile?.displayName ?? '', avatarUrl: profile?.avatarUrl ?? null },
-    });
-    router.dismissTo({ pathname: '/catalog/[section]', params: { section: 'ads' } });
+    form.publish(
+      { type: 'rent', title: rentTitle(draft), description: draft.description.trim(), price: draft.negotiable ? null : Number(draft.price), details: toRentDetails(draft), contact: contactForServer(draft) },
+      draft.photos,
+    );
   };
 
   return (
-    <FormScreen title={t('ads.newTitle.rent')} ready={ready} touched={isRentTouched(draft)} onPublish={publish}>
+    <FormScreen title={form.editing ? t('ads.publish.editTitle') : t('ads.newTitle.rent')} ready={ready} touched={isRentTouched(draft)} onPublish={publish} busy={form.busy} waiting={form.waiting} publishTitle={form.editing ? t('common.save') : t('common.publish')}>
       <PhotoSection photos={draft.photos} onChange={(photos) => set({ photos })} />
 
       <View>
@@ -139,6 +131,7 @@ export function RentForm() {
       <PhoneSection phone={draft.phone} messengers={draft.messengers} onChange={(patch) => set(patch)} />
 
       <DescriptionField value={draft.description} onChange={(description) => set({ description })} placeholder={t('ads.rentForm.descriptionPlaceholder')} max={RENT_DESCRIPTION_MAX} />
+      {form.dialog}
     </FormScreen>
   );
 }

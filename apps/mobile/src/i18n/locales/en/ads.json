@@ -650,7 +650,11 @@
     "deleteMessage": "It will be removed from the list. This can't be undone",
     "deleted": "Listing deleted",
     "photoFullscreen": "Photo {{index}} of {{count}}. Open full screen",
-    "doubleTapZoom": "Double-tap to zoom"
+    "doubleTapZoom": "Double-tap to zoom",
+    "renewed": "Listing renewed for 30 days",
+    "expired": "Expired — only you can see this listing",
+    "renew": "Renew",
+    "noContact": "The author can't be messaged right now"
   },
   "notFound": {
     "title": "Listing not found",
@@ -667,5 +671,56 @@
   "list": {
     "nothingFound": "No results. Try different keywords",
     "empty": "Nothing here yet"
+  },
+  "publish": {
+    "published": "Listing published",
+    "saved": "Changes saved",
+    "editTitle": "Edit",
+    "contactTitle": "People can't message you right now",
+    "contactText": "Your “Who can message me” setting is “Friends” or “Nobody”, and the listing has no phone number. Allow messages from everyone or add a phone number — it will appear in the listing instead of the “Message” button.",
+    "allowMessages": "Allow",
+    "addPhone": "Add phone",
+    "addPhoneHint": "Add a phone number in the “Contact phone” field"
+  },
+  "menu": {
+    "open": "Favorites and my listings",
+    "favorites": "Favorites",
+    "mine": "My listings"
+  },
+  "favorites": {
+    "title": "Favorites",
+    "emptyTitle": "No favorites yet",
+    "emptyText": "Tap ♡ on a listing to save it here",
+    "failed": "Couldn't update favorites"
+  },
+  "mine": {
+    "title": "My listings",
+    "emptyTitle": "You have no listings yet",
+    "emptyText": "Your listings and their stats will appear here",
+    "create": "Post a listing",
+    "stats": "Statistics",
+    "edit": "Edit",
+    "renew": "Renew",
+    "delete": "Delete",
+    "expired": "Expired — listing is hidden",
+    "until": "Visible until {{date}}",
+    "counts": "Views {{views}} · Messaged {{contacts}} · Saved {{favorites}}",
+    "actions": "Listing actions"
+  },
+  "stats": {
+    "title": "Statistics",
+    "views": "viewed",
+    "contacts": "messaged",
+    "favorites": "saved",
+    "note": "We count different people and don't include your own views. Nobody can see who exactly viewed.",
+    "period_one": "{{count}} day",
+    "period_other": "{{count}} days",
+    "forDays_one": "in {{count}} day",
+    "forDays_other": "in {{count}} days",
+    "viewsChart": "Views",
+    "contactsChart": "Messaged",
+    "favoritesChart": "Added to favorites",
+    "failed": "Couldn't load statistics",
+    "onlyAuthor": "Only the author can see statistics"
   }
 }

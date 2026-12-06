@@ -169,6 +169,13 @@
       "when": 1796580268711,
       "tag": "0023_forum_timer_attachments",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796580849064,
+      "tag": "0024_ads",
+      "breakpoints": true
     }
   ]
 }

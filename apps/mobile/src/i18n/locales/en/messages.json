@@ -38,7 +38,9 @@
     "fileFail": "Couldn't pick the file",
     "photoFail": "Couldn't pick the photo",
     "limit": "No more than {{max}} attachments",
-    "removeGif": "Remove GIF"
+    "removeGif": "Remove GIF",
+    "aboutAd": "About the listing",
+    "removeAd": "Don't attach the listing"
   },
   "list": {
     "title": "Messages",
@@ -91,7 +93,8 @@
     "file": "File: {{name}}",
     "event": "Event: {{title}}",
     "post": "Post",
-    "profile": "Profile"
+    "profile": "Profile",
+    "ad": "Listing: {{title}}"
   },
   "file": {
     "downloadError": "Couldn't download the file",
@@ -113,6 +116,9 @@
     "profileGone": "Profile unavailable",
     "eventGone": "Event unavailable",
     "openPost": "Open post by {{name}}",
-    "openEvent": "Open event {{title}}"
+    "openEvent": "Open event {{title}}",
+    "ad": "Listing",
+    "adGone": "Listing deleted",
+    "openAd": "Open listing {{title}}"
   }
 }

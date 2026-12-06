@@ -1,4 +1,4 @@
-// Фоновая уборка всего сервера: просроченные истории, темы форума с вышедшим сроком и загруженные, но нигде не использованные фото.
+// Фоновая уборка всего сервера: просроченные истории, давно истёкшие объявления, темы форума с вышедшим сроком и загруженные, но нигде не использованные фото.
 // Живёт вне модулей, потому что должна знать обо всех местах, где фото может использоваться.
 
 import { and, eq, isNull, lte } from 'drizzle-orm';
@@ -7,7 +7,8 @@ import { findAbandonedGuestIds } from './core/auth/service';
 import { purgeExpiredMailChanges } from './core/auth/credentials';
 import { purgeOldNotifications } from './core/notifications/service';
 import { deleteMedia, type MediaDeps } from './core/media/service';
-import { dmAttachments, forumMessageAttachments, forumTopicPhotos, mediaFiles, postPhotos, profiles, stories, storyLayerMedia } from './db/schema';
+import { adPhotos, dmAttachments, forumMessageAttachments, forumTopicPhotos, mediaFiles, postPhotos, profiles, stories, storyLayerMedia } from './db/schema';
+import { purgeOldAds } from './modules/ads/service';
 import { purgeExpiredForumTopics } from './modules/forum/service';
 import { purgeExpiredStories } from './modules/stories/service';
 
@@ -27,6 +28,7 @@ export async function purgeUnusedMedia(deps: MediaDeps, now: Date): Promise<numb
     .leftJoin(stories, eq(stories.mediaId, mediaFiles.id))
     .leftJoin(storyLayerMedia, eq(storyLayerMedia.mediaId, mediaFiles.id))
     .leftJoin(dmAttachments, eq(dmAttachments.mediaId, mediaFiles.id))
+    .leftJoin(adPhotos, eq(adPhotos.mediaId, mediaFiles.id))
     .leftJoin(forumMessageAttachments, eq(forumMessageAttachments.mediaId, mediaFiles.id))
     .where(
       and(
@@ -37,6 +39,7 @@ export async function purgeUnusedMedia(deps: MediaDeps, now: Date): Promise<numb
         isNull(stories.id),
         isNull(storyLayerMedia.storyId),
         isNull(dmAttachments.messageId),
+        isNull(adPhotos.adId),
         isNull(forumMessageAttachments.messageId),
       ),
     );
@@ -54,6 +57,7 @@ export async function purgeAbandonedGuests(deps: MediaDeps, now: Date): Promise<
 export async function runMaintenance(deps: MediaDeps, now: Date): Promise<void> {
   await purgeAbandonedGuests(deps, now);
   await purgeExpiredStories(deps, now);
+  await purgeOldAds(deps, now);
   await purgeExpiredForumTopics(deps, now);
   await purgeUnusedMedia(deps, now);
   await purgeExpiredMailChanges(deps.db, now);

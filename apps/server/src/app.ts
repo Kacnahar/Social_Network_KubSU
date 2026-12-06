@@ -18,6 +18,7 @@ import { registerCoreRoutes } from './core/routes';
 import type { Db } from './db/client';
 import { registerEventsRoutes } from './modules/events/routes';
 import { registerFeedRoutes } from './modules/feed/routes';
+import { registerAdsRoutes } from './modules/ads/routes';
 import { registerForumRoutes } from './modules/forum/routes';
 import { registerLikesRoutes } from './modules/likes/routes';
 import { registerMessagesRoutes } from './modules/messages/routes';
@@ -112,6 +113,7 @@ export async function buildApp({ config, db, mailer, push, voice, media, gifs, b
   registerFeedRoutes(app, { db });
   registerStoriesRoutes(app, { db, media });
   registerEventsRoutes(app, { db, config });
+  registerAdsRoutes(app, { db, config, media });
   registerLikesRoutes(app, { db });
   registerMessagesRoutes(app, { db, media, bus });
   // Форум после сообщений: там подключается WebSocket, им пользуется и живая тема форума

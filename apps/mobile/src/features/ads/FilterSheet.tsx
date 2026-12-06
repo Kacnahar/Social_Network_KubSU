@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Checkbox } from '../../ui/Checkbox';
 import { radius, type, useColors } from '../../ui/theme';
-import { applyFilters, asksAudienceIn, countActive, emptyFilters, FILTER_CATEGORIES, selectCategory, showCountText, TIME_TO_UNI_FILTERS, type AdFilters } from './adFilters';
-import type { Ad } from './ads';
+import { asksAudienceIn, countActive, emptyFilters, FILTER_CATEGORIES, selectCategory, showCountText, TIME_TO_UNI_FILTERS, type AdFilters } from './adFilters';
+import { useAdsCount } from './store';
 import { Collapsible } from './Collapsible';
 import { FloatingField } from './FloatingField';
 import { FilterMultiRow, GroupedFilterRow } from './FilterChecks';
@@ -28,7 +28,7 @@ const DISTRICT_GROUPS = DISTRICTS.filter((item) => item.value !== 'skip').map((i
 // Окно «Фильтры»: выезжает снизу почти на весь экран (общий BottomSheet), закрывается свайпом вниз или нажатием на фон.
 // Вверху категории плитками 2×2, потом общие фильтры (цена, район, «Только с фото») и плавно появляющиеся фильтры выбранной
 // категории. Внизу закреплена кнопка «Показать N объявлений», число меняется на лету. Фильтры применяются кнопкой.
-export function FilterSheet({ visible, filters, ads, query, onApply, onClose }: { visible: boolean; filters: AdFilters; ads: readonly Ad[]; query: string; onApply: (filters: AdFilters) => void; onClose: () => void }) {
+export function FilterSheet({ visible, filters, query, onApply, onClose }: { visible: boolean; filters: AdFilters; query: string; onApply: (filters: AdFilters) => void; onClose: () => void }) {
   const colors = useColors();
   const [draft, setDraft] = useState<AdFilters>(filters);
 
@@ -38,7 +38,11 @@ export function FilterSheet({ visible, filters, ads, query, onApply, onClose }: 
   }, [visible]);
 
   const set = (patch: Partial<AdFilters>) => setDraft((current) => ({ ...current, ...patch }));
-  const count = useMemo(() => applyFilters(ads, draft, query).length, [ads, draft, query]);
+  // Число считает сервер (по тем же правилам, что и список); пока считает — показываем прежнее
+  const counted = useAdsCount(draft, query, visible);
+  const last = useRef(0);
+  if (counted !== null) last.current = counted;
+  const count = counted ?? last.current;
   const active = countActive(draft) > 0;
 
   return (
