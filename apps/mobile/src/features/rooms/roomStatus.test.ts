@@ -10,6 +10,7 @@ const slot = (patch: Partial<Slot>): Slot => ({
   durationMinutes: 60,
   state: 'upcoming',
   joinable: false,
+  online: 0,
   ...patch,
 });
 

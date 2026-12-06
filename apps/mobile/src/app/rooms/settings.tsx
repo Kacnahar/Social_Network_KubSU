@@ -2,8 +2,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { NickEditor } from '../../features/rooms/NickEditor';
+import { setNickname } from '../../features/rooms/api';
+import { usePersona } from '../../features/rooms/usePersona';
 import { usePref } from '../../features/settings/prefs';
 import { t } from '../../i18n';
+import { ApiError } from '../../lib/api';
+import { useSession, useSignedIn } from '../../lib/session';
 import { Screen, Title } from '../../ui/components';
 import { BackButton } from '../../ui/BackButton';
 import { IOSSwitch } from '../../ui/IOSSwitch';
@@ -20,15 +24,20 @@ const rules = () => [
   t('rooms.settings.ruleReport'),
 ];
 
-// Настройки Войса: ник (хранится на устройстве), микрофон по умолчанию выключен, звук входа, правила
+// Настройки Войса: ник (хранится на сервере), микрофон по умолчанию выключен, звук входа, правила
 export default function VoiceSettingsScreen() {
   const router = useRouter();
   const colors = useColors();
   const { focus } = useLocalSearchParams<{ focus?: string }>();
-  const [nick, setNick] = usePref<string>('voice.nickname', '');
+  const { forgetSession } = useSession();
+  const { token } = useSignedIn();
+  const { persona, setPersona } = usePersona(token, () => void forgetSession());
+  const nick = persona?.nickname ?? '';
   const [micOff, setMicOff] = usePref<boolean>('voice.micOffByDefault', true);
   const [joinSound, setJoinSound] = usePref<boolean>('voice.joinSound', true);
-  const [draft, setDraft] = useState(nick);
+  const [draft, setDraft] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [edited, setEdited] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const input = useRef<InputHandle>(null);
 
@@ -37,12 +46,26 @@ export default function VoiceSettingsScreen() {
     if (focus === 'nick') setTimeout(() => input.current?.focus(), 350);
   }, [focus]);
 
-  const dirty = draft.trim() !== nick.trim();
-  const valid = checkVoiceNick(draft) === null;
-  const save = () => {
-    if (!valid) return;
-    setNick(draft.trim());
-    showToast(t('common.saved'));
+  // Пока человек сам ничего не вводил, в поле стоит ник с сервера (когда он загрузится)
+  const shown = edited ? draft : nick;
+  const dirty = shown.trim() !== nick.trim();
+  const valid = checkVoiceNick(shown) === null;
+  const save = async () => {
+    if (!valid || saving) return;
+    setSaving(true);
+    try {
+      setPersona(await setNickname(token, shown));
+      setEdited(false);
+      showToast(t('common.saved'));
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.code === 'unauthorized') {
+        await forgetSession();
+        return;
+      }
+      showToast(caught instanceof Error ? caught.message : t('common.somethingWrong'));
+    } finally {
+      setSaving(false);
+    }
   };
   const back = () => (router.canGoBack() ? router.back() : router.replace('/voice'));
 
@@ -54,9 +77,9 @@ export default function VoiceSettingsScreen() {
       <Title>{t('rooms.settings.title')}</Title>
 
       <View style={styles.section}>
-        <NickEditor value={draft} onChange={setDraft} inputRef={input} />
+        <NickEditor value={shown} onChange={(value) => { setDraft(value); setEdited(true); }} inputRef={input} />
         {dirty ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={t('rooms.settings.saveNick')} disabled={!valid} onPress={save} style={[styles.save, { backgroundColor: colors.primary, opacity: valid ? 1 : 0.4 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('rooms.settings.saveNick')} disabled={!valid || saving} onPress={() => void save()} style={[styles.save, { backgroundColor: colors.primary, opacity: valid ? 1 : 0.4 }]}>
             <Text style={[styles.saveText, { color: colors.onPrimary }]}>{t('common.save')}</Text>
           </Pressable>
         ) : null}

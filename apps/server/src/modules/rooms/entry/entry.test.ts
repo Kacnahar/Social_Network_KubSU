@@ -303,6 +303,23 @@ describe('комнаты', () => {
       ['Позже', 'upcoming', false],
     ]);
   });
+
+  it('в расписании указано, сколько человек сейчас в комнатах слота', async () => {
+    const online = async () => {
+      const response = await t.app.inject({ method: 'GET', url: '/v1/rooms/slots', headers: t.authed(token) });
+      return slotsResponseSchema.parse(response.json()).slots.find((slot) => slot.id === slotId)?.online;
+    };
+    expect(await online()).toBe(0);
+    const { roomId } = (await join()).json();
+    expect(await online()).toBe(1);
+    const other = await member('other@example.com', 'Дневной_кот');
+    await join(other);
+    expect(await online()).toBe(2);
+    await leave(roomId);
+    expect(await online()).toBe(1);
+    await leave(roomId, other);
+    expect(await online()).toBe(0);
+  });
 });
 
 describe('пропуск на сервер звука (настоящая библиотека)', () => {

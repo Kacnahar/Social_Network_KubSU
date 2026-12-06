@@ -1,3 +1,4 @@
+import { checkNickname } from '@app/shared';
 import { t } from '../i18n';
 import { useSyncExternalStore } from 'react';
 
@@ -91,12 +92,13 @@ export const formatClock = (date: Date) => `${pad(date.getHours())}:${pad(date.g
 export const NICK_MIN = 3;
 export const NICK_MAX = 20;
 
-// Буквы, цифры, пробел, дефис и подчёркивание; от 3 до 20 знаков
+// Правило то же, что на сервере (shared/checkNickname): буквы кириллицы и латиницы, цифры, «_», одиночные пробел и дефис внутри; 3–20 знаков.
+// «Занято» для служебных слов говорит сервер, поэтому здесь reserved не считается ошибкой
 export function checkVoiceNick(raw: string): string | null {
-  const nick = raw.trim();
-  if (nick.length < NICK_MIN) return t('rooms.voiceNick.min', { min: NICK_MIN });
-  if (nick.length > NICK_MAX) return t('rooms.voiceNick.max', { max: NICK_MAX });
-  if (!/^[\p{L}\d _-]+$/u.test(nick)) return t('rooms.voiceNick.chars');
+  const problem = checkNickname(raw);
+  if (problem === 'too_short') return t('rooms.voiceNick.min', { min: NICK_MIN });
+  if (problem === 'too_long') return t('rooms.voiceNick.max', { max: NICK_MAX });
+  if (problem === 'bad_characters') return t('rooms.voiceNick.chars');
   return null;
 }
 

@@ -20,7 +20,7 @@ describe('клиент API комнат', () => {
   });
 
   it('getSlots запрашивает расписание с токеном', async () => {
-    const slot = { id: 's1', title: 'Вечер знакомств', startsAt: '2026-11-22T17:00:00.000Z', durationMinutes: 60, state: 'upcoming', joinable: false };
+    const slot = { id: 's1', title: 'Вечер знакомств', startsAt: '2026-11-22T17:00:00.000Z', durationMinutes: 60, state: 'upcoming', joinable: false, online: 0 };
     const fetchMock = mockFetch(200, { slots: [slot] });
     const response = await getSlots('tok');
     expect(response.slots).toHaveLength(1);

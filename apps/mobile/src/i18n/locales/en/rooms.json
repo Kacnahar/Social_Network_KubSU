@@ -195,12 +195,9 @@
     "voice": "People you know may recognize your voice.",
     "label": "Nickname",
     "placeholder": "E.g. Night_cat",
-    "hint": "{{min}} to {{max}} characters: letters, numbers and “_”.",
+    "hint": "{{min}} to {{max}} characters: letters, numbers, “_”, spaces and hyphens.",
     "changeLater_one": "You won't be able to change your nickname for {{count}} day — choose carefully.",
     "changeLater_other": "You won't be able to change your nickname for {{count}} days — choose carefully."
-  },
-  "joining": {
-    "text": "Connecting to the room…"
   },
   "friends": {
     "title": "Connections",

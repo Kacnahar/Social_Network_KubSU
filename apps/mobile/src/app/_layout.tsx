@@ -91,7 +91,6 @@ function Navigation() {
       </Stack.Protected>
       <Stack.Protected guard={hasProfile && canUseRooms}>
         <Stack.Screen name="rooms/nickname" />
-        <Stack.Screen name="rooms/joining" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="rooms/call" />
         <Stack.Screen name="rooms/settings" />
         <Stack.Screen name="rooms/friends" />

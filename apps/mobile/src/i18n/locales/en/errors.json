@@ -120,7 +120,7 @@
     "entryBlockedByVote": "Room participants voted to temporarily block you from joining rooms",
     "muteSelf": "You can't mute yourself",
     "nickname": {
-      "bad_characters": "Nicknames can only contain letters, numbers and “_”",
+      "bad_characters": "Nicknames can only contain letters, numbers, “_”, and a single space or hyphen inside the nickname",
       "reserved": "This nickname is taken",
       "too_long": "Nickname can't be longer than {{max}} characters",
       "too_short": "Nickname must be at least {{min}} characters"

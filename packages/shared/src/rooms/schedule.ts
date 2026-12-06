@@ -9,6 +9,8 @@ export const slotSchema = z.object({
   state: z.enum(['upcoming', 'live']),
   // Можно ли войти прямо сейчас (вход открывается чуть раньше начала)
   joinable: z.boolean(),
+  // Сколько человек сейчас в комнатах этого слота (только число, без персон)
+  online: z.number().int().nonnegative(),
 });
 export type Slot = z.infer<typeof slotSchema>;
 
