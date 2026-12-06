@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const ROOM_CAPACITY = 25;
+export const ROOM_CAPACITY = 10;
 // За сколько минут до начала уже можно войти (уведомление «через 5 минут» ведёт сразу в комнату)
 export const ROOM_JOIN_EARLY_MINUTES = 5;
 
