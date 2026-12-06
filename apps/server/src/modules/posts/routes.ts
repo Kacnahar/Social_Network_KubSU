@@ -17,7 +17,7 @@ import {
 } from '@app/shared';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { ApiError } from '../../core/errors';
+import { ApiError, validationError } from '../../core/errors';
 import { authenticate } from '../../core/auth/service';
 import type { MediaStorage } from '../../core/media/storage';
 import type { RealtimeBus } from '../../core/realtime/bus';
@@ -183,7 +183,7 @@ export function registerCommentsLiveRoute(app: FastifyInstance, { db, bus }: Pic
       // Обычный запрос сюда — ошибка: адрес только для WebSocket
       handler: async (request) => {
         await accountOf(request);
-        throw new ApiError(400, 'validation_error', 'Этот адрес работает только через WebSocket', 'common.badRequest');
+        throw validationError();
       },
       wsHandler: (socket, request) => {
         const postId = idParam.safeParse(request.params.postId);

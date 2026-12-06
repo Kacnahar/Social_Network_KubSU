@@ -28,7 +28,7 @@ import type { z } from 'zod';
 import { blockSidesOf, hasBlocked, isBlockedEitherWay, notBlockedBy, notBlockedWith, onBlock, unlessBlocked } from '../../core/blocks/service';
 import { notifySafely, removeNotificationsFor } from '../../core/notifications/service';
 import { forbidden, getAccountStanding, requireNotBanned } from '../../core/account';
-import { ApiError, unauthorized } from '../../core/errors';
+import { ApiError, unauthorized, validationError } from '../../core/errors';
 import { cleanFileName, matchesType, nameForType } from '../../core/media/files';
 import { perMinuteLimit } from '../../core/rateLimit';
 import { deleteMedia, type MediaDeps } from '../../core/media/service';
@@ -71,7 +71,7 @@ export function timerFrom(start: Date, lifetime: ForumLifetime): { closesAt: Dat
 
 // '2m' принимается только при разработке (тестовые аккаунты включены)
 function checkLifetime(lifetime: ForumLifetime, allowDev: boolean): void {
-  if (lifetime === FORUM_DEV_LIFETIME && !allowDev) throw new ApiError(400, 'validation_error', 'Такого срока нет', 'common.badRequest');
+  if (lifetime === FORUM_DEV_LIFETIME && !allowDev) throw validationError();
 }
 
 // Тема, которую смотрящему можно видеть: тема человека, с которым у него блокировка, — «такой темы нет»

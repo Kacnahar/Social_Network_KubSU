@@ -8,7 +8,7 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import type { Db, DbOrTx, Tx } from '../../db/client';
 import { accounts, friendships, profileBlocks, profiles } from '../../db/schema';
-import { ApiError } from '../errors';
+import { ApiError, validationError } from '../errors';
 
 // Одно и то же «не найдено» для несуществующего человека и для того, кто меня заблокировал
 export const userNotFound = () => new ApiError(404, 'not_found', 'Пользователь не найден', 'profile.userNotFound');
@@ -147,7 +147,7 @@ const cursorSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z_[0-9a-f-]{36}
 function decodeCursor(raw: string | undefined): { at: Date; id: string } | null {
   if (raw === undefined) return null;
   const parsed = cursorSchema.safeParse(raw);
-  if (!parsed.success) throw new ApiError(400, 'validation_error', 'Некорректный запрос', 'common.badRequest');
+  if (!parsed.success) throw validationError();
   const [iso, id] = parsed.data.split('_') as [string, string];
   return { at: new Date(iso), id };
 }

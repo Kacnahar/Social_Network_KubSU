@@ -21,7 +21,7 @@ export type GifsDeps = {
   cache?: GifCache;
 };
 
-const unavailable = () => new ApiError(503, 'gifs_unavailable', 'GIF сейчас недоступны. Попробуйте позже');
+const unavailable = () => new ApiError(503, 'gifs_unavailable', 'GIF сейчас недоступны. Попробуйте позже', 'common.gifsUnavailable');
 
 export function registerGifsRoutes(app: FastifyInstance, { db, gifs, rateLimitPerMinute, cache = new MemoryGifCache() }: GifsDeps): void {
   const limiter = new PerAccountLimiter(rateLimitPerMinute);

@@ -1,17 +1,17 @@
 # Graph Report - Social_Network_KubSU  (2026-12-06)
 
 ## Corpus Check
-- 715 files · ~665,176 words
+- 718 files · ~676,673 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 6 file(s) not represented in the graph (top: (none) 2, .example 2, .wasm 1)
 
 ## Summary
-- 6327 nodes · 21407 edges · 202 communities (154 shown, 48 thin omitted)
+- 6462 nodes · 21422 edges · 242 communities (169 shown, 73 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 645 edges (avg confidence: 0.85)
 - Token cost: 0 input · 596,684 output
 
 ## Graph Freshness
-- Built from commit: `2911c112`
+- Built from commit: `3159260d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -20,27 +20,27 @@
 - moderation/service.ts
 - FullCatalogHome.tsx
 - dependencies
-- ChatListScreen.tsx
+- ShareHost.tsx
 - SellForm.tsx
-- Comments.tsx
+- ChatScreen.tsx
 - t
-- stories/stories.ts
-- seed.ts
-- Button
+- app.ts
+- client.ts
+- useSignedIn
 - withOwnMonths
 - modules/ads/service.ts
 - ref_vitest
-- t
-- StoryOverlayView.tsx
+- useReduceMotion
+- posts/service.ts
 - src/ads/ads.ts
 - Документы: запросы админки и аккаунта
 - Приложение: настройки Expo
 - StoryOverlayView.tsx
-- roles.ts
+- modules/forum/live.ts
 - forum/service.ts
-- AccountPages.tsx
+- auth.ts
 - lib/api.test.ts
-- MessageBubble.tsx
+- VoiceHome.tsx
 - core/routes.ts
 - Документы: три личности и качество
 - admin/service.ts
@@ -52,7 +52,7 @@
 - mobile/package.json
 - stories/service.ts
 - Группа 35
-- profile/service.ts
+- ref_zod
 - Группа 37
 - Группа 38
 - Группа 39
@@ -67,15 +67,15 @@
 - Группа 48
 - notifications/service.ts
 - persona/service.ts
-- request
+- rooms/api.ts
 - Группа 52
 - mocks/voice.ts
 - ChatComposer.tsx
-- profile.ts
-- admin.ts
+- forum-topic.tsx
+- likes/service.ts
 - Группа 57
 - ads.ts
-- profileCache.ts
+- SellForm.tsx
 - server/package.json
 - Группа 61
 - demoComments.ts
@@ -84,7 +84,7 @@
 - lib/push.ts
 - math
 - build
-- posts/api.test.ts
+- request
 - v
 - Группа 71
 - Группа 72
@@ -104,28 +104,28 @@
 - messages/service.ts
 - resources.ts
 - draco_decoder.js
-- app/friends.tsx
-- likes.ts
+- sort.ts
+- features/rooms/moderation.ts
 - Map3DScreen.tsx
-- JobForm.tsx
+- RentForm.tsx
 - commentThreads.ts
 - c
 - notifications.ts
 - build_campus.py
 - W
 - Scene.tsx
-- Props
+- blocks/service.ts
 - useComments
 - src/forum/forum.ts
-- filters.test.ts
+- filters.ts
 - JobForm.tsx
 - cone
 - map3d-osm.mjs
-- profile.ts
-- showToast
+- src/index.ts
+- messages/live.ts
 - build-addresses.py
 - VoiceMenu.tsx
-- BlockedBody.tsx
+- messages/messages.ts
 - corridors
 - AddressField.tsx
 - StoryCanvas.tsx
@@ -134,18 +134,18 @@
 - createRedisBus
 - signupForm.ts
 - gifsru.ts
-- AdDetailScreen.tsx
+- t
 - MapChrome.tsx
-- Emblem.tsx
+- settingsContent.ts
 - geo.ts
 - scripts
 - ads/api.ts
-- filters.ts
+- ads/store.ts
 - createWasm
 - ExceptionInfo
 - north_a_frame
 - dogleg
-- Map3DScreen.tsx
+- places.ts
 - A
 - @electric-sql/pglite
 - @types/node@^22.0.0
@@ -153,7 +153,7 @@
 - StoryEditor
 - notifications/format.test.ts
 - adDetail.ts
-- matchesAdFilters
+- messages/api.ts
 - friends/testData.ts
 - StoryFlow
 - PrivacyBody.tsx
@@ -161,20 +161,20 @@
 - 3D-карта: какие фото нужны
 - stairs
 - MediaScreen.tsx
-- devDependencies
+- thread.ts
 - korp_l
 - Props
-- persona.ts
+- ChatBubble.tsx
 - createLiveKitGateway
 - scripts
 - callRuntimeCallbacks
 - SessionContextValue
-- icons.tsx
-- ProfileForm.tsx
+- FormParts.tsx
+- type
 - eventsView.ts
 - Props
 - Shared
-- client.ts
+- events/service.ts
 - design-screen.md
 - PostWithCommentsProps
 - Props
@@ -184,17 +184,17 @@
 - emscripten_realloc_buffer
 - intArrayFromString
 - AvatarPhoto
-- useColors
+- Button
 - Английский: словарь терминов
 - Армянский: словарь терминов
 - Перевод интерфейса
 - TabBar.tsx
 - design-fixer-small.md
 - Options
-- StoryViewer
-- Props
-- setup
-- sortAdsData
+- StoryEditor.tsx
+- ServiceLogo.tsx
+- gifsru.ts
+- StoryControls.tsx
 - RoomControlsProps
 - scheduleExample.ts
 - Props
@@ -204,18 +204,58 @@
 - Props
 - QuickAction
 - Props
+- Greeting.tsx
 - devSessions.ts
-- BirthPicker.tsx
+- Props
+- weekSchedule.ts
 - CircleProps
-- toastStore.ts
+- NotificationsScreen.tsx
+- commentGifs.ts
 - CodeFieldProps
 - ConfirmDialogProps
 - ProfileFormProps
+- features/posts/live.ts
+- prefs.ts
 - LatestSaver
-- src/index.ts
+- react-native
+- createLatestSaver
+- mediaPath
+- i18n.test.mjs
+- verification.ts
+- shared/src/core/errors.ts
 - Перед запуском
+- AdsListData
 - Props
 - Props
+- ZoomPage
+- useLikes
+- buildTree
+- zoneProps
+- store
+- CommentListProps
+- PostCardProps
+- Props
+- Props
+- PressableAction
+- ListProps
+- Props
+- Props
+- Props
+- WheelProps
+- CatalogTile
+- CommentsCardProps
+- ProfilePostsProps
+- Props
+- PageDef
+- Stories
+- Storage
+- ButtonProps
+- ItemProps
+- PopoverProps
+- ProfileBodyProps
+- ProfileViewProps
+- SegmentedProps
+- StepScreenProps
 
 ## God Nodes (most connected - your core abstractions)
 1. `t()` - 600 edges
@@ -227,19 +267,19 @@
 7. `request()` - 151 edges
 8. `type` - 149 edges
 9. `ja()` - 144 edges
-10. `ApiError` - 131 edges
+10. `Button()` - 131 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Как работать` --references--> `purgeUnusedMedia()`  [INFERRED]
-  .claude/agents/db-architect.md → apps/server/src/maintenance.ts
 - `Как работать` --references--> `createTestContext()`  [INFERRED]
   .claude/agents/tester.md → apps/server/src/testing.ts
 - `Как делается часть: shared, сервер, тесты, приложение, браузер, документы` --semantically_similar_to--> `Конец задачи: pnpm check, merge main, статус «на проверке», /graphify, PR`  [INFERRED] [semantically similar]
   docs/NIGHT_PLAN.md → CLAUDE.md
-- `Как работать` --references--> `findProfileId()`  [INFERRED]
-  .claude/agents/api-builder.md → apps/server/src/core/profile/service.ts
+- `Как работать` --references--> `useFail()`  [INFERRED]
+  .claude/agents/app-connector.md → apps/mobile/src/lib/useFail.ts
 - `Как работать` --references--> `createTestContext()`  [INFERRED]
   .claude/agents/api-builder.md → apps/server/src/testing.ts
+- `Устройство проекта` --references--> `can()`  [INFERRED]
+  .claude/agents/api-builder.md → packages/shared/src/core/roles.ts
 
 ## Import Cycles
 - 2-file cycle: `apps/mobile/src/features/ads/districts.ts -> apps/mobile/src/features/ads/rent.ts -> apps/mobile/src/features/ads/districts.ts`
@@ -249,71 +289,71 @@
 - **Модули соцсети: комнаты, посты, лента, истории** — claude_mod_rooms, claude_mod_posts, claude_mod_feed, claude_mod_stories [EXTRACTED 0.95]
 - **Три личности: аккаунт, профиль, персона комнат** — docs_data_model_accounts, docs_data_model_profiles, docs_data_model_personas, docs_data_model_bridge [EXTRACTED 0.95]
 
-## Communities (202 total, 48 thin omitted)
+## Communities (242 total, 73 thin omitted)
 
 ### Community 0 - "posts/api.ts"
-Cohesion: 0.05
-Nodes (39): getFeed(), post, getCommentReplies(), commentsLiveUrl(), FINAL_CLOSE_CODES, parseLiveEvent(), useCommentEvents(), Call (+31 more)
+Cohesion: 0.06
+Nodes (33): getFeed(), post, FeedPage, mergeFirstPage(), COMMENT_REPLIES_PAGE_SIZE, COMMENT_REPLIES_PREVIEW, CommentRepliesPage, commentRepliesPageSchema (+25 more)
 
 ### Community 1 - "moderation/service.ts"
-Cohesion: 0.02
-Nodes (100): clockOptions, dayOptions, isInFuture(), kickButtonTitle(), kickFor(), minutesLeft(), muteFor(), noVotesText() (+92 more)
+Cohesion: 0.04
+Nodes (77): newPost(), newReportedPost(), DEV_EMAIL_ENCRYPTION_KEY, envSchema, flag, ScheduleConfig, VoiceConfig, isBanned() (+69 more)
 
 ### Community 2 - "FullCatalogHome.tsx"
-Cohesion: 0.07
-Nodes (48): CatalogScreen(), styles, AdRow(), formatAdPrice(), useAdsSearch(), AskGlyph(), BriefcaseGlyph(), ChatGlyph() (+40 more)
+Cohesion: 0.10
+Nodes (37): CatalogScreen(), styles, AdRow(), formatAdPrice(), useAdsSearch(), AskGlyph(), BriefcaseGlyph(), ChatGlyph() (+29 more)
 
 ### Community 3 - "dependencies"
 Cohesion: 0.12
 Nodes (16): dependencies, drizzle-orm@^0.45.4, expo-server-sdk@^8.0.0, fastify@^5.0.0, @fastify/cors@^11.0.0, @fastify/rate-limit@^11.3.0, livekit-server-sdk@^2.20.1, sharp@^0.35.5 (+8 more)
 
-### Community 4 - "ChatListScreen.tsx"
-Cohesion: 0.07
-Nodes (40): searchable(), SearchScreen(), loadMore(), note(), State, styles, share(), State (+32 more)
+### Community 4 - "ShareHost.tsx"
+Cohesion: 0.10
+Nodes (32): share(), EventSheet(), styles, getConversations(), sendMessage(), loadMore(), fromConversation(), Person (+24 more)
 
 ### Community 5 - "SellForm.tsx"
-Cohesion: 0.10
-Nodes (37): NewAd_sell(), contactFields(), formatPhone(), isPhoneComplete(), Messenger, messengerLink(), MESSENGERS, parsePhoneInput() (+29 more)
+Cohesion: 0.16
+Nodes (22): contactFields(), formatPhone(), isPhoneComplete(), Messenger, messengerLink(), MESSENGERS, parsePhoneInput(), PHONE_DIGITS (+14 more)
 
-### Community 6 - "Comments.tsx"
-Cohesion: 0.05
-Nodes (65): AdsMenuButton(), styles, AdsListData, FilterMultiRow(), InlineSelect(), MyAdItem, MyAdsScreen(), Row() (+57 more)
+### Community 6 - "ChatScreen.tsx"
+Cohesion: 0.03
+Nodes (138): FriendsScreen(), accept(), confirmRemove(), decline(), goTo(), tabLabel(), State, styles (+130 more)
 
 ### Community 7 - "t"
-Cohesion: 0.05
-Nodes (76): AdminRoute(), AdminList(), AdminScreen(), ListProps, LogSection(), PostsSection(), RoomsSection(), Section (+68 more)
+Cohesion: 0.06
+Nodes (58): AdminRoute(), AdminList(), AdminScreen(), LogSection(), PostsSection(), RoomsSection(), Section, SECTIONS (+50 more)
 
-### Community 8 - "stories/stories.ts"
-Cohesion: 0.07
-Nodes (26): createPhotoStoryRequestSchema, createStoryReplyRequestSchema, createStoryRequestSchema, createTextStoryRequestSchema, itemId, place, Story, STORY_CAPTION_MAX (+18 more)
+### Community 8 - "app.ts"
+Cohesion: 0.03
+Nodes (57): AppDeps, buildApp(), errorBody(), VapidConfig, ErrorText, FILE_TOO_LARGE, FILE_TYPE, INTERNAL (+49 more)
 
-### Community 9 - "seed.ts"
-Cohesion: 0.07
-Nodes (15): ALLOWED, codeFiles(), flatten(), load(), localesDir, src, serverDir, DEV_PEOPLE (+7 more)
+### Community 9 - "client.ts"
+Cohesion: 0.06
+Nodes (37): serverDir, AccountStanding, dateFormat, deleteAccount(), deletePersonaOfAccount(), findPersonaId(), getOrCreatePersonaId(), createInviteCode() (+29 more)
 
-### Community 10 - "Button"
-Cohesion: 0.05
-Nodes (82): AdScreen(), ComposeScreen(), addAssets(), cancel(), close(), pickFromGallery(), takePhoto(), Picked (+74 more)
+### Community 10 - "useSignedIn"
+Cohesion: 0.06
+Nodes (59): ComposeScreen(), cancel(), close(), publish(), takePhoto(), Picked, styles, useGuestExit() (+51 more)
 
 ### Community 12 - "modules/ads/service.ts"
-Cohesion: 0.11
-Nodes (45): blockSidesOf(), adContacts, adFavorites, adViews, idParam, listQuerySchema, pageQuerySchema, registerAdsRoutes() (+37 more)
+Cohesion: 0.09
+Nodes (45): adContacts, adFavorites, adViews, idParam, listQuerySchema, pageQuerySchema, registerAdsRoutes(), statsQuerySchema (+37 more)
 
 ### Community 13 - "ref_vitest"
 Cohesion: 0.02
-Nodes (124): now, newPost(), newReportedPost(), sourceFiles(), loadConfig(), AccountStanding, dateFormat, isBanned() (+116 more)
+Nodes (76): now, sourceFiles(), loadConfig(), resetCredentialAttempts(), STUDENT, STUDENT, TEACHER, Group (+68 more)
 
-### Community 14 - "t"
-Cohesion: 0.05
-Nodes (60): formatDate(), birthLine(), COURSES, EditProfile(), goTo(), toBirth(), ErrorLine(), FadeText() (+52 more)
+### Community 14 - "useReduceMotion"
+Cohesion: 0.04
+Nodes (64): ProfileEditScreen(), PhotoViewer(), isMouseEvent(), Thumb(), RoleIcon(), styles, ageOn(), formatDate() (+56 more)
 
-### Community 15 - "StoryOverlayView.tsx"
-Cohesion: 0.16
-Nodes (12): DEFAULT_PHOTO, mono, OverlayCanvas(), PhotoBackdrop(), Placed(), script, serif, StrokeItem (+4 more)
+### Community 15 - "posts/service.ts"
+Cohesion: 0.06
+Nodes (72): isBlockedEitherWay(), notBlockedWith(), unlessBlocked(), userNotFound(), idParam, registerFriendsRoutes(), accountOf(), me() (+64 more)
 
 ### Community 16 - "src/ads/ads.ts"
-Cohesion: 0.05
-Nodes (35): AD_ADDRESS_LIMIT, AD_AREA_LIMIT, AD_COMPANY_LIMIT, AD_DESCRIPTION_LIMIT, AD_FLOOR_LIMIT, AD_JOB_PHOTOS_LIMIT, AD_LIFETIME_DAYS, AD_PHOTOS_LIMIT (+27 more)
+Cohesion: 0.07
+Nodes (25): AD_ADDRESS_LIMIT, AD_AREA_LIMIT, AD_COMPANY_LIMIT, AD_DESCRIPTION_LIMIT, AD_FLOOR_LIMIT, AD_JOB_PHOTOS_LIMIT, AD_PHOTOS_LIMIT, AD_PRICE_LIMIT (+17 more)
 
 ### Community 17 - "Документы: запросы админки и аккаунта"
 Cohesion: 0.09
@@ -324,32 +364,32 @@ Cohesion: 0.08
 Nodes (24): backgroundColor, backgroundImage, foregroundImage, monochromeImage, adaptiveIcon, predictiveBackGestureEnabled, typedRoutes, expo (+16 more)
 
 ### Community 19 - "StoryOverlayView.tsx"
-Cohesion: 0.08
-Nodes (37): CHROME_DIM, CHROME_ICON, chromeText, styles, clamp01(), ColorRow(), HueSlider(), set() (+29 more)
+Cohesion: 0.09
+Nodes (34): clamp01(), clampSize(), INK_PALETTE, isLight(), scaledFont(), sliderToValue(), TEST_TRACKS, textBackground() (+26 more)
 
-### Community 20 - "roles.ts"
-Cohesion: 0.18
-Nodes (11): CAPABILITIES, ROLE_LABEL, roleSchema, normalizeSearch(), parsePeopleQuery(), PEOPLE_SEARCH_MAX, PEOPLE_SEARCH_MIN, PEOPLE_SEARCH_PAGE_SIZE (+3 more)
+### Community 20 - "modules/forum/live.ts"
+Cohesion: 0.05
+Nodes (36): findAdmin(), findProfileId(), BusHandler, PRESENCE_REFRESH_MS, PRESENCE_TTL_MS, RealtimeBus, viewerOf(), channelOf() (+28 more)
 
 ### Community 21 - "forum/service.ts"
-Cohesion: 0.03
-Nodes (146): hasBlocked(), isBlockedEitherWay(), notBlockedBy(), unlessBlocked(), userNotFound(), canSeeContent(), privateAccount(), visibleAuthor() (+138 more)
+Cohesion: 0.05
+Nodes (77): hasBlocked(), notBlockedBy(), cleanFileName(), matchesType(), nameForType(), TYPE_EXTENSIONS, notifySafely(), publishForumEvent() (+69 more)
 
-### Community 22 - "AccountPages.tsx"
-Cohesion: 0.09
-Nodes (40): voteBusyHint(), Mode, ParticipantActions(), styles, Props, SpeakingRing(), styles, Tile() (+32 more)
+### Community 22 - "auth.ts"
+Cohesion: 0.05
+Nodes (40): AccountDeleteRequest, accountDeleteRequestSchema, AccountDeleteStartRequest, accountDeleteStartRequestSchema, AccountResponse, accountResponseSchema, AuthPasswordLoginRequest, authPasswordLoginRequestSchema (+32 more)
 
 ### Community 23 - "lib/api.test.ts"
-Cohesion: 0.19
-Nodes (16): fetchHealth(), getProfile(), getPushConfig(), subscribePush(), privacy, profile, unsubscribePush(), base64UrlToBytes() (+8 more)
+Cohesion: 0.20
+Nodes (15): fetchHealth(), getPushConfig(), subscribePush(), privacy, profile, unsubscribePush(), base64UrlToBytes(), currentSubscription() (+7 more)
 
-### Community 24 - "MessageBubble.tsx"
-Cohesion: 0.08
-Nodes (34): MediaRoute(), getMedia(), AttachmentsBlock(), GifBlock(), photoUri(), ShareBlock(), styles, toAttachments() (+26 more)
+### Community 24 - "VoiceHome.tsx"
+Cohesion: 0.07
+Nodes (41): LoginScreen(), byCode(), submit(), styles, GENDERS, SignupScreen(), submit(), styles (+33 more)
 
 ### Community 25 - "core/routes.ts"
 Cohesion: 0.04
-Nodes (125): Config, deleteAccount(), changePassword(), checkCurrentPassword(), codeAlreadySent(), confirmAccountDeletion(), countAttempt(), finishPasswordSetup() (+117 more)
+Nodes (127): Config, forbidden(), getAccountStanding(), requireCapability(), requireNotBanned(), changePassword(), checkCurrentPassword(), codeAlreadySent() (+119 more)
 
 ### Community 26 - "Документы: три личности и качество"
 Cohesion: 0.10
@@ -357,7 +397,7 @@ Nodes (22): Три личности: аккаунт, профиль соцсет
 
 ### Community 27 - "admin/service.ts"
 Cohesion: 0.06
-Nodes (55): AdminRouteDeps, idParam, PersonaParams, ProfileParams, registerAdminRoutes(), whoIs(), ReportParams, statusQuery (+47 more)
+Nodes (56): AdminRouteDeps, idParam, PersonaParams, ProfileParams, registerAdminRoutes(), whoIs(), ReportParams, statusQuery (+48 more)
 
 ### Community 28 - "devDependencies"
 Cohesion: 0.12
@@ -372,8 +412,8 @@ Cohesion: 0.13
 Nodes (19): Правила импорта: модуль → ядро; feed берёт из posts и stories, Структура кода: lib/ui — ядро, features/<модуль> — модули, Деление на ядро и модули; зависимости только модуль → ядро, Модуль «Лента» (единственный, кому можно обращаться к другому модулю), Модуль «Посты», Модуль «Голосовые комнаты», Модуль «Истории» (24 часа, maintenance.ts), requireProfile — «кто я» для модулей соцсети (+11 more)
 
 ### Community 31 - "i18n/index.ts"
-Cohesion: 0.08
-Nodes (32): SettingsScreen(), styles, ThemeBody(), styles, apply(), connectLanguageStorage(), listeners, setLanguage() (+24 more)
+Cohesion: 0.06
+Nodes (47): SettingsScreen(), styles, ThemeBody(), line(), MoonGlyph(), styles, SunGlyph(), WelcomeCorner() (+39 more)
 
 ### Community 32 - "Группа 32"
 Cohesion: 0.12
@@ -381,19 +421,19 @@ Nodes (18): Экраны вне вкладок: login, verify, profile/setup, po
 
 ### Community 33 - "mobile/package.json"
 Cohesion: 0.04
-Nodes (63): dependencies, @app/shared@workspace:*, expo@~58.0.26, expo-blur@~58.0.6, expo-camera@~58.0.14, expo-clipboard@~58.0.4, expo-constants@~58.0.16, expo-device@~58.0.5 (+55 more)
+Nodes (76): dependencies, @app/shared@workspace:*, expo@~58.0.26, expo-blur@~58.0.6, expo-camera@~58.0.14, expo-clipboard@~58.0.4, expo-constants@~58.0.16, expo-device@~58.0.5 (+68 more)
 
 ### Community 34 - "stories/service.ts"
-Cohesion: 0.07
-Nodes (47): purgeExpiredMailChanges(), findAbandonedGuestIds(), blockedIdsOf(), friendIdsOf(), deleteMedia(), MediaDeps, purgeOldNotifications(), dmAttachments (+39 more)
+Cohesion: 0.03
+Nodes (87): purgeExpiredMailChanges(), findAbandonedGuestIds(), blockedIdsOf(), friendIdsOf(), deleteMedia(), purgeOldNotifications(), removeNotificationsFor(), adPhotos (+79 more)
 
 ### Community 35 - "Группа 35"
 Cohesion: 0.13
 Nodes (17): dependencies, zod@^4.0.0, devDependencies, typescript@~6.0.3, vitest@^4.0.0, typescript, vitest, zod (+9 more)
 
-### Community 36 - "profile/service.ts"
-Cohesion: 0.08
-Nodes (47): forbidden(), getAccountStanding(), requireCapability(), requireNotBanned(), unauthorized(), friendCountOf(), cleanFileName(), matchesType() (+39 more)
+### Community 36 - "ref_zod"
+Cohesion: 0.13
+Nodes (17): addAssets(), pickFromGallery(), photoIdsFor(), uploadFile(), deliver(), retry(), uploadCropped(), uploadMedia() (+9 more)
 
 ### Community 37 - "Группа 37"
 Cohesion: 0.12
@@ -428,12 +468,12 @@ Cohesion: 0.13
 Nodes (14): engines, node, name, packageManager, private, scripts, check, db:seed (+6 more)
 
 ### Community 46 - "voice.web.ts"
-Cohesion: 0.13
-Nodes (12): livekit-client@^2.25.0, call, voiceSupported, listParticipants(), ROOM_EVENTS, toParticipant(), useCall(), voiceSupported (+4 more)
+Cohesion: 0.15
+Nodes (10): call, voiceSupported, listParticipants(), ROOM_EVENTS, toParticipant(), useCall(), voiceSupported, Call (+2 more)
 
 ### Community 47 - "FilterSheet.tsx"
-Cohesion: 0.07
-Nodes (55): AdFilters, asksAudienceIn(), countActive(), emptyFilters(), FILTER_CATEGORIES, FilterCategory, filterCategoryOf(), FilterGroup (+47 more)
+Cohesion: 0.09
+Nodes (48): asksAudienceIn(), countActive(), emptyFilters(), FILTER_CATEGORIES, FilterCategory, filterCategoryOf(), FilterGroup, groupKey() (+40 more)
 
 ### Community 48 - "Группа 48"
 Cohesion: 0.17
@@ -441,15 +481,15 @@ Nodes (12): Остановка: закончился лимит около 06:35
 
 ### Community 49 - "notifications/service.ts"
 Cohesion: 0.06
-Nodes (70): notBlockedWith(), onBlock(), idParam, registerFriendsRoutes(), accountOf(), me(), allows(), areFriends() (+62 more)
+Nodes (33): listQuery, noProfile(), registerNotificationsRoutes(), myProfile(), session(), ACTIONS, ALWAYS_ON_NOTIFICATION_TYPES, badRequest() (+25 more)
 
 ### Community 50 - "persona/service.ts"
 Cohesion: 0.15
 Nodes (15): changeAvailableAt(), getPersona(), loadPersona(), nicknameTaken(), setNickname(), toResponse(), checkNickname(), NICKNAME_CHANGE_INTERVAL_DAYS (+7 more)
 
-### Community 51 - "request"
-Cohesion: 0.07
-Nodes (40): toggleHand(), banAccount(), banFromRooms(), closeRoomReport(), dismissPostReport(), liftRoomsBan(), listAdminLog(), listPostReports() (+32 more)
+### Community 51 - "rooms/api.ts"
+Cohesion: 0.08
+Nodes (28): toggleHand(), castBallot(), getPersona(), getRoomState(), getSlots(), joinRoom(), leaveRoom(), reportToAdmins() (+20 more)
 
 ### Community 52 - "Группа 52"
 Cohesion: 0.24
@@ -460,28 +500,28 @@ Cohesion: 0.11
 Nodes (25): VoiceScreen(), buzz(), VoiceHome(), join(), onMic(), ADJECTIVES, ANCHOR, ANIMALS (+17 more)
 
 ### Community 54 - "ChatComposer.tsx"
+Cohesion: 0.10
+Nodes (33): BubbleAttachments(), DraftStrip(), FileBadge(), FileCard(), RemoveButton(), styles, Attachment, attachmentId() (+25 more)
+
+### Community 55 - "forum-topic.tsx"
+Cohesion: 0.12
+Nodes (23): ForumTopicScreen(), back(), openFile(), remove(), Scroller, styles, categoryLabel(), isMe() (+15 more)
+
+### Community 56 - "likes/service.ts"
 Cohesion: 0.07
-Nodes (50): publish(), photoIdsFor(), uploadForumFile(), BubbleAttachments(), DraftStrip(), FileBadge(), FileCard(), RemoveButton() (+42 more)
-
-### Community 55 - "profile.ts"
-Cohesion: 0.10
-Nodes (18): dateOnlySchema, DEFAULT_PROFILE_PRIVACY, myProfileResponseSchema, PrivacyResponse, PROFILE_COURSE_MAX, PROFILE_DEPARTMENT_MAX, PROFILE_FACULTY_MAX, PROFILE_LINK_MAX (+10 more)
-
-### Community 56 - "admin.ts"
-Cohesion: 0.10
-Nodes (19): ADMIN_ACCOUNT_BAN_MAX_DAYS, ADMIN_ACTION_LABEL, ADMIN_ACTIONS, ADMIN_PAGE_SIZE, ADMIN_ROOMS_BAN_MAX_DAYS, AdminAccountBanRequest, AdminAction, adminLogEntrySchema (+11 more)
+Nodes (16): ProfileRef, registerLikesRoutes(), meOf(), Cursor, cursorSchema, decodeCursor(), Found, getMyLike() (+8 more)
 
 ### Community 57 - "Группа 57"
 Cohesion: 0.29
 Nodes (6): compilerOptions, noUncheckedIndexedAccess, strict, extends, include, expo/tsconfig.base
 
 ### Community 58 - "ads.ts"
-Cohesion: 0.07
-Nodes (45): ListSection(), SectionScreen(), styles, AdRowProps, styles, AD_CATEGORIES, AD_DESCRIPTION_MAX, AD_DISTRICT_MAX (+37 more)
+Cohesion: 0.06
+Nodes (42): SectionScreen(), AD_CATEGORIES, AD_DESCRIPTION_MAX, AD_DISTRICT_MAX, AD_FILTERS, AD_PHOTOS_MAX, AD_PRICE_MAX, AD_SECTIONS (+34 more)
 
-### Community 59 - "profileCache.ts"
-Cohesion: 0.17
-Nodes (14): DateParts, fromIsoDate(), toIsoDate(), DEFAULT_EXTRAS, parseBirth(), parseExtras(), ProfileExtras, current (+6 more)
+### Community 59 - "SellForm.tsx"
+Cohesion: 0.12
+Nodes (26): NewAd_sell(), CategorySheet(), back(), choose(), go(), PhotoRow(), categoryLabel(), digitsOf() (+18 more)
 
 ### Community 60 - "server/package.json"
 Cohesion: 0.18
@@ -492,12 +532,12 @@ Cohesion: 0.40
 Nodes (4): allowBuilds, esbuild, nodeLinker, packages
 
 ### Community 62 - "demoComments.ts"
-Cohesion: 0.13
-Nodes (16): commentGifOf(), GIF_PLACEHOLDER, gifs, listeners, rememberCommentGif(), subscribe(), gif, useCommentGif() (+8 more)
+Cohesion: 0.20
+Nodes (8): rememberReply(), build(), DEMO_POST_AUTHOR, demoFields(), make(), minutesAgo(), people, useDemoComments()
 
 ### Community 65 - "lib/push.ts"
-Cohesion: 0.23
-Nodes (17): registerPushDevice(), removePushDevice(), key(), readDevice(), sessionMark(), writeDevice(), PushSetup(), enable() (+9 more)
+Cohesion: 0.17
+Nodes (21): expo-notifications@~58.1.11, registerPushDevice(), removePushDevice(), key(), readDevice(), sessionMark(), writeDevice(), safePushPath() (+13 more)
 
 ### Community 66 - "math"
 Cohesion: 0.07
@@ -507,9 +547,9 @@ Nodes (28): area2(), road_length(), center_block(), P(), Q(), cut_facade(), back
 Cohesion: 0.06
 Nodes (22): bench(), bench_plain(), build(), clear_of_extras(), free(), on_drive(), paved(), wall_gap() (+14 more)
 
-### Community 68 - "posts/api.test.ts"
-Cohesion: 0.11
-Nodes (16): deleteComment(), deletePost(), getPost(), likePost(), reportComment(), author, comment, post (+8 more)
+### Community 68 - "request"
+Cohesion: 0.06
+Nodes (41): deleteComment(), deletePost(), getPost(), getProfilePosts(), likePost(), reportComment(), reportPost(), author (+33 more)
 
 ### Community 69 - "v"
 Cohesion: 0.14
@@ -528,8 +568,8 @@ Cohesion: 0.15
 Nodes (40): Aa(), ac(), bc(), $c(), cc(), $d(), Da(), Dd() (+32 more)
 
 ### Community 84 - "terrain.ts"
-Cohesion: 0.08
-Nodes (48): obstacleOf(), boxOf(), pointsOf(), bounds, square, indoor, pitches, ModelPlace (+40 more)
+Cohesion: 0.10
+Nodes (39): bounds, square, ModelPlace, CHURCH_VIEW, CORRIDOR2_VIEW, CORRIDOR_VIEW, CUBE_VIEW, DOORS (+31 more)
 
 ### Community 85 - "AvatarCropper.tsx"
 Cohesion: 0.11
@@ -537,39 +577,39 @@ Nodes (35): AvatarCropper(), animate(), done(), flip(), reset(), settle(), show(
 
 ### Community 86 - "messages/service.ts"
 Cohesion: 0.03
-Nodes (127): nameForType(), TYPE_EXTENSIONS, readMedia(), findProfileId(), BusHandler, PRESENCE_REFRESH_MS, PRESENCE_TTL_MS, RealtimeBus (+119 more)
+Nodes (78): readMedia(), registerMessagesSocket(), Deps, idParam, registerMessagesRoutes(), accountOf(), me(), adVisibleTo() (+70 more)
 
 ### Community 88 - "draco_decoder.js"
 Cohesion: 0.08
 Nodes (24): AttributeOctahedronTransform(), AttributeQuantizationTransform(), AttributeTransformData(), castObject(), Decoder(), DecoderBuffer(), destroy(), DracoFloat32Array() (+16 more)
 
-### Community 89 - "app/friends.tsx"
-Cohesion: 0.08
-Nodes (25): FriendsScreen(), accept(), confirmRemove(), decline(), goTo(), tabLabel(), add(), setFriendship() (+17 more)
+### Community 89 - "sort.ts"
+Cohesion: 0.20
+Nodes (7): DEFAULT_SORT, SORT_OPTIONS, Sortable, SortMode, sortPeople(), names(), PEOPLE
 
-### Community 90 - "likes.ts"
-Cohesion: 0.18
-Nodes (12): getMyLike(), authorSchema, LIKE_TARGETS, LIKE_TEXT_MAX, LikedItemResponse, likedItemResponseSchema, likedItemSchema, LIKES_FILTERS (+4 more)
+### Community 90 - "features/rooms/moderation.ts"
+Cohesion: 0.09
+Nodes (25): clockOptions, dayOptions, muteFor(), voteHint(), votesWord(), ActiveVote, activeVoteSchema, AUTOBAN_DAYS (+17 more)
 
 ### Community 91 - "Map3DScreen.tsx"
-Cohesion: 0.12
-Nodes (21): BODY_RADIUS, Controls, EYE_HEIGHT, FOV, MapMode, WALK_SPEED, Box, clamp() (+13 more)
+Cohesion: 0.10
+Nodes (26): BODY_RADIUS, Controls, createControls(), EYE_HEIGHT, FOV, MapMode, WALK_SPEED, clamp() (+18 more)
 
-### Community 92 - "JobForm.tsx"
-Cohesion: 0.06
-Nodes (68): NewAd_job(), NewAd_rent(), NewAd_service(), NewTopicScreen(), AddressField(), styles, getAddressIndex(), CategorySheet() (+60 more)
+### Community 92 - "RentForm.tsx"
+Cohesion: 0.10
+Nodes (35): NewAd_rent(), AddressField(), styles, Collapsible(), DISTRICTS, DistrictSheet(), Audience, DistrictChoice (+27 more)
 
 ### Community 93 - "commentThreads.ts"
-Cohesion: 0.16
-Nodes (13): ancestorsOf(), buildTree(), own(), parentNode(), setDepth(), setMissing(), trueDepth(), MAX_DEPTH (+5 more)
+Cohesion: 0.20
+Nodes (9): ancestorsOf(), MAX_DEPTH, parentOfComment(), parents, REPLIES_SHOWN, TreeNode, visibleReplies(), withoutBlocked() (+1 more)
 
 ### Community 94 - "c"
 Cohesion: 0.11
 Nodes (47): c(), Ba(), Ca(), Cg(), Db(), Df(), Dg(), Eb() (+39 more)
 
 ### Community 95 - "notifications.ts"
-Cohesion: 0.10
-Nodes (23): expoTokenSchema, MarkNotificationsReadRequest, markNotificationsReadRequestSchema, NOT_CONNECTED_NOTIFICATION_TYPES, NOTIFICATION_GROUPS, NOTIFICATION_TYPES, notificationItemSchema, NOTIFICATIONS_PAGE_SIZE (+15 more)
+Cohesion: 0.08
+Nodes (30): getNotifications(), getNotificationSettings(), saveNotificationSettings(), more(), okResponseSchema, expoTokenSchema, MarkNotificationsReadRequest, markNotificationsReadRequestSchema (+22 more)
 
 ### Community 96 - "build_campus.py"
 Cohesion: 0.13
@@ -581,23 +621,27 @@ Nodes (22): church(), block(), G(), GK(), quad(), rect(), vec(), dome() (+14 mor
 
 ### Community 98 - "Scene.tsx"
 Cohesion: 0.08
-Nodes (26): clampOrbit(), orbitEye(), alive(), CLEAR_GLASS, clouds(), cubeMaterial, cubeTilt, cubeUniforms (+18 more)
+Nodes (26): friction(), orbitEye(), alive(), CLEAR_GLASS, clouds(), cubeMaterial, cubeTilt, cubeUniforms (+18 more)
+
+### Community 99 - "blocks/service.ts"
+Cohesion: 0.09
+Nodes (18): block(), BlockCleanup, canMessage(), cleanups, cursorSchema, decodeCursor(), eitherWay(), listBlocked() (+10 more)
 
 ### Community 100 - "useComments"
-Cohesion: 0.23
-Nodes (14): getComments(), flatten(), merge(), remember(), rootOf(), useComments(), drop(), hasMoreReplies() (+6 more)
+Cohesion: 0.20
+Nodes (15): getCommentReplies(), setCommentLike(), flatten(), merge(), remember(), rootOf(), useComments(), drop() (+7 more)
 
 ### Community 101 - "src/forum/forum.ts"
 Cohesion: 0.05
-Nodes (46): addForumMessage(), createForumTopic(), deleteForumMessage(), deleteForumTopic(), extendForumTopic(), forumLiveUrl(), getForumThread(), getForumTopics() (+38 more)
+Nodes (49): addForumMessage(), createForumTopic(), deleteForumMessage(), deleteForumTopic(), extendForumTopic(), forumLiveUrl(), getForumThread(), getForumTopics() (+41 more)
 
-### Community 102 - "filters.test.ts"
-Cohesion: 0.14
-Nodes (16): AdFiltersData, adFiltersSchema, countActiveFilters(), emptyAdFilters(), fold(), matchesAdQuery(), selectFilterCategory(), ad() (+8 more)
+### Community 102 - "filters.ts"
+Cohesion: 0.07
+Nodes (45): AdData, ItemDetailsData, JobDetailsData, RentDetailsData, serviceAsksAudience(), ServiceDetailsData, adComparablePrice(), adDistrict() (+37 more)
 
 ### Community 103 - "JobForm.tsx"
-Cohesion: 0.09
-Nodes (28): cardPrice(), Employment, EMPLOYMENTS, emptyJobDraft(), formatSalary(), hasSalary(), isJobTouched(), JOB_ADDRESS_MAX (+20 more)
+Cohesion: 0.13
+Nodes (28): cardPrice(), EMPLOYMENTS, emptyJobDraft(), formatSalary(), hasSalary(), isJobReady(), isJobTouched(), JOB_ADDRESS_MAX (+20 more)
 
 ### Community 104 - "cone"
 Cohesion: 0.12
@@ -607,25 +651,25 @@ Nodes (21): bush(), cone(), gazebo(), hall(), block(), box(), diploma(), flat() 
 Cohesion: 0.08
 Nodes (24): bounds, BOX, buildings, centerInside(), clipLine(), context, fence, FENCE_WAYS (+16 more)
 
-### Community 106 - "profile.ts"
-Cohesion: 0.07
-Nodes (28): endOtherSessions(), getLoginHistory(), Audience, AUDIENCES, audienceSchema, EndSessionsResponse, endSessionsResponseSchema, friendItemSchema (+20 more)
+### Community 106 - "src/index.ts"
+Cohesion: 0.02
+Nodes (99): getFriendRequests(), getFriends(), getMentionable(), getProfileFriends(), getMyLike(), likedContext(), likedHref(), now (+91 more)
 
-### Community 107 - "showToast"
-Cohesion: 0.03
-Nodes (100): run(), ChatRoute(), MessagesScreen(), adTypeOf(), openSeller(), clearHistory(), deleteMessage(), downloadFile() (+92 more)
+### Community 107 - "messages/live.ts"
+Cohesion: 0.15
+Nodes (21): getUnread(), socketUrl(), clearTyping(), connect(), connected, handle(), Listener, listeners (+13 more)
 
 ### Community 108 - "build-addresses.py"
 Cohesion: 0.11
 Nodes (14): decode(), is_street(), main(), natural_key(), read_csv(), split_street(), audit(), road_gap() (+6 more)
 
 ### Community 109 - "VoiceMenu.tsx"
-Cohesion: 0.07
-Nodes (38): createStyles(), Orb(), OrbProps, useLoop(), RoomEntry(), handlePress(), styles, describeRooms() (+30 more)
+Cohesion: 0.08
+Nodes (34): Round(), styles, styles, createStyles(), Orb(), OrbProps, useLoop(), RoomEntry() (+26 more)
 
-### Community 110 - "BlockedBody.tsx"
-Cohesion: 0.20
-Nodes (14): run(), blockUser(), getBlocked(), unblockUser(), emit(), markBlocked(), markUnblocked(), confirm() (+6 more)
+### Community 110 - "messages/messages.ts"
+Cohesion: 0.06
+Nodes (29): attachmentRef, CANNOT_WRITE_REASONS, CannotWriteReason, cannotWriteReasonSchema, ClientEvent, CONVERSATIONS_PAGE_SIZE, DeleteMessageRequest, EditMessageRequest (+21 more)
 
 ### Community 111 - "corridors"
 Cohesion: 0.17
@@ -633,59 +677,59 @@ Nodes (24): corridors(), arrow(), bench(), block(), board(), box(), cooler(), do
 
 ### Community 112 - "AddressField.tsx"
 Cohesion: 0.15
-Nodes (21): AddressData, AddressIndex, buildIndex(), districtOf(), highlight(), IndexedStreet, KnownDistrict, matchesAll() (+13 more)
+Nodes (22): AddressData, AddressIndex, buildIndex(), districtOf(), getAddressIndex(), highlight(), IndexedStreet, KnownDistrict (+14 more)
 
 ### Community 113 - "StoryCanvas.tsx"
-Cohesion: 0.06
-Nodes (32): react-native-gesture-handler@~3.3.0, Animed(), CanvasPhoto, CanvasTrash, Layered(), light(), medium(), ObjectProps (+24 more)
+Cohesion: 0.09
+Nodes (18): Animed(), CanvasPhoto, CanvasTrash, Layered(), light(), medium(), ObjectProps, PHOTO_ID (+10 more)
 
 ### Community 114 - "features/forum/forum.ts"
-Cohesion: 0.05
-Nodes (72): ForumTopicScreen(), back(), openFile(), remove(), Scroller, styles, attachmentsPreview(), blockedMessage() (+64 more)
+Cohesion: 0.09
+Nodes (28): buildChat(), ChatItem, dayLabel(), dayStart(), GROUP_MINUTES, participantsLine(), sameDay(), countdown() (+20 more)
 
 ### Community 115 - "gif/gifs.ts"
-Cohesion: 0.18
-Nodes (11): fetchGifs(), loadMore(), onScroll(), appendGifs(), fromServerGif(), searchTestGifs(), ShownGif, splitColumns() (+3 more)
+Cohesion: 0.12
+Nodes (17): fetchGifs(), loadMore(), onScroll(), appendGifs(), fromServerGif(), searchTestGifs(), ShownGif, splitColumns() (+9 more)
 
 ### Community 116 - "createRedisBus"
 Cohesion: 0.22
 Nodes (3): ioredis@^6.1.1, createRedisBus(), ioredis
 
 ### Community 117 - "signupForm.ts"
-Cohesion: 0.11
-Nodes (22): SIGNUP_STEPS, SignupRole, toSignup(), displayNameOf(), emptySignupValues, Gender, nameError(), SignupErrors (+14 more)
+Cohesion: 0.06
+Nodes (43): BirthDatePicker(), change(), fix(), dateOf(), Wheel(), onScroll(), settle(), SIGNUP_STEPS (+35 more)
 
 ### Community 118 - "gifsru.ts"
-Cohesion: 0.09
-Nodes (19): GifCache, MemoryGifCache, PerAccountLimiter, createGifsRuProvider(), call(), load(), login(), tokenOf() (+11 more)
+Cohesion: 0.13
+Nodes (9): GifCache, MemoryGifCache, PerAccountLimiter, GifProvider, GifsDeps, FakeGifs, GifsPage, gifsSearchQuerySchema (+1 more)
 
-### Community 119 - "AdDetailScreen.tsx"
-Cohesion: 0.12
-Nodes (28): adsCountText(), sinceText(), ActionButton(), AmenityGrid(), Badges(), BottomBar(), ExpandableText(), HomeStats() (+20 more)
+### Community 119 - "t"
+Cohesion: 0.04
+Nodes (89): MyAdsRoute(), run(), create(), FriendsOfScreen(), action(), add(), setFriendship(), run() (+81 more)
 
 ### Community 120 - "MapChrome.tsx"
-Cohesion: 0.10
-Nodes (24): CHIP_SLOP, EdgeFade(), Glass(), MapChrome(), Props, styles, TopGlyph(), WalkGlyph() (+16 more)
+Cohesion: 0.14
+Nodes (14): CHIP_SLOP, EdgeFade(), Glass(), MapChrome(), Props, styles, TopGlyph(), WalkGlyph() (+6 more)
 
-### Community 121 - "Emblem.tsx"
-Cohesion: 0.12
-Nodes (19): expo-sensors@~58.0.5, line(), OrbitIcon(), OrbitIconName, Dot, DOTS, Emblem(), Frame (+11 more)
+### Community 121 - "settingsContent.ts"
+Cohesion: 0.05
+Nodes (45): line(), OrbitIcon(), OrbitIconName, AboutBody(), share(), SocialsPage(), styles, openLink() (+37 more)
 
 ### Community 122 - "geo.ts"
-Cohesion: 0.33
-Nodes (11): isBlocked(), near(), Obstacle, walk(), closestOnSegment(), inPolygon(), groundHeight(), inZone() (+3 more)
+Cohesion: 0.20
+Nodes (16): isBlocked(), near(), Obstacle, walk(), Box, centroid(), closestOnSegment(), inPolygon() (+8 more)
 
 ### Community 123 - "scripts"
 Cohesion: 0.29
 Nodes (7): scripts, db:seed, db:studio, dev, start, test, typecheck
 
 ### Community 124 - "ads/api.ts"
-Cohesion: 0.05
-Nodes (50): FavoritesRoute(), AdsQuery, countAds(), createAd(), deleteAd(), getAd(), getAds(), getAdStats() (+42 more)
+Cohesion: 0.08
+Nodes (30): AdFilters, AdsQuery, countAds(), createAd(), deleteAd(), getAd(), getAds(), getAdStats() (+22 more)
 
-### Community 125 - "filters.ts"
-Cohesion: 0.14
-Nodes (13): ItemDetailsData, JobDetailsData, RentDetailsData, serviceAsksAudience(), ServiceDetailsData, asksAudienceIn(), FILTER_CATEGORY_IDS, FilterCategoryId (+5 more)
+### Community 125 - "ads/store.ts"
+Cohesion: 0.10
+Nodes (22): FavoritesRoute(), getFavorites(), getMyAds(), EMPTY, emptyFiltersForSearch, known, listeners, ListState (+14 more)
 
 ### Community 126 - "createWasm"
 Cohesion: 0.16
@@ -699,45 +743,45 @@ Nodes (8): bridge_shell(), I(), bridges(), north_a(), north_a_frame(), I(), nort
 Cohesion: 0.16
 Nodes (8): dogleg(), block(), box(), I(), O(), zone(), north_l(), Part
 
-### Community 130 - "Map3DScreen.tsx"
+### Community 130 - "places.ts"
 Cohesion: 0.15
-Nodes (13): createControls(), Map3DScreen(), styles, Indoor, maps, MiniMap, near(), onMiniMap() (+5 more)
+Nodes (16): obstacleOf(), boxOf(), pointsOf(), Indoor, indoor, maps, MiniMap, near() (+8 more)
 
 ### Community 134 - "StoryCamera.tsx"
-Cohesion: 0.09
-Nodes (29): nextStoryBg(), STORY_BG_COLORS, STORY_BG_ORDER, storyTextColor(), AnimatedCircle, FLASHES, Mode, MODE_LABEL (+21 more)
+Cohesion: 0.08
+Nodes (26): nextStoryBg(), STORY_BG_COLORS, STORY_BG_ORDER, storyTextColor(), AnimatedCircle, FLASHES, Mode, MODE_LABEL (+18 more)
 
 ### Community 135 - "StoryEditor"
 Cohesion: 0.23
 Nodes (11): StoryEditor(), add(), addGif(), addPhotos(), beginStroke(), eraseAt(), moveStroke(), penWidth() (+3 more)
 
 ### Community 136 - "notifications/format.test.ts"
-Cohesion: 0.20
-Nodes (10): expo-notifications@~58.1.11, ACTIONS, notificationParts(), notificationText(), anna, safePushPath(), usePushTaps(), NotificationItem (+2 more)
+Cohesion: 0.33
+Nodes (6): ACTIONS, notificationParts(), notificationText(), anna, NotificationItem, NotificationType
 
 ### Community 137 - "adDetail.ts"
 Cohesion: 0.09
-Nodes (29): AdType, AdView, buildAdView(), filled(), label(), labels(), money(), Spec (+21 more)
+Nodes (27): AdType, AdView, buildAdView(), filled(), label(), labels(), money(), Spec (+19 more)
 
-### Community 138 - "matchesAdFilters"
-Cohesion: 0.38
-Nodes (10): adDistrict(), groupKey(), has(), matchesAdFilters(), matchesCommon(), matchesHousing(), matchesItems(), matchesJobs() (+2 more)
+### Community 138 - "messages/api.ts"
+Cohesion: 0.08
+Nodes (25): deleteMessage(), editMessage(), getMedia(), getMessages(), page(), reactToMessage(), confirmDelete(), loadOlder() (+17 more)
 
 ### Community 139 - "friends/testData.ts"
-Cohesion: 0.14
-Nodes (19): getMentionable(), FACULTIES, FIRST, LAST, LETTERS, make(), nicknameFor(), NOW (+11 more)
+Cohesion: 0.24
+Nodes (11): FACULTIES, FIRST, LAST, LETTERS, make(), nicknameFor(), NOW, Person (+3 more)
 
 ### Community 140 - "StoryFlow"
-Cohesion: 0.36
-Nodes (7): createStory(), StoryFlow(), done(), publishPhoto(), publishText(), VideoNotice(), useStoryVisibility()
+Cohesion: 0.43
+Nodes (6): createStory(), StoryFlow(), done(), publishPhoto(), publishText(), VideoNotice()
 
 ### Community 141 - "PrivacyBody.tsx"
-Cohesion: 0.04
-Nodes (96): GUEST_ITEMS, ItemBody(), styles, TITLES, SettingsPageScreen(), getNotificationSettings(), saveNotificationSettings(), AboutBody() (+88 more)
+Cohesion: 0.05
+Nodes (82): ItemBody(), MicButton(), MicIcon(), styles, ParticipantList(), Props, SpeakingRing(), styles (+74 more)
 
 ### Community 142 - "types.ts"
-Cohesion: 0.15
-Nodes (12): campus, centroid(), signedArea(), Building, BuildingKind, CampusData, Flat, Green (+4 more)
+Cohesion: 0.20
+Nodes (9): campus, Building, BuildingKind, CampusData, Flat, Green, MainPart, Pitch (+1 more)
 
 ### Community 143 - "3D-карта: какие фото нужны"
 Cohesion: 0.18
@@ -748,20 +792,20 @@ Cohesion: 0.38
 Nodes (10): stairs(), block(), box(), flat(), I(), O(), rail(), wall_d() (+2 more)
 
 ### Community 145 - "MediaScreen.tsx"
-Cohesion: 0.07
-Nodes (38): AdStatsRoute(), AdStatsData, AdStatsDay, AdStatsScreen(), AdStatsTotals, PERIODS, StatsPeriod, styles (+30 more)
+Cohesion: 0.08
+Nodes (35): AdStatsRoute(), AdStatsData, AdStatsDay, AdStatsScreen(), AdStatsTotals, PERIODS, StatsPeriod, styles (+27 more)
 
-### Community 146 - "devDependencies"
-Cohesion: 0.22
-Nodes (9): devDependencies, @types/react@~19.3.0, @types/three@^0.187.0, typescript@~6.0.3, vitest@^4.0.0, typescript, vitest, @types/react (+1 more)
+### Community 146 - "thread.ts"
+Cohesion: 0.14
+Nodes (15): adTypeOf(), askDelete(), scrollToEnd(), send(), buildThread(), together(), ChatMessage, listTime() (+7 more)
 
 ### Community 147 - "korp_l"
 Cohesion: 0.31
 Nodes (4): korp_l(), korp_l_building(), korp_l_door(), korp_l_frame()
 
-### Community 149 - "persona.ts"
-Cohesion: 0.50
-Nodes (3): roomPersonaResponseSchema, SetNicknameRequest, setNicknameRequestSchema
+### Community 149 - "ChatBubble.tsx"
+Cohesion: 0.19
+Nodes (14): blockedMessage(), replyPreview(), timeLabel(), ChatBubble(), react(), styles, LIKE_REACTION, REACTIONS (+6 more)
 
 ### Community 151 - "scripts"
 Cohesion: 0.29
@@ -771,21 +815,21 @@ Nodes (7): scripts, android, ios, start, test, typecheck, web
 Cohesion: 0.32
 Nodes (8): addOnPostRun(), addOnPreRun(), callRuntimeCallbacks(), initRuntime(), postRun(), preRun(), run(), doRun()
 
-### Community 154 - "icons.tsx"
-Cohesion: 0.06
-Nodes (42): AdPhoto(), SectionIcon(), styles, toggleChoice(), AdGallery(), dist(), PhotoViewer(), Pt (+34 more)
+### Community 154 - "FormParts.tsx"
+Cohesion: 0.10
+Nodes (32): NewAd_job(), NewAd_service(), NewTopicScreen(), toggleChoice(), FIELD_HEIGHT, FloatingField(), Props, styles (+24 more)
 
-### Community 155 - "ProfileForm.tsx"
-Cohesion: 0.05
-Nodes (42): FriendsOfScreen(), action(), State, styles, ProfileSetupScreen(), MyProfileScreen(), styles, RoleIcon() (+34 more)
+### Community 155 - "type"
+Cohesion: 0.04
+Nodes (86): CommentsDemoScreen(), styles, PostWithComments(), searchable(), SearchScreen(), loadMore(), note(), State (+78 more)
 
 ### Community 156 - "eventsView.ts"
 Cohesion: 0.05
-Nodes (50): attendEvent(), getEvents(), unattendEvent(), cache, chunk(), crc32(), crcTable, testPhoto() (+42 more)
+Nodes (51): attendEvent(), getEvents(), unattendEvent(), cache, chunk(), crc32(), crcTable, testPhoto() (+43 more)
 
-### Community 159 - "client.ts"
-Cohesion: 0.03
-Nodes (95): AppDeps, buildApp(), errorBody(), authenticate(), cursorQuery, idParam, registerBlocksRoutes(), accountOf() (+87 more)
+### Community 159 - "events/service.ts"
+Cohesion: 0.18
+Nodes (15): idParam, registerEventsRoutes(), accountOf(), createEvent(), deleteEvent(), EventRow, getEvent(), hourAt() (+7 more)
 
 ### Community 160 - "design-screen.md"
 Cohesion: 0.33
@@ -807,9 +851,9 @@ Nodes (4): emscripten_realloc_buffer(), _emscripten_resize_heap(), getHeapMax(),
 Cohesion: 0.50
 Nodes (4): ensureString(), intArrayFromString(), lengthBytesUTF8(), stringToUTF8Array()
 
-### Community 169 - "useColors"
-Cohesion: 0.03
-Nodes (134): GROUPS, ScheduleScreen(), styles, CommentsDemoScreen(), styles, LoginScreen(), submit(), styles (+126 more)
+### Community 169 - "Button"
+Cohesion: 0.04
+Nodes (95): AdScreen(), EventsScreen(), styles, GROUPS, ScheduleScreen(), styles, ListSection(), styles (+87 more)
 
 ### Community 170 - "Английский: словарь терминов"
 Cohesion: 0.50
@@ -820,52 +864,108 @@ Cohesion: 0.50
 Nodes (3): Армянский: словарь терминов, Общие правила, Термины
 
 ### Community 172 - "Перевод интерфейса"
-Cohesion: 0.40
-Nodes (4): Как писать код, Перевод интерфейса, Проверка, Тексты
+Cohesion: 0.50
+Nodes (3): Перевод интерфейса, Проверка, Тексты
 
 ### Community 173 - "TabBar.tsx"
 Cohesion: 0.07
-Nodes (33): SectionRow(), styles, TypingDots(), TAB_BAR, CatalogIcon(), FeedIcon(), MapIcon(), VoiceIcon() (+25 more)
+Nodes (32): TabsLayout(), unstable_settings, TAB_BAR, TabBarSpaceProvider(), CatalogIcon(), FeedIcon(), MapIcon(), VoiceIcon() (+24 more)
 
 ### Community 174 - "design-fixer-small.md"
 Cohesion: 0.50
 Nodes (3): Границы, Общие правила (обязательны), Что ты делаешь
 
-### Community 176 - "StoryViewer"
-Cohesion: 0.08
-Nodes (27): GifSheet(), Gif, deleteStory(), getStoryViewers(), markStoryViewed(), replyToStory(), author, story (+19 more)
+### Community 176 - "StoryEditor.tsx"
+Cohesion: 0.09
+Nodes (28): react-native-reanimated@4.7.1, react-native-svg@15.16.0, Brush, BRUSH_LABEL, BRUSHES, Props, styles, BrushGlyph() (+20 more)
 
-### Community 178 - "setup"
-Cohesion: 0.40
-Nodes (5): photo(), setup(), call(), publish(), upload()
+### Community 177 - "ServiceLogo.tsx"
+Cohesion: 0.16
+Nodes (12): FACULTIES, Faculty, filterFaculties(), shortFaculty(), HOSTS, LinkService, MAX_LINKS, SERVICE_LABEL (+4 more)
 
-### Community 179 - "sortAdsData"
-Cohesion: 0.60
-Nodes (5): adComparablePrice(), sortAdsData(), byDate(), byPrice(), byTitle()
+### Community 178 - "gifsru.ts"
+Cohesion: 0.22
+Nodes (12): createGifsRuProvider(), call(), load(), login(), tokenOf(), imageOnly(), MediaObject, parseGifsRuPage() (+4 more)
+
+### Community 179 - "StoryControls.tsx"
+Cohesion: 0.20
+Nodes (13): react-native-gesture-handler@~3.3.0, clamp01(), ColorRow(), HueSlider(), set(), PaletteGlyph(), PaletteModal(), styles (+5 more)
 
 ### Community 181 - "scheduleExample.ts"
 Cohesion: 0.29
 Nodes (6): EXAMPLE_GROUPS, ExampleGroup, Lesson, ScheduleDay, WEEK_A, WEEK_B
 
+### Community 190 - "Greeting.tsx"
+Cohesion: 0.22
+Nodes (9): WeatherGlyph(), Greeting(), styles, firstNameOf(), greetingFor(), formatTemp(), TEST_WEATHER, Weather (+1 more)
+
 ### Community 191 - "devSessions.ts"
 Cohesion: 0.12
-Nodes (25): expo-secure-store@~58.0.3, devLoginToken(), ensureTestSession(), isTestEmail(), profileFor(), read(), Record, seedTestContent() (+17 more)
+Nodes (26): expo-secure-store@~58.0.3, devLoginToken(), ensureTestSession(), isTestEmail(), profileFor(), read(), Record, seedTestContent() (+18 more)
 
-### Community 192 - "BirthPicker.tsx"
-Cohesion: 0.12
-Nodes (17): change(), fix(), dateOf(), ageOn(), daysInMonth(), MIN_AGE, MONTHS, ageLabel() (+9 more)
+### Community 193 - "weekSchedule.ts"
+Cohesion: 0.27
+Nodes (8): DayGroup, dayLabel(), dayOptions, daysBetween(), formatClock(), groupSlotsByDay(), startOfDay(), now
 
-### Community 195 - "toastStore.ts"
+### Community 195 - "NotificationsScreen.tsx"
 Cohesion: 0.06
-Nodes (44): NotificationsRoute(), getMyLikes(), FILTERS, keyOf(), open(), Row(), State, styles (+36 more)
+Nodes (39): NotificationsRoute(), FeedScreen(), styles, FeedList(), FeedListProps, styles, FeedState, useFeed() (+31 more)
 
-### Community 203 - "src/index.ts"
-Cohesion: 0.04
-Nodes (80): MyAdsRoute(), CHOICES, NewAdChooser(), styles, EventsScreen(), styles, ForumScreen(), openSection() (+72 more)
+### Community 196 - "commentGifs.ts"
+Cohesion: 0.29
+Nodes (9): commentGifOf(), GIF_PLACEHOLDER, gifs, listeners, rememberCommentGif(), subscribe(), gif, useCommentGif() (+1 more)
+
+### Community 200 - "features/posts/live.ts"
+Cohesion: 0.24
+Nodes (7): commentsLiveUrl(), FINAL_CLOSE_CODES, parseLiveEvent(), useCommentEvents(), API_URL, CommentLiveEvent, commentLiveEventSchema
+
+### Community 201 - "prefs.ts"
+Cohesion: 0.36
+Nodes (9): cache, emit(), listeners, load(), loaded, setPref(), storageKey(), subscribe() (+1 more)
+
+### Community 203 - "react-native"
+Cohesion: 0.05
+Nodes (76): CHOICES, NewAdChooser(), styles, ForumScreen(), openSection(), ForumSectionScreen(), styles, styles (+68 more)
+
+### Community 204 - "createLatestSaver"
+Cohesion: 0.27
+Nodes (5): createLatestSaver(), run(), merge(), Patch, setup()
+
+### Community 205 - "mediaPath"
+Cohesion: 0.29
+Nodes (10): blockSidesOf(), loadAuthors(), canMessageAuthors(), listAds(), listFavorites(), parseDetails(), toAds(), attachmentsOf() (+2 more)
+
+### Community 206 - "i18n.test.mjs"
+Cohesion: 0.25
+Nodes (6): ALLOWED, codeFiles(), flatten(), load(), localesDir, src
+
+### Community 207 - "verification.ts"
+Cohesion: 0.39
+Nodes (6): badgeFaculty(), facultyBadgeFor(), isVerifiedStudent(), TEST_VERIFIED, Verification, verificationOf()
+
+### Community 208 - "shared/src/core/errors.ts"
+Cohesion: 0.25
+Nodes (6): ERROR_CODES, ErrorCode, ErrorParams, errorParamsSchema, ErrorResponse, errorResponseSchema
 
 ### Community 209 - "Перед запуском"
+Cohesion: 0.18
+Nodes (10): Автопроверка на GitHub перед слиянием, Выключить всё «для разработки», Живые события личных сообщений — задать `REDIS_URL`, Индексы в базе для профиля и постов — сделано, Лимиты запросов — перенести в Redis, Настроить `trustProxy` за прокси (nginx), Ограничить загрузку фото, Перед запуском (+2 more)
+
+### Community 210 - "AdsListData"
+Cohesion: 0.19
+Nodes (3): AdRowProps, AdsListData, Options
+
+### Community 213 - "ZoomPage"
 Cohesion: 0.33
-Nodes (5): Лимиты запросов — перенести в Redis, Настроить `trustProxy` за прокси (nginx), Номер миграции объявлений, Перед запуском, Фильтры объявлений — перенести в запрос к базе
+Nodes (4): dist(), ZoomPage(), settle(), tap()
+
+### Community 214 - "useLikes"
+Cohesion: 0.47
+Nodes (5): getMyLikes(), keyOf(), useLikes(), drop(), more()
+
+### Community 215 - "buildTree"
+Cohesion: 0.47
+Nodes (6): buildTree(), own(), parentNode(), setDepth(), setMissing(), trueDepth()
 
 ## Ambiguous Edges - Review These
 - `P17–P19: проект — соцсеть, комнаты — модуль; три личности` → `Стек T1–T16: Expo, Fastify, pnpm, PostgreSQL+Drizzle, LiveKit, WebSocket, Docker Compose`  [AMBIGUOUS]
@@ -873,22 +973,22 @@ Nodes (5): Лимиты запросов — перенести в Redis, Нас
 
 ## Knowledge Gaps
 - **86 isolated node(s):** `expo/tsconfig.base`, `Аккаунт: GET/DELETE /v1/account, role, isAdmin`, `T101: жалоба хранит автора записи — можно банить после удаления записи`, `T103: забаненный может менять профиль; жалобы на профиль — вопрос G10`, `Б7. Связь с админами: «Сообщить админам», почта` (+81 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1869 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **48 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2021 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **73 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `t()` connect `t` to `moderation/service.ts`, `FullCatalogHome.tsx`, `ChatListScreen.tsx`, `SellForm.tsx`, `Comments.tsx`, `StoryCamera.tsx`, `notifications/format.test.ts`, `adDetail.ts`, `Button`, `StoryEditor`, `StoryFlow`, `PrivacyBody.tsx`, `t`, `StoryOverlayView.tsx`, `friends/testData.ts`, `MediaScreen.tsx`, `StoryOverlayView.tsx`, `AccountPages.tsx`, `lib/api.test.ts`, `MessageBubble.tsx`, `icons.tsx`, `ProfileForm.tsx`, `eventsView.ts`, `i18n/index.ts`, `useColors`, `Перевод интерфейса`, `TabBar.tsx`, `voice.web.ts`, `FilterSheet.tsx`, `StoryViewer`, `request`, `mocks/voice.ts`, `ChatComposer.tsx`, `ads.ts`, `BirthPicker.tsx`, `lib/push.ts`, `toastStore.ts`, `src/index.ts`, `JobForm.tsx`, `ma`, `AvatarCropper.tsx`, `app/friends.tsx`, `JobForm.tsx`, `c`, `src/forum/forum.ts`, `JobForm.tsx`, `showToast`, `VoiceMenu.tsx`, `BlockedBody.tsx`, `StoryCanvas.tsx`, `features/forum/forum.ts`, `gif/gifs.ts`, `signupForm.ts`, `AdDetailScreen.tsx`, `Emblem.tsx`, `ads/api.ts`?**
-  _High betweenness centrality (0.181) - this node is a cross-community bridge._
+- **Why does `t()` connect `t` to `FullCatalogHome.tsx`, `ShareHost.tsx`, `SellForm.tsx`, `ChatScreen.tsx`, `t`, `notifications/format.test.ts`, `adDetail.ts`, `useSignedIn`, `messages/api.ts`, `StoryCamera.tsx`, `PrivacyBody.tsx`, `useReduceMotion`, `StoryEditor`, `StoryFlow`, `MediaScreen.tsx`, `thread.ts`, `StoryOverlayView.tsx`, `ChatBubble.tsx`, `lib/api.test.ts`, `VoiceHome.tsx`, `FormParts.tsx`, `type`, `eventsView.ts`, `i18n/index.ts`, `ref_zod`, `Button`, `TabBar.tsx`, `voice.web.ts`, `FilterSheet.tsx`, `StoryEditor.tsx`, `ServiceLogo.tsx`, `rooms/api.ts`, `StoryControls.tsx`, `mocks/voice.ts`, `ChatComposer.tsx`, `forum-topic.tsx`, `ads.ts`, `SellForm.tsx`, `Greeting.tsx`, `lib/push.ts`, `weekSchedule.ts`, `NotificationsScreen.tsx`, `request`, `react-native`, `JobForm.tsx`, `ma`, `ZoomPage`, `AvatarCropper.tsx`, `sort.ts`, `features/rooms/moderation.ts`, `RentForm.tsx`, `c`, `src/forum/forum.ts`, `JobForm.tsx`, `src/index.ts`, `VoiceMenu.tsx`, `features/forum/forum.ts`, `gif/gifs.ts`, `signupForm.ts`, `settingsContent.ts`, `ads/api.ts`?**
+  _High betweenness centrality (0.190) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `t()` (e.g. with `$h()` and `Kb()`) actually correct?**
   _`t()` has 5 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `expo/tsconfig.base`, `Аккаунт: GET/DELETE /v1/account, role, isAdmin`, `T101: жалоба хранит автора записи — можно банить после удаления записи` to the rest of the system?**
   _86 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `posts/api.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.048087431693989074 - nodes in this community are weakly interconnected._
-- **Why does `useColors()` connect `useColors` to `FullCatalogHome.tsx`, `Map3DScreen.tsx`, `ChatListScreen.tsx`, `SellForm.tsx`, `Comments.tsx`, `t`, `Button`, `PrivacyBody.tsx`, `t`, `MediaScreen.tsx`, `AccountPages.tsx`, `MessageBubble.tsx`, `icons.tsx`, `ProfileForm.tsx`, `i18n/index.ts`, `TabBar.tsx`, `FilterSheet.tsx`, `mocks/voice.ts`, `ChatComposer.tsx`, `ads.ts`, `BirthPicker.tsx`, `toastStore.ts`, `src/index.ts`, `app/friends.tsx`, `JobForm.tsx`, `showToast`, `VoiceMenu.tsx`, `BlockedBody.tsx`, `features/forum/forum.ts`, `AdDetailScreen.tsx`, `MapChrome.tsx`, `Emblem.tsx`?**
-  _High betweenness centrality (0.040) - this node is a cross-community bridge._
+  _Cohesion score 0.05697278911564626 - nodes in this community are weakly interconnected._
+- **Why does `useColors()` connect `PrivacyBody.tsx` to `FullCatalogHome.tsx`, `ShareHost.tsx`, `SellForm.tsx`, `ChatScreen.tsx`, `t`, `useSignedIn`, `useReduceMotion`, `MediaScreen.tsx`, `ChatBubble.tsx`, `VoiceHome.tsx`, `FormParts.tsx`, `type`, `i18n/index.ts`, `Button`, `TabBar.tsx`, `FilterSheet.tsx`, `ServiceLogo.tsx`, `rooms/api.ts`, `mocks/voice.ts`, `ChatComposer.tsx`, `forum-topic.tsx`, `SellForm.tsx`, `Greeting.tsx`, `NotificationsScreen.tsx`, `react-native`, `Map3DScreen.tsx`, `RentForm.tsx`, `VoiceMenu.tsx`, `signupForm.ts`, `t`, `MapChrome.tsx`, `settingsContent.ts`?**
+  _High betweenness centrality (0.044) - this node is a cross-community bridge._
 - **Are the 178 inferred relationships involving `ha()` (e.g. with `ac()` and `Ad()`) actually correct?**
   _`ha()` has 178 INFERRED edges - model-reasoned connections that need verification._
 

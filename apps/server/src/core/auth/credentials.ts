@@ -62,10 +62,10 @@ async function checkCurrentPassword(db: Db, accountId: string, password: string)
 
   const [account] = await db.select({ passwordHash: accounts.passwordHash, emailHash: accounts.emailHash }).from(accounts).where(eq(accounts.id, accountId));
   // Гость без почты: менять нечего
-  if (!account?.emailHash) throw new ApiError(403, 'forbidden', 'Доступно только после регистрации', 'common.forbidden');
+  if (!account?.emailHash) throw new ApiError(403, 'forbidden', 'Доступно только после регистрации', 'account.registeredOnly');
   if (!account.passwordHash) {
     await verifyPassword(password, null);
-    throw new ApiError(400, 'no_password', 'У аккаунта ещё нет пароля', 'account.noPassword');
+    throw new ApiError(400, 'no_password', 'У аккаунта ещё нет пароля. Войдите по коду из письма и задайте пароль позже', 'account.noPassword');
   }
   if (!(await verifyPassword(password, account.passwordHash))) {
     throw new ApiError(400, 'wrong_password', 'Неверный текущий пароль', 'account.wrongPassword');
@@ -200,7 +200,7 @@ async function sendAccountCode(deps: AuthDeps, accountId: string, purpose: Purpo
   const { db, config } = deps;
   const now = new Date();
   const email = (await getOwnEmail(db, config, accountId)).email;
-  if (!email) throw new ApiError(403, 'forbidden', 'Доступно только после регистрации', 'common.forbidden');
+  if (!email) throw new ApiError(403, 'forbidden', 'Доступно только после регистрации', 'account.registeredOnly');
 
   const [previous] = await db
     .select({ createdAt: accountCodes.createdAt })
@@ -247,7 +247,7 @@ async function hasPassword(db: Db, accountId: string): Promise<boolean> {
 // «Задать пароль», шаг 1: только для аккаунта без пароля — код на свою почту
 export async function startPasswordSetup(deps: AuthDeps, accountId: string): Promise<{ devCode?: string }> {
   if (await hasPassword(deps.db, accountId)) {
-    throw new ApiError(400, 'validation_error', 'Пароль уже задан — используйте «Изменить пароль»', 'account.passwordAlreadySet');
+    throw new ApiError(400, 'validation_error', 'Пароль уже задан — используйте «Изменение пароля»', 'account.passwordAlreadySet');
   }
   return sendAccountCode(deps, accountId, 'set_password');
 }
@@ -256,7 +256,7 @@ export async function startPasswordSetup(deps: AuthDeps, accountId: string): Pro
 export async function finishPasswordSetup(deps: AuthDeps, session: Session, input: PasswordSetupRequest): Promise<number> {
   const { db, config } = deps;
   if (await hasPassword(db, session.accountId)) {
-    throw new ApiError(400, 'validation_error', 'Пароль уже задан — используйте «Изменить пароль»', 'account.passwordAlreadySet');
+    throw new ApiError(400, 'validation_error', 'Пароль уже задан — используйте «Изменение пароля»', 'account.passwordAlreadySet');
   }
   await useAccountCode(db, config, session.accountId, 'set_password', input.code);
   // Записываем только если пароля всё ещё нет (два одновременных запроса не перезапишут друг друга)
@@ -265,7 +265,7 @@ export async function finishPasswordSetup(deps: AuthDeps, session: Session, inpu
     .set({ passwordHash: await hashPassword(input.newPassword) })
     .where(and(eq(accounts.id, session.accountId), isNull(accounts.passwordHash)))
     .returning({ id: accounts.id });
-  if (updated.length === 0) throw new ApiError(400, 'validation_error', 'Пароль уже задан — используйте «Изменить пароль»', 'account.passwordAlreadySet');
+  if (updated.length === 0) throw new ApiError(400, 'validation_error', 'Пароль уже задан — используйте «Изменение пароля»', 'account.passwordAlreadySet');
   await db.delete(accountCodes).where(eq(accountCodes.accountId, session.accountId));
   return endOtherSessions(db, session);
 }

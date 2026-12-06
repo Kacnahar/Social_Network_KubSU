@@ -5,16 +5,25 @@ import { index, integer, jsonb, pgTable, primaryKey, text, uuid, type AnyPgColum
 import { id, time } from './columns';
 import { mediaFiles, profiles } from './core';
 
-export const posts = pgTable('posts', {
-  id: id(),
-  authorProfileId: uuid('author_profile_id')
-    .notNull()
-    .references(() => profiles.id, { onDelete: 'cascade' }),
-  text: text('text').notNull(),
-  // GIF из gifs.ru: идентификатор, адреса и размеры; сам файл у нас не хранится
-  gif: jsonb('gif').$type<Gif>(),
-  createdAt: time('created_at').notNull(),
-});
+export const posts = pgTable(
+  'posts',
+  {
+    id: id(),
+    authorProfileId: uuid('author_profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    text: text('text').notNull(),
+    // GIF из gifs.ru: идентификатор, адреса и размеры; сам файл у нас не хранится
+    gif: jsonb('gif').$type<Gif>(),
+    createdAt: time('created_at').notNull(),
+  },
+  (table) => [
+    // Вкладка «Посты» в профиле: посты автора, новые сверху
+    index('posts_author_created_idx').on(table.authorProfileId, table.createdAt, table.id),
+    // Лента: все посты, новые сверху
+    index('posts_created_idx').on(table.createdAt, table.id),
+  ],
+);
 
 export const postPhotos = pgTable(
   'post_photos',
@@ -67,7 +76,10 @@ export const postComments = pgTable(
     createdAt: time('created_at').notNull(),
   },
   (table) => [
-    index('post_comments_post_created_idx').on(table.postId, table.createdAt),
+    // Комментарии под постом по порядку и их число
+    index('post_comments_post_created_idx').on(table.postId, table.createdAt, table.id),
+    // Вкладка «Ответы» в профиле: комментарии автора, новые сверху
+    index('post_comments_author_created_idx').on(table.authorProfileId, table.createdAt, table.id),
     index('post_comments_parent_idx').on(table.parentId),
     index('post_comments_root_idx').on(table.rootId, table.createdAt),
   ],

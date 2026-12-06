@@ -12,6 +12,7 @@ export const ERROR_CODES = [
   'private_account',
   'media_invalid',
   'media_too_large',
+  'payload_too_large',
   'nickname_invalid',
   'nickname_taken',
   'nickname_change_too_soon',

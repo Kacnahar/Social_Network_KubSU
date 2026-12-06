@@ -6,7 +6,7 @@ import { and, asc, eq, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../../db/client';
 import { accounts, profiles } from '../../db/schema';
 import { notBlockedWith } from '../blocks/service';
-import { ApiError } from '../errors';
+import { validationError } from '../errors';
 
 // Не больше 10 страниц подгрузки на один запрос
 const MAX_OFFSET = PEOPLE_SEARCH_PAGE_SIZE * 10;
@@ -27,7 +27,7 @@ function matchOf(query: PeopleQuery): SQL {
   return sql`((${byName}) or ${usernameExpr} like ${`${escapeLike(query.value.replace(/\s/g, ''))}%`})`;
 }
 
-const badCursor = () => new ApiError(400, 'validation_error', 'Некорректный запрос', 'common.badRequest');
+const badCursor = () => validationError();
 
 export async function searchPeople(db: Db, query: PeopleQuery, cursor: string | undefined, viewerProfileId: string | null): Promise<PeopleSearchPage> {
   const offset = cursor === undefined ? 0 : Number(cursor);

@@ -54,7 +54,7 @@ import {
 } from '../../db/schema';
 import { forbidden, getAccountStanding, requireNotBanned } from '../../core/account';
 import { blockedIdsOf, hasBlocked, isBlockedEitherWay, userNotFound } from '../../core/blocks/service';
-import { ApiError, unauthorized } from '../../core/errors';
+import { ApiError, FILE_TOO_LARGE, unauthorized, validationError } from '../../core/errors';
 import { areFriends, canSeeContent, friendshipOf, lastSeenFor } from '../../core/friends/service';
 import type { MediaStorage } from '../../core/media/storage';
 import { cleanFileName, matchesType, nameForType } from '../../core/media/files';
@@ -70,19 +70,19 @@ export const profileChannel = (profileId: string) => `dm:${profileId}`;
 export const onlineKey = (profileId: string) => `online:${profileId}`;
 export const viewingKey = (profileId: string, conversationId: string) => `view:${profileId}:${conversationId}`;
 
-const notFound = () => new ApiError(404, 'not_found', 'Переписка не найдена', 'messages.notFound');
+const notFound = () => new ApiError(404, 'not_found', 'Такой переписки нет', 'messages.notFound');
 const messageNotFound = () => new ApiError(404, 'not_found', 'Сообщение не найдено', 'messages.messageNotFound');
-const badRequest = () => new ApiError(400, 'validation_error', 'Некорректный запрос', 'common.badRequest');
+const badRequest = () => validationError();
 const cannotWrite = (reason: CannotWriteReason) => {
   switch (reason) {
     case 'friends_only':
-      return new ApiError(403, 'forbidden', 'Пользователь принимает сообщения только от друзей', 'messages.friendsOnly');
+      return new ApiError(403, 'forbidden', 'Этот человек принимает сообщения только от друзей', 'messages.friendsOnly');
     case 'nobody':
-      return new ApiError(403, 'forbidden', 'Пользователь ограничил, кто может ему писать', 'messages.nobody');
+      return new ApiError(403, 'forbidden', 'Этот человек ограничил, кто может ему писать', 'messages.nobody');
     case 'guest':
-      return new ApiError(403, 'forbidden', 'Этому пользователю нельзя написать', 'messages.cannotWrite');
+      return new ApiError(403, 'forbidden', 'Вы не можете писать этому человеку', 'messages.cannotWrite');
     default:
-      return new ApiError(403, 'forbidden', 'Вы не можете написать этому пользователю', 'messages.cannotWrite');
+      return new ApiError(403, 'forbidden', 'Вы не можете писать этому человеку', 'messages.cannotWrite');
   }
 };
 
@@ -561,7 +561,7 @@ async function adVisibleTo(db: DbOrTx, viewer: string, ad: { authorId: string; e
 }
 
 async function checkShare(db: DbOrTx, me: string, share: { type: 'post' | 'profile' | 'event' | 'ad'; id: string }): Promise<void> {
-  const missing = () => new ApiError(404, 'not_found', 'Не найдено', 'messages.shareNotFound');
+  const missing = () => new ApiError(404, 'not_found', 'Этим нельзя поделиться: оно удалено или скрыто', 'messages.shareNotFound');
   if (share.type === 'post') {
     const [post] = await db.select({ authorId: posts.authorProfileId }).from(posts).where(eq(posts.id, share.id));
     if (!post || !(await canSeeContent(db, me, post.authorId))) throw missing();
@@ -607,7 +607,7 @@ export async function sendMessage(deps: MessagesDeps, me: ProfileRef, accountId:
   const media = refs.length > 0 ? await db.select().from(mediaFiles).where(and(inArray(mediaFiles.id, refs.map((ref) => ref.id)), eq(mediaFiles.ownerAccountId, accountId))) : [];
   for (const ref of refs) {
     const file = media.find((item) => item.id === ref.id);
-    if (!file || file.purpose !== (ref.kind === 'photo' ? 'message' : 'message_file')) throw new ApiError(400, 'media_invalid', 'Вложение не найдено', 'messages.attachmentInvalid');
+    if (!file || file.purpose !== (ref.kind === 'photo' ? 'message' : 'message_file')) throw new ApiError(400, 'media_invalid', 'Вложение не подошло — попробуйте ещё раз', 'messages.attachmentInvalid');
   }
   if (new Set(refs.map((ref) => ref.id)).size !== refs.length) throw badRequest();
 
@@ -739,7 +739,7 @@ export async function deleteMessage(deps: MessagesDeps, me: string, messageId: s
     await emit(deps.bus, me, { type: 'unread' });
     return;
   }
-  if (row.senderProfileId !== me) throw new ApiError(403, 'forbidden', 'Удалить у всех можно только своё сообщение', 'messages.cannotDeleteForAll');
+  if (row.senderProfileId !== me) throw new ApiError(403, 'forbidden', 'У всех можно удалить только своё сообщение', 'messages.cannotDeleteForAll');
   const files = await db.select({ mediaId: dmAttachments.mediaId, storageKey: mediaFiles.storageKey }).from(dmAttachments).innerJoin(mediaFiles, eq(mediaFiles.id, dmAttachments.mediaId)).where(eq(dmAttachments.messageId, messageId));
   await db.delete(dmMessages).where(eq(dmMessages.id, messageId));
   if (files.length > 0) await db.delete(mediaFiles).where(inArray(mediaFiles.id, files.map((file) => file.mediaId)));
@@ -850,9 +850,9 @@ export async function uploadMessageFile(deps: { db: Db; media: MediaStorage }, a
   if (account.role === 'guest') throw forbidden();
   requireNotBanned(account, new Date());
   fileLimit(accountId);
-  const invalid = () => new ApiError(415, 'media_invalid', 'Такой тип файла не подходит', 'messages.fileType');
+  const invalid = () => new ApiError(415, 'media_invalid', 'Такой тип файла не подходит: можно PDF, Word, Excel, PowerPoint, ZIP и текст', 'messages.fileType');
   if (!Buffer.isBuffer(body) || body.length === 0) throw invalid();
-  if (body.length > MESSAGE_FILE_MAX_BYTES) throw new ApiError(413, 'media_too_large', 'Файл больше 20 МБ', 'messages.fileTooLarge');
+  if (body.length > MESSAGE_FILE_MAX_BYTES) throw new ApiError(413, 'media_too_large', FILE_TOO_LARGE.message, FILE_TOO_LARGE.key);
   const mime = (declaredType ?? '').split(';')[0]!.trim().toLowerCase();
   if (!(MESSAGE_FILE_TYPES as readonly string[]).includes(mime) || !matchesType(body, mime)) throw invalid();
   let name: string;

@@ -23,7 +23,7 @@ import { perMinuteLimit } from '../rateLimit';
 import { getNotificationSettings, listNotifications, markRead, saveNotificationSettings, unreadCount } from './service';
 
 const listQuery = z.object({ before: z.string().max(80).optional() });
-const noProfile = () => new ApiError(403, 'forbidden', 'Сначала заполните профиль', 'common.forbidden');
+const noProfile = () => new ApiError(403, 'forbidden', 'Сначала заполните профиль', 'profile.required');
 
 export function registerNotificationsRoutes(app: FastifyInstance, { db }: { db: Db }): void {
   const session = (request: FastifyRequest) => authenticate(db, request.headers.authorization);

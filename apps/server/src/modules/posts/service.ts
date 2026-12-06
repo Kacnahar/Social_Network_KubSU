@@ -17,7 +17,7 @@ import {
 import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { blockedIdsOf, isBlockedEitherWay, notBlockedWith, onBlock, unlessBlocked, userNotFound } from '../../core/blocks/service';
-import { ApiError } from '../../core/errors';
+import { ApiError, validationError } from '../../core/errors';
 import { deleteMedia, type MediaDeps } from '../../core/media/service';
 import { canSeeContent, privateAccount, visibleAuthor } from '../../core/friends/service';
 import { loadAuthors, type ProfileRef } from '../../core/profile/service';
@@ -41,7 +41,7 @@ const encodeCursor = (row: { createdAt: Date; id: string }) => `${row.createdAt.
 function decodeCursor(raw: string | undefined): { createdAt: Date; id: string } | null {
   if (raw === undefined) return null;
   const parsed = cursorSchema.safeParse(raw);
-  if (!parsed.success) throw new ApiError(400, 'validation_error', 'Некорректный запрос', 'common.badRequest');
+  if (!parsed.success) throw validationError();
   const [iso, id] = parsed.data.split('_') as [string, string];
   return { createdAt: new Date(iso), id };
 }
@@ -491,7 +491,7 @@ export async function addComment(
   if (input.parentId) {
     const [found] = await db.select().from(postComments).where(eq(postComments.id, input.parentId));
     if (!found || found.deletedAt !== null || found.authorProfileId === null) throw commentNotFound();
-    if (found.postId !== postId) throw new ApiError(400, 'validation_error', 'Этот комментарий относится к другому посту', 'common.badRequest');
+    if (found.postId !== postId) throw validationError();
     // Заблокированные не отвечают друг другу: для них комментарий другого не существует (решение T114 — о блокировке не сообщаем)
     await requireVisibleCommentAuthor(db, found.authorProfileId, me.profileId);
     parent = found;

@@ -111,7 +111,7 @@ export function registerRoomsRoutes(app: FastifyInstance, { db, voice }: RoomsDe
       handler: async (request): Promise<OkResponse> => {
         const { personaId } = await whoIs(request);
         const inRoom = await setHand(db, personaId, idParam.parse(request.params.roomId), raised, new Date());
-        if (!inRoom) throw new ApiError(409, 'room_not_open', 'Вы сейчас не в этой комнате');
+        if (!inRoom) throw new ApiError(409, 'room_not_open', 'Вы сейчас не в этой комнате', 'rooms.notInRoom');
         return { ok: true };
       },
     });

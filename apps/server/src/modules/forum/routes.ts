@@ -24,7 +24,7 @@ import { findAdmin } from '../../admin/service';
 import type { Config } from '../../config';
 import { getAccountStanding } from '../../core/account';
 import { authenticate } from '../../core/auth/service';
-import { ApiError } from '../../core/errors';
+import { ApiError, validationError } from '../../core/errors';
 import type { MediaStorage } from '../../core/media/storage';
 import { findProfileId, requireProfile } from '../../core/profile/service';
 import type { RealtimeBus } from '../../core/realtime/bus';
@@ -205,7 +205,7 @@ export function registerForumRoutes(app: FastifyInstance, { db, config, media, b
       url: `${FORUM}/topics/:topicId/live`,
       handler: async (request) => {
         await accountOf(request);
-        throw new ApiError(400, 'validation_error', 'Этот адрес работает только через WebSocket', 'common.badRequest');
+        throw validationError();
       },
       wsHandler: (socket, request) => {
         const topicId = idParam.safeParse(request.params.topicId);
