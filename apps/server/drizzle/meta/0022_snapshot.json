@@ -1,5 +1,5 @@
 {
-  "id": "733f6a79-2f14-4972-9136-e44befd1f3c0",
+  "id": "4b581c34-a5c4-46b3-881a-02c32a8162b9",
   "prevId": "6464f2ea-4bf9-4415-abb0-b1c4749edba5",
   "version": "7",
   "dialect": "postgresql",
@@ -1331,13 +1331,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "is_verified": {
-          "name": "is_verified",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "about": {
           "name": "about",
           "type": "text",
@@ -1951,92 +1944,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.forum_message_attachments": {
-      "name": "forum_message_attachments",
-      "schema": "",
-      "columns": {
-        "message_id": {
-          "name": "message_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "media_id": {
-          "name": "media_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "file_name": {
-          "name": "file_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "forum_message_attachments_message_id_forum_messages_id_fk": {
-          "name": "forum_message_attachments_message_id_forum_messages_id_fk",
-          "tableFrom": "forum_message_attachments",
-          "tableTo": "forum_messages",
-          "columnsFrom": [
-            "message_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "forum_message_attachments_media_id_media_files_id_fk": {
-          "name": "forum_message_attachments_media_id_media_files_id_fk",
-          "tableFrom": "forum_message_attachments",
-          "tableTo": "media_files",
-          "columnsFrom": [
-            "media_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "forum_message_attachments_message_id_position_pk": {
-          "name": "forum_message_attachments_message_id_position_pk",
-          "columns": [
-            "message_id",
-            "position"
-          ]
-        }
-      },
-      "uniqueConstraints": {
-        "forum_message_attachments_media_id_unique": {
-          "name": "forum_message_attachments_media_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "media_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.forum_message_likes": {
       "name": "forum_message_likes",
       "schema": "",
@@ -2458,20 +2365,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
-        },
-        "closes_at": {
-          "name": "closes_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now() + interval '7 days'"
-        },
-        "deletes_at": {
-          "name": "deletes_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now() + interval '10 days'"
         }
       },
       "indexes": {
@@ -2480,21 +2373,6 @@
           "columns": [
             {
               "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "forum_topics_deletes_idx": {
-          "name": "forum_topics_deletes_idx",
-          "columns": [
-            {
-              "expression": "deletes_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -3765,6 +3643,12 @@
         },
         "left_at": {
           "name": "left_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hand_raised_at": {
+          "name": "hand_raised_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
