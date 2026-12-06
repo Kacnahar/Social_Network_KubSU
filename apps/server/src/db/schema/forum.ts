@@ -1,6 +1,8 @@
 // Таблицы МОДУЛЯ «Форум». Работают с открытым профилем; о комнатах и персоне ничего не знают.
-// Всё удаляется каскадом: тема уносит сообщения, фото и лайки; сообщение — свои лайки; аккаунт — всё своё.
+// Всё удаляется каскадом: тема уносит сообщения, фото, вложения и лайки; сообщение — свои вложения и лайки; аккаунт — всё своё.
+// Файлы с диска стирает код (deleteMedia), каскад убирает только строки.
 
+import { sql } from 'drizzle-orm';
 import { boolean, index, integer, pgTable, primaryKey, text, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { FORUM_CATEGORY_IDS } from '@app/shared';
 import { id, time } from './columns';
@@ -23,8 +25,16 @@ export const forumTopics = pgTable(
     // Закрепляет только админ (пока — тестовые данные разработки)
     pinned: boolean('pinned').notNull().default(false),
     createdAt: time('created_at').notNull(),
+    // Таймер: после closes_at писать нельзя, после deletes_at тему удаляет фоновая уборка.
+    // Значения по умолчанию нужны только старым строкам при миграции — код всегда задаёт обе даты сам
+    closesAt: time('closes_at')
+      .notNull()
+      .default(sql`now() + interval '7 days'`),
+    deletesAt: time('deletes_at')
+      .notNull()
+      .default(sql`now() + interval '10 days'`),
   },
-  (table) => [index('forum_topics_created_idx').on(table.createdAt)],
+  (table) => [index('forum_topics_created_idx').on(table.createdAt), index('forum_topics_deletes_idx').on(table.deletesAt)],
 );
 
 export const forumTopicPhotos = pgTable(
@@ -56,6 +66,25 @@ export const forumMessages = pgTable(
     createdAt: time('created_at').notNull(),
   },
   (table) => [index('forum_messages_topic_created_idx').on(table.topicId, table.createdAt)],
+);
+
+// Вложения сообщения по скрепке: фото (purpose=forum) и файлы (purpose=forum_file), по порядку
+export const forumMessageAttachments = pgTable(
+  'forum_message_attachments',
+  {
+    messageId: uuid('message_id')
+      .notNull()
+      .references(() => forumMessages.id, { onDelete: 'cascade' }),
+    mediaId: uuid('media_id')
+      .notNull()
+      .unique()
+      .references(() => mediaFiles.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: ['photo', 'file'] }).notNull(),
+    // Имя файла, как его увидят другие (у фото нет)
+    fileName: text('file_name'),
+    position: integer('position').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.messageId, table.position] })],
 );
 
 export const forumTopicLikes = pgTable(

@@ -70,7 +70,14 @@
     "cannotDeleteMessage": "This message can't be deleted",
     "deleteOnlyOwnTopic": "You can only delete your own topics",
     "messageNotFound": "Message not found",
-    "topicNotFound": "Topic not found"
+    "topicNotFound": "Topic not found",
+    "topicClosed": "The topic is closed: you can no longer reply",
+    "createVerifiedOnly": "Topics are created by verified students and teachers",
+    "extendOnlyOwn": "Only the topic author can extend it",
+    "attachmentInvalid": "Attachment not found. Please attach it again",
+    "fileType": "This file type isn't supported",
+    "fileTooLarge": "The file is larger than 10 MB",
+    "fileNotFound": "File not found"
   },
   "friends": {
     "privateAccount": "This account is private. Add them as a friend to see their posts",

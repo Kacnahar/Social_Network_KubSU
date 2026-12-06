@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../../i18n';
-import { filterTopics, hasNew, popularToday, sectionTopics, type Reply, type Topic } from './forum';
+import { countdown, filterTopics, hasNew, popularToday, sectionTopics, timerLine, topicPhase, type Reply, type Topic } from './forum';
 import { buildChat, dayLabel, participantsLine, timeLabel } from './chat';
 
 const topic = (patch: Partial<Topic>): Topic => ({
   topicId: 'a', category: 'study', title: 'Тема', text: 'Текст', author: 'Анна', authorId: 'u1', authorRole: 'student', photos: [],
-  pinned: false, isQuestion: false, bestReplyId: null, likes: 0, replies: 0, createdAt: '2026-11-22T10:00:00.000Z', ...patch,
+  pinned: false, isQuestion: false, bestReplyId: null, likes: 0, replies: 0, createdAt: '2026-11-22T10:00:00.000Z', closesAt: '2026-11-29T10:00:00.000Z', deletesAt: '2026-12-02T10:00:00.000Z', ...patch,
 });
 const reply = (replyId: string, parentId: string | null, hour: number): Reply => ({
   replyId, topicId: 'a', parentId, author: replyId, authorId: replyId, authorRole: 'student', text: replyId, likes: 0, createdAt: `2026-11-22T${String(10 + hour).padStart(2, '0')}:00:00.000Z`,
@@ -90,5 +90,17 @@ describe('чат темы', () => {
     const t = topic({ authorId: 'x' });
     expect(participantsLine(t, [msg('1', 'a', at(29, 1)), msg('2', 'b', at(29, 2)), msg('3', 'a', at(29, 3))])).toBe('3 участника · 1 онлайн');
     expect(participantsLine(t, [])).toBe('1 участник · 1 онлайн');
+  });
+
+  it('таймер темы: открыта, закрыта, удаляется; отсчёт днями, часами и минутами', () => {
+    const item = topic({});
+    expect(topicPhase(item, new Date('2026-11-28T10:00:00.000Z'))).toBe('open');
+    expect(topicPhase(item, new Date('2026-11-30T10:00:00.000Z'))).toBe('closed');
+    expect(topicPhase(item, new Date('2026-12-02T10:00:00.000Z'))).toBe('gone');
+    expect(countdown('2026-11-29T10:00:00.000Z', new Date('2026-11-27T05:00:00.000Z'))).toBe(t('catalog.forum.timer.dh', { d: 2, h: 5 }));
+    expect(countdown('2026-11-29T10:00:00.000Z', new Date('2026-11-29T04:48:00.000Z'))).toBe(t('catalog.forum.timer.hm', { h: 5, m: 12 }));
+    expect(countdown('2026-11-29T10:00:00.000Z', new Date('2026-11-29T09:47:00.000Z'))).toBe(t('catalog.forum.timer.m', { m: 13 }));
+    expect(countdown('2026-11-29T10:00:00.000Z', new Date('2026-11-29T09:59:30.000Z'))).toBe(t('catalog.forum.timer.lessMinute'));
+    expect(timerLine(item, new Date('2026-11-30T10:00:00.000Z'))).toBe(t('catalog.forum.timer.deletesIn', { time: t('catalog.forum.timer.dh', { d: 2, h: 0 }) }));
   });
 });

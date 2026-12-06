@@ -195,6 +195,7 @@ describe('уведомления', () => {
   });
 
   it('форум: сообщение в моей теме и лучший ответ', async () => {
+    await t.verifyAll();
     const topic = await ok('POST', '/v1/forum/topics', anya, { category: 'study', title: 'Вопрос', text: 'Как сдать?', isQuestion: true, photoMediaIds: [] });
     const message = await ok('POST', `/v1/forum/topics/${topic.topicId}/messages`, boris, { text: 'Учить', parentId: null });
     await ok('POST', `/v1/forum/topics/${topic.topicId}/messages`, vera, { text: 'И спать', parentId: null });

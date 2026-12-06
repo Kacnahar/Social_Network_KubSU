@@ -162,6 +162,13 @@
       "when": 1796578055564,
       "tag": "0022_room_hand",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796580268711,
+      "tag": "0023_forum_timer_attachments",
+      "breakpoints": true
     }
   ]
 }

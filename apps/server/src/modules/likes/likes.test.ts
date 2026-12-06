@@ -26,13 +26,18 @@ describe('форум и «Мне нравится»', () => {
     return response.json();
   };
   const likes = async (who: Person, query = '') => likesPageSchema.parse(await ok('GET', `/v1/me/likes${query}`, who));
-  const newTopic = async (who: Person, title: string) =>
-    forumTopicSchema.parse(await ok('POST', '/v1/forum/topics', who, { category: 'study', title, text: 'Текст темы', isQuestion: true }));
+  const newTopic = async (who: Person, title: string) => {
+    await t.verifyAll();
+    return forumTopicSchema.parse(await ok('POST', '/v1/forum/topics', who, { category: 'study', title, text: 'Текст темы', isQuestion: true }));
+  };
 
   // Аня лайкает пост, комментарий, тему и сообщение — всё авторства Бориса
   const likeEverything = async () => {
     const post = await ok('POST', '/v1/posts', boris, { text: 'Пост Бориса' });
     const comment = await ok('POST', `/v1/posts/${post.postId}/comments`, boris, { text: 'Комментарий Бориса' });
+    // Тема живёт по таймеру (по умолчанию 7 дней) — создаём её «в тот же день», что и лайки
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(Date.UTC(2027, 0, 1, 9, 0)));
     const topic = await newTopic(boris, 'Тема Бориса');
     const message = await ok('POST', `/v1/forum/topics/${topic.topicId}/messages`, boris, { text: 'Сообщение Бориса' });
     const paths = [`/v1/posts/${post.postId}/like`, `/v1/posts/comments/${comment.commentId}/like`, `/v1/forum/topics/${topic.topicId}/like`, `/v1/forum/messages/${message.messageId}/like`];

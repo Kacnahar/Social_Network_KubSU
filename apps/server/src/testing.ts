@@ -13,6 +13,7 @@ import type { GifsPage, PushMessage } from '@app/shared';
 import type { GifProvider } from './core/gifs/gifsru';
 import type { VoiceGateway } from './modules/rooms/voice/gateway';
 import { createMemoryBus, type RealtimeBus } from './core/realtime/bus';
+import { profiles } from './db/schema';
 
 export class CapturingMailer implements Mailer {
   readonly sent: { email: string; code: string }[] = [];
@@ -159,6 +160,8 @@ export type TestContext = {
   close: () => Promise<void>;
   register: (email: string, inviteCode?: string) => Promise<string>;
   authed: (token: string) => { authorization: string };
+  // Отметить всех студентов с профилем подтверждёнными (подтверждения в приложении ещё нет; темы форума создают только они)
+  verifyAll: () => Promise<void>;
   // Удалить аккаунт как в приложении: код на почту, затем DELETE с кодом
   deleteAccountOf: (token: string) => Promise<LightMyRequestResponse>;
 };
@@ -224,6 +227,9 @@ export async function createTestContext(env: Record<string, string> = {}): Promi
     responses,
     register,
     authed: (token) => ({ authorization: `Bearer ${token}` }),
+    verifyAll: async () => {
+      await db.update(profiles).set({ isVerified: true });
+    },
     deleteAccountOf: async (token) => {
       const headers = { authorization: `Bearer ${token}` };
       const before = mailer.sent.length;

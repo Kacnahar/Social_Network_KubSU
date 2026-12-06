@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ATTACHMENTS_MAX, attachmentsPreview, fileAttachment, fileKind, formatSize, imageAttachment, roomLeft, uploadAttachment, type Attachment } from './attachments';
+import { t } from '../../i18n';
+import { ATTACHMENTS_MAX, attachmentsPreview, fileAttachment, fileKind, formatSize, imageAttachment, roomLeft, fileProblem, fromServer, mimeOf, type Attachment } from './attachments';
 
 describe('вложения форума', () => {
   it('определяет тип файла по расширению, а если его нет — по mime', () => {
@@ -20,10 +21,11 @@ describe('вложения форума', () => {
     expect(formatSize(25 * 1024 * 1024)).toBe('25 МБ');
   });
 
-  it('не даёт прикрепить больше десяти', () => {
-    expect(roomLeft([])).toBe(ATTACHMENTS_MAX);
-    expect(roomLeft(new Array(7).fill(0))).toBe(3);
-    expect(roomLeft(new Array(12).fill(0))).toBe(0);
+  it('не даёт прикрепить больше четырёх', () => {
+    expect(ATTACHMENTS_MAX).toBe(4);
+    expect(roomLeft([])).toBe(4);
+    expect(roomLeft(new Array(3).fill(0))).toBe(1);
+    expect(roomLeft(new Array(6).fill(0))).toBe(0);
   });
 
   it('собирает вложения из ответа выбора и описывает их', () => {
@@ -37,8 +39,17 @@ describe('вложения форума', () => {
     expect(attachmentsPreview([photo, pdf])).toBe('Вложения: 2');
   });
 
-  it('заглушка загрузки возвращает то же вложение', async () => {
-    const item: Attachment = { id: '1', kind: 'file', uri: 'u', name: 'n', size: 1 };
-    await expect(uploadAttachment(item)).resolves.toBe(item);
+  it('тип файла: по устройству или по расширению; неподходящий и больше 10 МБ — с причиной', () => {
+    expect(mimeOf({ name: 'Конспект.PDF' })).toBe('application/pdf');
+    expect(mimeOf({ name: 'x', mime: 'text/plain' })).toBe('text/plain');
+    expect(mimeOf({ name: 'видео.mp4', mime: 'video/mp4' })).toBeNull();
+    expect(fileProblem({ name: 'a.docx', size: 1000 })).toBeNull();
+    expect(fileProblem({ name: 'a.exe', size: 1000 })).toBe(t('catalog.forum.composer.fileType'));
+    expect(fileProblem({ name: 'a.pdf', size: 11 * 1024 * 1024 })).toBe(t('catalog.forum.composer.fileTooBig'));
+  });
+
+  it('вложения с сервера: фото по адресу, файл с номером для скачивания', () => {
+    expect(fromServer({ kind: 'file', fileId: 'f1', name: 'a.pdf', size: 5, mime: 'application/pdf' }, 0)).toMatchObject({ kind: 'file', fileId: 'f1', name: 'a.pdf', size: 5 });
+    expect(fromServer({ kind: 'photo', url: '/v1/media/p1', width: 1, height: 1 }, 0)).toMatchObject({ kind: 'image' });
   });
 });
