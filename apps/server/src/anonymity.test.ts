@@ -134,6 +134,24 @@ describe('анонимность', () => {
     await t.app.inject({ method: 'DELETE', url: `/v1/events/${event!.id}/attend`, headers });
     await t.app.inject({ method: 'POST', url: '/v1/events', headers, payload: { title: 'x' } });
     await t.app.inject({ method: 'GET', url: '/v1/events/not-an-id', headers });
+    // Объявления
+    const ad = await t.app.inject({
+      method: 'POST',
+      url: '/v1/ads',
+      headers,
+      payload: { type: 'item', title: 'Лампа', price: 500, details: { itemCategory: 'home', itemSubcategory: '0', condition: 'used', meetingPlace: 'campus' }, contact: { phone: '9001234567', messengers: ['telegram'] } },
+    });
+    const adId = ad.json().adId as string;
+    await t.app.inject({ method: 'GET', url: '/v1/ads', headers });
+    await t.app.inject({ method: 'GET', url: `/v1/ads?filters=${encodeURIComponent(JSON.stringify({ category: 'items' }))}&q=лампа&sort=cheap`, headers });
+    await t.app.inject({ method: 'GET', url: `/v1/ads/${adId}`, headers });
+    await t.app.inject({ method: 'GET', url: `/v1/ads/${adId}`, headers: t.authed(other) });
+    await t.app.inject({ method: 'PUT', url: `/v1/ads/${adId}`, headers, payload: { type: 'item', title: 'Лампа настольная', price: null, details: { itemCategory: 'home', itemSubcategory: null, condition: null, meetingPlace: null } } });
+    await t.app.inject({ method: 'POST', url: `/v1/ads/${adId}/renew`, headers });
+    await t.app.inject({ method: 'POST', url: '/v1/ads', headers, payload: { type: 'job' } });
+    await t.app.inject({ method: 'GET', url: '/v1/ads?filters=bad', headers });
+    await t.app.inject({ method: 'DELETE', url: `/v1/ads/${adId}`, headers });
+    await t.app.inject({ method: 'GET', url: '/v1/ads/not-an-id', headers });
     // Истории
     await t.app.inject({ method: 'GET', url: '/v1/stories', headers });
     await t.app.inject({ method: 'POST', url: '/v1/stories', headers, payload: { type: 'text', text: 'Привет', textBg: 'sand' } });

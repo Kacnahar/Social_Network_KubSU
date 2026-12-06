@@ -164,5 +164,12 @@
     "fileType": "This file type isn't allowed: PDF, Word, Excel, PowerPoint, ZIP and text are",
     "fileTooLarge": "The file is larger than 20 MB",
     "fileNotFound": "File not found"
+  },
+  "ads": {
+    "notFound": "This listing doesn't exist",
+    "contactRequired": "People can't message you right now. Allow messages or add a contact phone",
+    "editOnlyOwn": "You can only edit your own listing",
+    "deleteOnlyOwn": "You can only delete your own listing",
+    "typeLocked": "The listing type can't be changed"
   }
 }

@@ -31,6 +31,7 @@ export const ERROR_CODES = [
   'mail_taken',
   'same_mail',
   'code_expired',
+  'ad_contact_required',
   'internal_error',
 ] as const;
 

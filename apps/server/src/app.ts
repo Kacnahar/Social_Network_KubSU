@@ -16,6 +16,7 @@ import { registerCoreRoutes } from './core/routes';
 import type { Db } from './db/client';
 import { registerEventsRoutes } from './modules/events/routes';
 import { registerFeedRoutes } from './modules/feed/routes';
+import { registerAdsRoutes } from './modules/ads/routes';
 import { registerForumRoutes } from './modules/forum/routes';
 import { registerLikesRoutes } from './modules/likes/routes';
 import { registerMessagesRoutes } from './modules/messages/routes';
@@ -108,6 +109,7 @@ export async function buildApp({ config, db, mailer, push, voice, media, bus = c
   registerStoriesRoutes(app, { db, media });
   registerEventsRoutes(app, { db, config });
   registerForumRoutes(app, { db, config, media });
+  registerAdsRoutes(app, { db, config, media });
   registerLikesRoutes(app, { db });
   registerMessagesRoutes(app, { db, media, bus });
   registerAdminRoutes(app, { config, db, media, voice });

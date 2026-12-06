@@ -29,11 +29,12 @@ import {
   toServiceDetails,
   type ServiceDraft,
 } from './service';
-import { addAd } from './store';
+import { contactForServer, serviceDraftOf } from './editAd';
+import { usePublishAd } from './usePublishAd';
 import { t } from '../../i18n';
 
 // «Предложить услугу»: одна страница, оформление и поведение как у «Продать вещь» и «Сдать жильё» (общие части — FormParts.tsx).
-// «Опубликовать» пока заглушка: объявление попадает в тестовые данные и появляется в сетке «Объявлений».
+// «Опубликовать» отправляет объявление на сервер (usePublishAd); с ?adId=… та же форма правит объявление.
 export function ServiceForm() {
   const router = useRouter();
   const { profile } = useSignedIn();
@@ -43,24 +44,14 @@ export function ServiceForm() {
   const set = (patch: Partial<ServiceDraft>) => setDraft((current) => ({ ...current, ...patch }));
   const ready = isServiceReady(draft);
 
+  const form = usePublishAd(serviceDraftOf, setDraft);
+
   const publish = () => {
     if (!ready) return;
-    const details = toServiceDetails(draft);
-    addAd({
-      section: 'services',
-      kind: null,
-      title: draft.title.trim(),
-      description: draft.description.trim(),
-      price: draft.negotiable ? null : Number(draft.price),
-      // Для карточки: район, или «Онлайн», если услуга только онлайн
-      district: serviceWhere(draft.formats, districtLabel(details.district)),
-      rentTerm: null,
-      photos: draft.photos,
-      serviceDetails: details,
-      ...contactFields(draft),
-      author: { profileId: profile?.profileId ?? null, displayName: profile?.displayName ?? '', avatarUrl: profile?.avatarUrl ?? null },
-    });
-    router.dismissTo({ pathname: '/catalog/[section]', params: { section: 'ads' } });
+    form.publish(
+      { type: 'service', title: draft.title.trim(), description: draft.description.trim(), price: draft.negotiable ? null : Number(draft.price), details: toServiceDetails(draft), contact: contactForServer(draft) },
+      draft.photos,
+    );
   };
 
   const categoryText = (() => {
@@ -71,7 +62,7 @@ export function ServiceForm() {
   })();
 
   return (
-    <FormScreen title={t('ads.newTitle.services')} ready={ready} touched={isServiceTouched(draft)} onPublish={publish}>
+    <FormScreen title={form.editing ? t('ads.publish.editTitle') : t('ads.newTitle.services')} ready={ready} touched={isServiceTouched(draft)} onPublish={publish} busy={form.busy} waiting={form.waiting} publishTitle={form.editing ? t('common.save') : t('common.publish')}>
       <PhotoSection photos={draft.photos} onChange={(photos) => set({ photos })} caption={t('ads.serviceForm.photoCaption')} />
 
       <View>
@@ -136,6 +127,7 @@ export function ServiceForm() {
         }}
         onClose={() => setDistrictSheet(false)}
       />
+      {form.dialog}
     </FormScreen>
   );
 }

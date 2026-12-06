@@ -5,7 +5,6 @@ import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { AdsScreen } from '../../features/ads/AdsScreen';
 import { AdRow } from '../../features/ads/AdItem';
 import { AD_CATEGORIES, AD_SECTIONS, filterAds, filterByCategory, isCategory, isSection, kindOptions, type Ad, type AdCategory, type AdKind, type AdSection } from '../../features/ads/ads';
-import { useAds } from '../../features/ads/store';
 import { useSignedIn } from '../../lib/session';
 import { Chips } from '../../ui/Chips';
 import { ListScreen, Title } from '../../ui/components';
@@ -22,6 +21,8 @@ export default function SectionScreen() {
   if (!isSection(params.section)) return <Redirect href="/catalog" />;
   // «Объявления» — сетка 2×2 с фильтром; остальные разделы (книги и т. д.) остаются списком
   if (params.section === 'ads') return <AdsScreen initialCategory={isCategory(params.category) ? params.category : null} />;
+  // Услуги и вакансии живут внутри «Объявлений» (на сервере)
+  if (params.section === 'services' || params.section === 'jobs') return <AdsScreen initialCategory={params.section} />;
   return <ListSection section={params.section} category={params.category} />;
 }
 
@@ -29,7 +30,8 @@ function ListSection({ section, category: initialCategory }: { section: AdSectio
   const router = useRouter();
   const colors = useColors();
   const { account } = useSignedIn();
-  const ads = useAds();
+  // Книг на сервере нет (раздел скрыт из Каталога), поэтому список пуст
+  const ads: Ad[] = [];
   const [kind, setKind] = useState<AdKind | null>(null);
   const [category, setCategory] = useState<AdCategory | null>(isCategory(initialCategory) ? initialCategory : null);
   const [query, setQuery] = useState('');

@@ -1,7 +1,7 @@
 import { can } from '@app/shared';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSignedIn } from '../../lib/session';
 import { BackButton } from '../../ui/BackButton';
 import { Button, ListScreen, Title } from '../../ui/components';
@@ -11,22 +11,22 @@ import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
 import { SearchField } from '../../ui/SearchField';
 import { type, useColors, useReduceMotion } from '../../ui/theme';
 import { AdCard } from './AdCard';
-import { applyFilters, countActive, emptyFilters, filterCategoryOf, newAdCategoryOf, type AdFilters } from './adFilters';
-import { AD_SORTS, DEFAULT_AD_SORT, sortAds, type Ad, type AdCategory, type AdSort } from './ads';
+import { countActive, emptyFilters, filterCategoryOf, newAdCategoryOf, type AdFilters } from './adFilters';
+import { AD_SORTS, DEFAULT_AD_SORT, type Ad, type AdCategory, type AdSort } from './ads';
 import { FilterSheet } from './FilterSheet';
-import { useAds } from './store';
+import { useAdsList } from './store';
 import { t } from '../../i18n';
 
 const GAP = 10;
 // Пустая ячейка добивает нечётный ряд, чтобы последняя карточка не растягивалась на всю ширину
 type Cell = Ad | { adId: string; empty: true };
 
-// «Объявления» в Каталоге: шапка с «+», поиск, кнопка сортировки и кнопка «Фильтры» (окно FilterSheet), сетка 2×2
+// «Объявления» в Каталоге: шапка с «+», поиск, кнопка сортировки и кнопка «Фильтры» (окно FilterSheet), сетка 2×2.
+// Фильтры, поиск и сортировку применяет сервер; список подгружается по 20 при прокрутке
 export function AdsScreen({ initialCategory }: { initialCategory: AdCategory | null }) {
   const router = useRouter();
   const colors = useColors();
   const { account } = useSignedIn();
-  const ads = useAds();
   const sortAnchor = useAnchor();
   const reduceMotion = useReduceMotion();
   const fade = useRef(new Animated.Value(1)).current;
@@ -38,7 +38,8 @@ export function AdsScreen({ initialCategory }: { initialCategory: AdCategory | n
   const [now] = useState(() => new Date());
 
   const activeCount = countActive(filters);
-  const shown = sortAds(applyFilters(ads, filters, query), sort);
+  const list = useAdsList(filters, query, sort);
+  const shown = list.ads;
   const cells: Cell[] = shown.length % 2 === 1 ? [...shown, { adId: 'empty', empty: true }] : shown;
   // Порядок карточек меняется плавно: список на миг бледнеет и возвращается
   useEffect(() => {
@@ -112,7 +113,20 @@ export function AdsScreen({ initialCategory }: { initialCategory: AdCategory | n
           )
         }
         ListHeaderComponent={header}
+        onEndReached={list.loadMore}
+        onEndReachedThreshold={0.6}
+        ListFooterComponent={list.loadingMore ? <ActivityIndicator style={styles.more} color={colors.muted} /> : undefined}
         ListEmptyComponent={
+          list.loading ? (
+            <ActivityIndicator style={styles.more} color={colors.muted} />
+          ) : list.error ? (
+            <View style={styles.emptyBox}>
+              <Text style={[type.body, { color: colors.muted }]}>{list.error}</Text>
+              <View style={styles.resetButton}>
+                <Button title={t('common.retry')} variant="secondary" size="compact" square onPress={list.reload} />
+              </View>
+            </View>
+          ) : (
           <View style={styles.emptyBox}>
             <Text style={[type.body, { color: colors.muted }]}>{t('common.nothingFound')}</Text>
             {activeCount > 0 ? (
@@ -121,6 +135,7 @@ export function AdsScreen({ initialCategory }: { initialCategory: AdCategory | n
               </View>
             ) : null}
           </View>
+          )
         }
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -144,7 +159,6 @@ export function AdsScreen({ initialCategory }: { initialCategory: AdCategory | n
       <FilterSheet
         visible={filterOpen}
         filters={filters}
-        ads={ads}
         query={query}
         onApply={(next) => {
           setFilters(next);
@@ -173,4 +187,5 @@ const styles = StyleSheet.create({
   blank: { flex: 1 },
   emptyBox: { alignItems: 'center', gap: 16, paddingVertical: 40 },
   resetButton: { minWidth: 200 },
+  more: { paddingVertical: 24 },
 });

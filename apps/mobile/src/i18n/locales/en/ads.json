@@ -650,7 +650,11 @@
     "deleteMessage": "It will be removed from the list. This can't be undone",
     "deleted": "Listing deleted",
     "photoFullscreen": "Photo {{index}} of {{count}}. Open full screen",
-    "doubleTapZoom": "Double-tap to zoom"
+    "doubleTapZoom": "Double-tap to zoom",
+    "renewed": "Listing renewed for 30 days",
+    "expired": "Expired — only you can see this listing",
+    "renew": "Renew",
+    "noContact": "The author can't be messaged right now"
   },
   "notFound": {
     "title": "Listing not found",
@@ -667,5 +671,15 @@
   "list": {
     "nothingFound": "No results. Try different keywords",
     "empty": "Nothing here yet"
+  },
+  "publish": {
+    "published": "Listing published",
+    "saved": "Changes saved",
+    "editTitle": "Edit",
+    "contactTitle": "People can't message you right now",
+    "contactText": "Your “Who can message me” setting is “Friends” or “Nobody”, and the listing has no phone number. Allow messages from everyone or add a phone number — it will appear in the listing instead of the “Message” button.",
+    "allowMessages": "Allow",
+    "addPhone": "Add phone",
+    "addPhoneHint": "Add a phone number in the “Contact phone” field"
   }
 }

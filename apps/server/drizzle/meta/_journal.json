@@ -141,6 +141,13 @@
       "when": 1796390322706,
       "tag": "0019_direct_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796551564073,
+      "tag": "0020_ads",
+      "breakpoints": true
     }
   ]
 }

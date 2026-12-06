@@ -2,7 +2,7 @@ import { can } from '@app/shared';
 import * as ImagePicker from 'expo-image-picker';
 import { Redirect, useRouter } from 'expo-router';
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSignedIn } from '../../lib/session';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { ErrorText, ListScreen, noOutline } from '../../ui/components';
@@ -25,7 +25,9 @@ const HideSignal = createContext(0);
 
 // Экран формы: шапка «✕ / заголовок / Опубликовать», прокручиваемое тело, вопрос «Выйти без сохранения?».
 // Гость объявления не добавляет — его возвращаем в каталог
-export function FormScreen({ title, ready, touched, onPublish, children }: { title: string; ready: boolean; touched: boolean; onPublish: () => void; children: ReactNode }) {
+// busy — объявление уходит на сервер (кнопка неактивна); waiting — форма правки ждёт объявление с сервера;
+// publishTitle — «Сохранить» при правке
+export function FormScreen({ title, ready, touched, onPublish, busy = false, waiting = false, publishTitle = t('common.publish'), children }: { title: string; ready: boolean; touched: boolean; onPublish: () => void; busy?: boolean; waiting?: boolean; publishTitle?: string; children: ReactNode }) {
   const router = useRouter();
   const colors = useColors();
   const { account } = useSignedIn();
@@ -60,12 +62,12 @@ export function FormScreen({ title, ready, touched, onPublish, children }: { tit
             <Pressable
               onLayout={(event) => setPublishWidth(event.nativeEvent.layout.width)}
               accessibilityRole="button"
-              accessibilityState={{ disabled: !ready }}
-              disabled={!ready}
+              accessibilityState={{ disabled: !ready || busy, busy }}
+              disabled={!ready || busy}
               onPress={onPublish}
               style={({ pressed }) => [styles.publish, { opacity: pressed ? 0.5 : 1 }]}
             >
-              <Text style={[type.subhead, { fontWeight: '600', color: ready ? colors.textPrimary : colors.muted }]}>{t('common.publish')}</Text>
+              {busy ? <ActivityIndicator color={colors.muted} /> : <Text style={[type.subhead, { fontWeight: '600', color: ready ? colors.textPrimary : colors.muted }]}>{publishTitle}</Text>}
             </Pressable>
           </View>
         </View>
@@ -82,7 +84,7 @@ export function FormScreen({ title, ready, touched, onPublish, children }: { tit
             else setHideSignal((value) => value + 1);
           }}
         >
-          <HideSignal.Provider value={hideSignal}>{children}</HideSignal.Provider>
+          {waiting ? <ActivityIndicator style={styles.waiting} color={colors.muted} /> : <HideSignal.Provider value={hideSignal}>{children}</HideSignal.Provider>}
         </ScrollView>
       </KeyboardAvoidingView>
       <ConfirmDialog visible={leaving} title={t('ads.form.leaveTitle')} message={t('ads.form.leaveMessage')} confirmTitle={t('ads.form.leave')} cancelTitle={t('ads.form.stay')} danger onConfirm={leave} onCancel={() => setLeaving(false)} />
@@ -326,6 +328,7 @@ export function CheckLine({ children }: { children: ReactNode }) {
 export const FORM_GAP = 24;
 
 const styles = StyleSheet.create({
+  waiting: { paddingVertical: 40 },
   fill: { flex: 1 },
   bar: { flexDirection: 'row', alignItems: 'center', minHeight: 52 },
   barSide: { flex: 1, alignItems: 'flex-start' },

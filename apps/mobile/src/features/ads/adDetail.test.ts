@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { adsCountText, buildAdView, sinceText, typeOfAd } from './adDetail';
-import { testAdsForPage } from './testAds';
+import { fixtureAds } from './fixtures';
 import type { Ad } from './ads';
 
 const now = new Date();
-const ads = testAdsForPage();
+const ads = fixtureAds();
 const get = (id: string): Ad => ads.find((ad) => ad.adId === id) as Ad;
 
 describe('страница объявления', () => {

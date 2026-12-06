@@ -2,8 +2,9 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AdRow } from '../ads/AdItem';
-import { filterByCategory, formatAdPrice, type Ad } from '../ads/ads';
-import { useAds } from '../ads/store';
+import { formatAdPrice, type Ad } from '../ads/ads';
+import { useAdsList, useAdsSearch } from '../ads/store';
+import { emptyFilters } from '../ads/adFilters';
 import { AskGlyph, ChatGlyph, HomeGlyph, SellGlyph, TagGlyph, TicketGlyph } from './CatalogIcons';
 import { Greeting } from './Greeting';
 import { firstNameOf } from './greetingText';
@@ -33,7 +34,8 @@ export default function FullCatalogHome() {
   const router = useRouter();
   const colors = useColors();
   const scheme = useScheme();
-  const ads = useAds();
+  const [noFilters] = useState(emptyFilters);
+  const latest = useAdsList(noFilters, '', 'new');
   const { account, profile } = useSignedIn();
   const weather = useWeather();
   const canPublish = can(account.role, 'publish');
@@ -42,12 +44,12 @@ export default function FullCatalogHome() {
   const [now] = useState(() => new Date());
   const searching = query.trim() !== '';
 
-  const adsFound = searching ? filterByCategory(ads, null, query) : [];
+  const adsFound = useAdsSearch(query);
   const topicsFound = searching ? filterTopics(topics, null, query) : [];
   const eventsFound = searching ? upcoming(EVENTS, now).filter((event) => `${event.title} ${event.place} ${event.description}`.toLowerCase().includes(query.trim().toLowerCase())) : [];
   const nothing = adsFound.length + topicsFound.length + eventsFound.length === 0;
 
-  const visibleAds = filterByCategory(ads, null, '');
+  const visibleAds = latest.ads;
   const adsToday = visibleAds.filter((ad) => now.getTime() - new Date(ad.createdAt).getTime() < DAY).length;
   // Лента превью: 6 самых свежих объявлений и 6 тем форума (пока тестовые)
   const adItems: TickerItem[] = [...visibleAds]

@@ -1,56 +1,200 @@
-import { useSyncExternalStore } from 'react';
+// Объявления на экране: всё берётся с сервера (api.ts). Здесь — загрузка списка по страницам, число для
+// «Показать N объявлений», поиск для Каталога, одно объявление и действия (опубликовать, изменить, удалить, продлить).
+// После любого изменения открытые списки перезагружаются сами.
+
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { AdSortId, SaveAdRequest } from '@app/shared';
+import { useSignedIn } from '../../lib/session';
+import { useFail } from '../../lib/useFail';
+import type { AdFilters } from './adFilters';
 import type { Ad } from './ads';
-import { testAdsForFilters, testAdsForPage } from './testAds';
+import * as api from './api';
 
-// Тестовые объявления и те, что человек добавил сам за этот запуск приложения.
-// Заменится запросами к серверу, когда сервер научится хранить объявления.
-
-const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
-const author = (displayName: string) => ({ profileId: null, displayName, avatarUrl: null });
-const base: Pick<Ad, 'district' | 'rentTerm' | 'photos'> = { district: null, rentTerm: null, photos: [] };
-
-// i18n:off — тестовые данные, не переводятся
-let ads: Ad[] = [
-  ...testAdsForPage(),
-  ...testAdsForFilters(),
-  { ...base, adId: 't1', section: 'ads', kind: 'sell', title: 'Велосипед городской', description: 'Катался один сезон, есть замок и фонари. Заберёте у главного корпуса.', price: 9500, author: author('Игорь Лебедев'), createdAt: hoursAgo(1) },
-  { ...base, adId: 't2', section: 'ads', kind: 'buy', title: 'Куплю недорогой ноутбук для учёбы', description: 'Нужен лёгкий, хватит для текстов и презентаций. Бюджет до 25 тысяч.', price: 25000, author: author('Марк Соколов'), createdAt: hoursAgo(2) },
-  { ...base, adId: 't3', section: 'ads', kind: 'rent', title: 'Комната в двухкомнатной, 10 минут до корпуса', description: 'Комната 14 метров, есть стиральная машина и интернет. Ищу соседку, въезд с декабря.', price: 14000, district: 'Центральный', rentTerm: 'monthly', photos: [], author: author('Мария Орлова'), createdAt: hoursAgo(4) },
-  { ...base, adId: 't4', section: 'ads', kind: 'rent', title: 'Студия посуточно рядом с вокзалом', description: 'Для родителей и гостей на сессию. Чисто, есть всё необходимое.', price: 2200, district: 'Западный', rentTerm: 'daily', author: author('Алина Громова'), createdAt: hoursAgo(9) },
-  { ...base, adId: 't5', section: 'ads', kind: 'sell', title: 'Настольная лампа', description: 'Тёплый свет, гибкая ножка.', price: 700, author: author('Дарья Ким'), createdAt: hoursAgo(26) },
-  { ...base, adId: 't6', section: 'books', kind: 'give', title: 'Учебник по матанализу, 1 курс', description: 'Демидович, почти новый, без пометок. Отдам бесплатно, заберите у корпуса.', price: null, author: author('Анна Иванова'), createdAt: hoursAgo(3) },
-  { ...base, adId: 't7', section: 'books', kind: 'sell', title: 'Физика: курс лекций, 2 тома', description: 'Оба тома, лёгкие пометки карандашом.', price: 600, author: author('Сергей Ильич Петров'), createdAt: hoursAgo(11) },
-  { ...base, adId: 't8', section: 'books', kind: 'swap', title: 'Меняю «Основы права» на учебник по экономике', description: 'Состояние хорошее, обмен один к одному.', price: null, author: author('Дарья Ким'), createdAt: hoursAgo(30) },
-  { ...base, adId: 't9', section: 'services', kind: null, title: 'Репетитор по английскому', description: 'Помогу подготовиться к зачёту и экзамену. Занятия онлайн или в библиотеке.', price: 600, author: author('Дарья Ким'), createdAt: hoursAgo(5) },
-  { ...base, adId: 't10', section: 'services', kind: null, title: 'Сделаю презентацию к защите', description: 'Аккуратные слайды по вашему тексту за один-два дня.', price: 1200, author: author('Алина Громова'), createdAt: hoursAgo(14) },
-  { ...base, adId: 't11', section: 'jobs', kind: null, title: 'Бариста в кофейню у кампуса', description: 'Смены по 4–6 часов, можно совмещать с учёбой. Научим с нуля.', price: null, author: author('Кофейня «Перемена»'), createdAt: hoursAgo(8) },
-  { ...base, adId: 't12', section: 'jobs', kind: null, title: 'Помощник в приёмную комиссию', description: 'Летняя подработка в вузе, июнь — август, полдня.', price: 25000, author: author('Сергей Ильич Петров'), createdAt: hoursAgo(50) },
-];
-// i18n:on
-
+// Последняя известная копия объявлений: страница открывается сразу, пока свежая копия едет с сервера
+const known = new Map<string, Ad>();
+let version = 0;
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
 };
-
-export function useAds(): Ad[] {
-  return useSyncExternalStore(subscribe, () => ads, () => ads);
-}
-
-export function useAd(adId: string | undefined): Ad | null {
-  return useAds().find((ad) => ad.adId === adId) ?? null;
-}
-
-export function addAd(ad: Omit<Ad, 'adId' | 'createdAt'>): Ad {
-  const created: Ad = { ...ad, adId: `local-${Date.now()}`, createdAt: new Date().toISOString() };
-  ads = [created, ...ads];
+const changed = () => {
+  version += 1;
   listeners.forEach((listener) => listener());
-  return created;
+};
+const useVersion = () => useSyncExternalStore(subscribe, () => version, () => version);
+const remember = (ads: readonly Ad[]) => ads.forEach((ad) => known.set(ad.adId, ad));
+
+type ListState = { ads: Ad[]; total: number; nextOffset: number | null; loading: boolean; loadingMore: boolean; error: string | null };
+const EMPTY: ListState = { ads: [], total: 0, nextOffset: null, loading: true, loadingMore: false, error: null };
+
+// Список «Объявлений» с фильтрами, поиском и сортировкой — по 20, «loadMore» подгружает следующие
+export function useAdsList(filters: AdFilters, query: string, sort: AdSortId) {
+  const { token } = useSignedIn();
+  const fail = useFail();
+  const current = useVersion();
+  const [state, setState] = useState<ListState>(EMPTY);
+  const request = useRef(0);
+  const key = JSON.stringify({ filters, query: query.trim(), sort });
+
+  const load = useCallback(
+    (offset: number) => {
+      const ticket = ++request.current;
+      setState((previous) => (offset === 0 ? { ...previous, loading: true, error: null } : { ...previous, loadingMore: true }));
+      api
+        .getAds(token, { filters, query, sort, offset })
+        .then((page) => {
+          if (ticket !== request.current) return;
+          remember(page.ads);
+          setState((previous) => ({
+            ads: offset === 0 ? page.ads : [...previous.ads, ...page.ads.filter((ad) => !previous.ads.some((item) => item.adId === ad.adId))],
+            total: page.total,
+            nextOffset: page.nextOffset,
+            loading: false,
+            loadingMore: false,
+            error: null,
+          }));
+        })
+        .catch(async (caught: unknown) => {
+          const text = await fail(caught);
+          if (ticket === request.current) setState((previous) => ({ ...previous, loading: false, loadingMore: false, error: text }));
+        });
+    },
+    // key заменяет filters, query и sort: объект фильтров каждый раз новый
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [token, key, fail],
+  );
+
+  // Поиск ждёт паузы в наборе (300 мс), остальное — сразу
+  useEffect(() => {
+    const timer = setTimeout(() => load(0), query.trim() === '' ? 0 : 300);
+    return () => clearTimeout(timer);
+  }, [load, current, query]);
+
+  const loadMore = () => {
+    if (state.nextOffset !== null && !state.loading && !state.loadingMore) load(state.nextOffset);
+  };
+  return { ...state, loadMore, reload: () => load(0) };
 }
 
-// Удалить своё объявление (страница объявления → «Удалить»)
-export function removeAd(adId: string) {
-  ads = ads.filter((ad) => ad.adId !== adId);
-  listeners.forEach((listener) => listener());
+// Сколько объявлений подойдёт под фильтры — для кнопки «Показать N объявлений» (null — ещё считаем)
+export function useAdsCount(filters: AdFilters, query: string, enabled: boolean): number | null {
+  const { token } = useSignedIn();
+  const current = useVersion();
+  const [count, setCount] = useState<number | null>(null);
+  const key = JSON.stringify(filters);
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    const timer = setTimeout(() => {
+      api
+        .countAds(token, { filters, query, sort: 'new' })
+        .then((total) => alive && setCount(total))
+        .catch(() => alive && setCount(null));
+    }, 250);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, key, query, enabled, current]);
+  return count;
+}
+
+// Поиск объявлений для общего поиска Каталога (пустой запрос — пустой список)
+export function useAdsSearch(query: string): Ad[] {
+  const { token } = useSignedIn();
+  const [ads, setAds] = useState<Ad[]>([]);
+  const words = query.trim();
+  useEffect(() => {
+    if (words === '') {
+      setAds([]);
+      return;
+    }
+    let alive = true;
+    const timer = setTimeout(() => {
+      api
+        .getAds(token, { filters: emptyFiltersForSearch, query: words, sort: 'new', limit: 20 })
+        .then((page) => {
+          if (!alive) return;
+          remember(page.ads);
+          setAds(page.ads);
+        })
+        .catch(() => alive && setAds([]));
+    }, 300);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [token, words]);
+  return ads;
+}
+// Без фильтров: api.ts не отправляет их, если ничего не включено и категория не выбрана
+const emptyFiltersForSearch = { category: null } as unknown as AdFilters;
+
+// Одно объявление: сразу из последней копии (если была), затем свежее с сервера. missing — объявления нет (удалено, срок вышел)
+export function useAd(adId: string | undefined) {
+  const { token } = useSignedIn();
+  const fail = useFail();
+  const current = useVersion();
+  const [ad, setAd] = useState<Ad | null>(() => (adId ? (known.get(adId) ?? null) : null));
+  const [missing, setMissing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!adId) {
+      setMissing(true);
+      return;
+    }
+    let alive = true;
+    api
+      .getAd(token, adId)
+      .then((fresh) => {
+        if (!alive) return;
+        known.set(fresh.adId, fresh);
+        setAd(fresh);
+        setMissing(false);
+        setError(null);
+      })
+      .catch(async (caught: unknown) => {
+        if (!alive) return;
+        if (caught instanceof Error && 'code' in caught && (caught as { code: string }).code === 'not_found') {
+          known.delete(adId);
+          setAd(null);
+          setMissing(true);
+          return;
+        }
+        setError(await fail(caught));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [token, adId, current, fail]);
+  return { ad, missing, error };
+}
+
+// Опубликовать или изменить, удалить, продлить. Ошибки — исключением (форма показывает текст или окно выбора контакта)
+export function useAdActions() {
+  const { token } = useSignedIn();
+  return {
+    // photos — адреса фото по порядку: уже загруженные остаются, новые загружаются
+    save: async (body: { type: SaveAdRequest['type'] } & Record<string, unknown>, photos: readonly string[], existing: Ad | null): Promise<Ad> => {
+      const photoMediaIds = await api.photoIdsFor(token, photos, existing);
+      const full = { ...body, photoMediaIds } as unknown as SaveAdRequest;
+      const saved = existing ? await api.updateAd(token, existing.adId, full) : await api.createAd(token, full);
+      known.set(saved.adId, saved);
+      changed();
+      return saved;
+    },
+    remove: async (adId: string) => {
+      await api.deleteAd(token, adId);
+      known.delete(adId);
+      changed();
+    },
+    renew: async (adId: string) => {
+      const renewed = await api.renewAd(token, adId);
+      known.set(renewed.adId, renewed);
+      changed();
+      return renewed;
+    },
+  };
 }

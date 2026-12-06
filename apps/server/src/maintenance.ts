@@ -1,4 +1,4 @@
-// Фоновая уборка всего сервера: просроченные истории и загруженные, но нигде не использованные фото.
+// Фоновая уборка всего сервера: просроченные истории, давно истёкшие объявления и загруженные, но нигде не использованные фото.
 // Живёт вне модулей, потому что должна знать обо всех местах, где фото может использоваться.
 
 import { and, eq, isNull, lte } from 'drizzle-orm';
@@ -7,7 +7,8 @@ import { findAbandonedGuestIds } from './core/auth/service';
 import { purgeExpiredMailChanges } from './core/auth/credentials';
 import { purgeOldNotifications } from './core/notifications/service';
 import { deleteMedia, type MediaDeps } from './core/media/service';
-import { dmAttachments, forumTopicPhotos, mediaFiles, postPhotos, profiles, stories, storyLayerMedia } from './db/schema';
+import { adPhotos, dmAttachments, forumTopicPhotos, mediaFiles, postPhotos, profiles, stories, storyLayerMedia } from './db/schema';
+import { purgeOldAds } from './modules/ads/service';
 import { purgeExpiredStories } from './modules/stories/service';
 
 const UNUSED_MEDIA_AGE_MS = 24 * 60 * 60 * 1000;
@@ -24,6 +25,7 @@ export async function purgeUnusedMedia(deps: MediaDeps, now: Date): Promise<numb
     .leftJoin(stories, eq(stories.mediaId, mediaFiles.id))
     .leftJoin(storyLayerMedia, eq(storyLayerMedia.mediaId, mediaFiles.id))
     .leftJoin(dmAttachments, eq(dmAttachments.mediaId, mediaFiles.id))
+    .leftJoin(adPhotos, eq(adPhotos.mediaId, mediaFiles.id))
     .where(
       and(
         lte(mediaFiles.createdAt, new Date(now.getTime() - UNUSED_MEDIA_AGE_MS)),
@@ -33,6 +35,7 @@ export async function purgeUnusedMedia(deps: MediaDeps, now: Date): Promise<numb
         isNull(stories.id),
         isNull(storyLayerMedia.storyId),
         isNull(dmAttachments.messageId),
+        isNull(adPhotos.adId),
       ),
     );
   for (const file of unused) await deleteMedia(deps, file.id);
@@ -49,6 +52,7 @@ export async function purgeAbandonedGuests(deps: MediaDeps, now: Date): Promise<
 export async function runMaintenance(deps: MediaDeps, now: Date): Promise<void> {
   await purgeAbandonedGuests(deps, now);
   await purgeExpiredStories(deps, now);
+  await purgeOldAds(deps, now);
   await purgeUnusedMedia(deps, now);
   await purgeExpiredMailChanges(deps.db, now);
   await purgeOldNotifications(deps.db, now);

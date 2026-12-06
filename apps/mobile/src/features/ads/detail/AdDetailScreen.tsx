@@ -4,6 +4,8 @@ import { useMemo, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSignedIn } from '../../../lib/session';
+import { useFail } from '../../../lib/useFail';
+import { openConversation } from '../../messages/api';
 import { LikeButton } from '../../../ui/ActionButtons';
 import { Avatar } from '../../../ui/Avatar';
 import { BackIcon, DotsIcon, FlagIcon, PencilIcon, ShareIcon, TrashIcon, BlockIcon } from '../../../ui/icons';
@@ -14,7 +16,8 @@ import { darkColors, radius, type, useColors } from '../../../ui/theme';
 import { adsCountText, buildAdView, sinceText } from '../adDetail';
 import type { Ad } from '../ads';
 import { toggleFavorite, useIsFavorite } from '../favorites';
-import { removeAd, useAds } from '../store';
+import { editPathOf } from '../editAd';
+import { useAdActions } from '../store';
 import { AdGallery } from './AdGallery';
 import { AmenityGrid, Badges, BottomBar, ExpandableText, HomeStats, SellerCard, SpecList } from './AdDetailParts';
 import { t } from '../../../i18n';
@@ -30,9 +33,11 @@ export function AdDetailScreen({ ad, onBack }: { ad: Ad; onBack: () => void }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { account, profile } = useSignedIn();
-  const ads = useAds();
+  const { account, token } = useSignedIn();
+  const fail = useFail();
+  const actions = useAdActions();
   const [now] = useState(() => new Date());
+  const [busy, setBusy] = useState(false);
   const view = useMemo(() => buildAdView(ad, now), [ad, now]);
   const favorite = useIsFavorite(ad.adId);
   const moreAnchor = useAnchor();
@@ -47,9 +52,37 @@ export function AdDetailScreen({ ad, onBack }: { ad: Ad; onBack: () => void }) {
   // Без фото заглушка светлая, поэтому шапка сразу «сплошная» с тёмными знаками
   const onPhoto = hasPhotos && !solid;
   const iconColor = onPhoto ? D.text : colors.textPrimary;
-  const owner = ad.demoMine === true || (ad.author.profileId !== null && ad.author.profileId === profile?.profileId);
+  // Своё объявление (или админ): «Редактировать» вместо «Написать»
+  const owner = ad.canEdit === true;
   const canReact = can(account.role, 'react');
-  const sellerCount = ads.filter((item) => item.author.displayName === ad.author.displayName && item.author.profileId === ad.author.profileId).length;
+  const sellerCount = ad.author.adCount ?? 0;
+  // Срок вышел: объявление видно только автору, его можно продлить ещё на 30 дней
+  const expired = ad.expiresAt !== undefined && Date.parse(ad.expiresAt) <= now.getTime();
+
+  // Действие с ожиданием ответа сервера; ошибку показываем коротким уведомлением
+  const run = (action: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(true);
+    action()
+      .catch(async (caught: unknown) => {
+        const text = await fail(caught);
+        if (text) showToast(text);
+      })
+      .finally(() => setBusy(false));
+  };
+  // «Написать»: открывает переписку с автором (сервер создаёт её, если её ещё нет)
+  const write = () =>
+    run(async () => {
+      if (!ad.author.profileId) return;
+      const conversation = await openConversation(token, ad.author.profileId);
+      router.push({ pathname: '/messages/[chatId]', params: { chatId: conversation.conversationId } });
+    });
+  const edit = () => router.push({ pathname: editPathOf(ad), params: { adId: ad.adId } });
+  const renew = () =>
+    run(async () => {
+      await actions.renew(ad.adId);
+      showToast(t('ads.detailScreen.renewed'));
+    });
 
   // Шапка становится сплошной раньше, чем нижний край фото (точки и «1/5») доедет до неё
   const solidStart = hasPhotos ? size - headerH - 140 : 0;
@@ -96,7 +129,7 @@ export function AdDetailScreen({ ad, onBack }: { ad: Ad; onBack: () => void }) {
               </View>
               <Text style={[type.title, styles.title, { color: colors.textPrimary }]}>{view.title}</Text>
               <Text style={[type.footnote, { color: colors.muted }]}>{view.meta}</Text>
-              {owner ? <Text style={[type.footnote, { color: colors.muted }]}>{t('ads.detailScreen.yourAd')}</Text> : null}
+              {ad.mine ? <Text style={[type.footnote, { color: colors.muted }]}>{expired ? t('ads.detailScreen.expired') : t('ads.detailScreen.yourAd')}</Text> : null}
             </View>
 
             {view.type === 'rent' ? <HomeStats items={view.homeStats} /> : null}
@@ -165,12 +198,14 @@ export function AdDetailScreen({ ad, onBack }: { ad: Ad; onBack: () => void }) {
         <BottomBar
           owner={owner}
           actionLabel={view.actionLabel}
+          canMessage={ad.canMessage === true}
           phone={ad.phone}
           messengers={ad.messengers}
           bottomInset={insets.bottom}
-          onAction={() => showToast(t('ads.detailScreen.messagesSoon'))}
-          onEdit={() => showToast(t('ads.detailScreen.editSoon'))}
-          onStats={() => showToast(t('ads.detailScreen.statsSoon'))}
+          onAction={write}
+          onEdit={edit}
+          secondLabel={ad.mine && expired ? t('ads.detailScreen.renew') : t('ads.detailScreen.stats')}
+          onSecond={ad.mine && expired ? renew : () => showToast(t('ads.detailScreen.statsSoon'))}
         />
       ) : null}
 
@@ -186,7 +221,7 @@ export function AdDetailScreen({ ad, onBack }: { ad: Ad; onBack: () => void }) {
         />
         {owner ? (
           <>
-            <PopoverItem title={t('common.edit')} icon={<PencilIcon color={colors.textPrimary} size={22} />} onPress={() => (setMoreAt(null), showToast(t('ads.detailScreen.editSoon')))} />
+            <PopoverItem title={t('common.edit')} icon={<PencilIcon color={colors.textPrimary} size={22} />} onPress={() => (setMoreAt(null), edit())} />
             <PopoverItem title={t('ads.detailScreen.unpublish')} icon={<BlockIcon color={colors.textPrimary} />} onPress={() => (setMoreAt(null), showToast(t('ads.detailScreen.unpublishSoon')))} />
             <PopoverItem
               danger
@@ -210,9 +245,11 @@ export function AdDetailScreen({ ad, onBack }: { ad: Ad; onBack: () => void }) {
         danger
         onConfirm={() => {
           setConfirmDelete(false);
-          removeAd(ad.adId);
-          showToast(t('ads.detailScreen.deleted'));
-          onBack();
+          run(async () => {
+            await actions.remove(ad.adId);
+            showToast(t('ads.detailScreen.deleted'));
+            onBack();
+          });
         }}
         onCancel={() => setConfirmDelete(false)}
       />
