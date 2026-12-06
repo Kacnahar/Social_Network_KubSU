@@ -32,11 +32,12 @@ import {
 } from './job';
 import { DISTRICTS, districtLabel } from './rent';
 import { digitsOf, groupDigits, SELL_DESCRIPTION_MAX } from './sell';
-import { addAd } from './store';
+import { contactForServer, jobDraftOf } from './editAd';
+import { usePublishAd } from './usePublishAd';
 import { t } from '../../i18n';
 
 // «Разместить вакансию»: одна страница, оформление и поведение как у остальных форм объявлений (общие части — FormParts.tsx).
-// «Опубликовать» пока заглушка: объявление попадает в тестовые данные и появляется в сетке «Объявлений».
+// «Опубликовать» отправляет объявление на сервер (usePublishAd); с ?adId=… та же форма правит объявление.
 export function JobForm() {
   const router = useRouter();
   const { profile } = useSignedIn();
@@ -47,25 +48,14 @@ export function JobForm() {
   const ready = isJobReady(draft);
   const place = showsPlace(draft.format);
 
+  const form = usePublishAd(jobDraftOf, setDraft);
+
   const publish = () => {
     if (!ready) return;
-    const details = toJobDetails(draft);
-    addAd({
-      section: 'jobs',
-      kind: null,
-      title: draft.position.trim(),
-      description: draft.description.trim(),
-      // Для сортировки по цене: нижняя граница зарплаты, а если её нет — верхняя
-      price: details.salaryFrom ?? details.salaryTo,
-      // Для карточки: район, а при «Удалённо» — «Удалённо»
-      district: districtLabel(details.district) ?? (draft.format === 'remote' ? t('ads.job.format.remote') : null),
-      rentTerm: null,
-      photos: draft.photos,
-      jobDetails: details,
-      ...contactFields(draft),
-      author: { profileId: profile?.profileId ?? null, displayName: profile?.displayName ?? '', avatarUrl: profile?.avatarUrl ?? null },
-    });
-    router.dismissTo({ pathname: '/catalog/[section]', params: { section: 'ads' } });
+    form.publish(
+      { type: 'job', title: draft.position.trim(), description: draft.description.trim(), price: null, details: toJobDetails(draft), contact: contactForServer(draft) },
+      draft.photos,
+    );
   };
 
   const fieldText = (() => {
@@ -76,7 +66,7 @@ export function JobForm() {
   })();
 
   return (
-    <FormScreen title={t('ads.newTitle.jobs')} ready={ready} touched={isJobTouched(draft)} onPublish={publish}>
+    <FormScreen title={form.editing ? t('ads.publish.editTitle') : t('ads.newTitle.jobs')} ready={ready} touched={isJobTouched(draft)} onPublish={publish} busy={form.busy} waiting={form.waiting} publishTitle={form.editing ? t('common.save') : t('common.publish')}>
       <PhotoSection photos={draft.photos} onChange={(photos) => set({ photos })} max={JOB_PHOTOS_MAX} caption={t('ads.jobForm.photoCaption')} />
 
       <View>
@@ -160,6 +150,7 @@ export function JobForm() {
         }}
         onClose={() => setDistrictSheet(false)}
       />
+      {form.dialog}
     </FormScreen>
   );
 }

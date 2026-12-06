@@ -8,12 +8,13 @@ import { FloatingField } from './FloatingField';
 import { PhoneSection } from './PhoneSection';
 import { contactFields } from './contact';
 import { CheckLine, ChoiceRow, DescriptionField, FormScreen, PhotoSection, SelectRow } from './FormParts';
-import { addAd } from './store';
+import { contactForServer, sellDraftOf } from './editAd';
+import { usePublishAd } from './usePublishAd';
 import { ITEM_CONDITIONS, MEETING_PLACES, SELL_DESCRIPTION_MAX, SELL_TITLE_MAX, categoryLabel, digitsOf, emptySellDraft, groupDigits, isSellReady, isSellTouched, type SellDraft } from './sell';
 import { t } from '../../i18n';
 
 // «Продать вещь»: одна страница — фото, название, цена или «Договорная», категория, состояние, место встречи, описание.
-// «Опубликовать» пока заглушка: объявление попадает в тестовые данные и появляется в сетке «Объявлений».
+// «Опубликовать» отправляет объявление на сервер (usePublishAd); с ?adId=… та же форма правит объявление.
 export function SellForm() {
   const router = useRouter();
   const { profile } = useSignedIn();
@@ -23,30 +24,18 @@ export function SellForm() {
   const set = (patch: Partial<SellDraft>) => setDraft((current) => ({ ...current, ...patch }));
   const ready = isSellReady(draft);
 
+  const form = usePublishAd(sellDraftOf, setDraft);
+
   const publish = () => {
     if (!ready) return;
-    addAd({
-      section: 'ads',
-      kind: 'sell',
-      title: draft.title.trim(),
-      description: draft.description.trim(),
-      price: draft.negotiable ? null : Number(draft.price),
-      district: null,
-      rentTerm: null,
-      photos: draft.photos,
-      itemCategory: draft.category,
-      itemSubcategory: draft.subcategory,
-      condition: draft.condition,
-      meetingPlace: draft.place,
-      ...contactFields(draft),
-      author: { profileId: profile?.profileId ?? null, displayName: profile?.displayName ?? '', avatarUrl: profile?.avatarUrl ?? null },
-    });
-    // Возвращаемся в «Объявления» (мимо выбора категории): новое объявление уже в сетке
-    router.dismissTo({ pathname: '/catalog/[section]', params: { section: 'ads' } });
+    form.publish(
+      { type: 'item', title: draft.title.trim(), description: draft.description.trim(), price: draft.negotiable ? null : Number(draft.price), details: { itemCategory: draft.category as NonNullable<SellDraft['category']>, itemSubcategory: draft.subcategory, condition: draft.condition, meetingPlace: draft.place }, contact: contactForServer(draft) },
+      draft.photos,
+    );
   };
 
   return (
-    <FormScreen title={t('ads.newTitle.sell')} ready={ready} touched={isSellTouched(draft)} onPublish={publish}>
+    <FormScreen title={form.editing ? t('ads.publish.editTitle') : t('ads.newTitle.sell')} ready={ready} touched={isSellTouched(draft)} onPublish={publish} busy={form.busy} waiting={form.waiting} publishTitle={form.editing ? t('common.save') : t('common.publish')}>
       <PhotoSection photos={draft.photos} onChange={(photos) => set({ photos })} />
 
       <View>
@@ -82,6 +71,7 @@ export function SellForm() {
         }}
         onClose={() => setSheet(false)}
       />
+      {form.dialog}
     </FormScreen>
   );
 }

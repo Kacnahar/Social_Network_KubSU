@@ -1,5 +1,5 @@
 {
-  "id": "b61b3750-74ad-4989-921b-2b73f771a0e6",
+  "id": "0c7103e8-2743-46df-9662-c06f2fb22747",
   "prevId": "4d6b428f-777f-44e8-bec9-ce260aacded9",
   "version": "7",
   "dialect": "postgresql",
@@ -875,23 +875,7 @@
           "notNull": true
         }
       },
-      "indexes": {
-        "notification_actors_actor_idx": {
-          "name": "notification_actors_actor_idx",
-          "columns": [
-            {
-              "expression": "actor_profile_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "notification_actors_notification_id_notifications_id_fk": {
           "name": "notification_actors_notification_id_notifications_id_fk",
@@ -1125,21 +1109,6 @@
           "columns": [
             {
               "expression": "sub_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "notifications_actor_idx": {
-          "name": "notifications_actor_idx",
-          "columns": [
-            {
-              "expression": "actor_profile_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1618,36 +1587,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "push_jobs_account_idx": {
-          "name": "push_jobs_account_idx",
-          "columns": [
-            {
-              "expression": "account_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "push_jobs_notification_idx": {
-          "name": "push_jobs_notification_idx",
-          "columns": [
-            {
-              "expression": "notification_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -1744,38 +1683,7 @@
           "notNull": true
         }
       },
-      "indexes": {
-        "push_subscriptions_account_idx": {
-          "name": "push_subscriptions_account_idx",
-          "columns": [
-            {
-              "expression": "account_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "push_subscriptions_session_idx": {
-          "name": "push_subscriptions_session_idx",
-          "columns": [
-            {
-              "expression": "session_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "push_subscriptions_account_id_accounts_id_fk": {
           "name": "push_subscriptions_account_id_accounts_id_fk",
@@ -1853,23 +1761,7 @@
           "notNull": true
         }
       },
-      "indexes": {
-        "sessions_account_idx": {
-          "name": "sessions_account_idx",
-          "columns": [
-            {
-              "expression": "account_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "sessions_account_id_accounts_id_fk": {
           "name": "sessions_account_id_accounts_id_fk",
@@ -3193,6 +3085,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "gif": {
+          "name": "gif",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -3200,62 +3098,7 @@
           "notNull": true
         }
       },
-      "indexes": {
-        "post_comments_post_created_idx": {
-          "name": "post_comments_post_created_idx",
-          "columns": [
-            {
-              "expression": "post_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "post_comments_author_created_idx": {
-          "name": "post_comments_author_created_idx",
-          "columns": [
-            {
-              "expression": "author_profile_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "post_comments_post_id_posts_id_fk": {
           "name": "post_comments_post_id_posts_id_fk",
@@ -3575,6 +3418,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "gif": {
+          "name": "gif",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -3582,56 +3431,7 @@
           "notNull": true
         }
       },
-      "indexes": {
-        "posts_author_created_idx": {
-          "name": "posts_author_created_idx",
-          "columns": [
-            {
-              "expression": "author_profile_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "posts_created_idx": {
-          "name": "posts_created_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "posts_author_profile_id_profiles_id_fk": {
           "name": "posts_author_profile_id_profiles_id_fk",

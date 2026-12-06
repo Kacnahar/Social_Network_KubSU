@@ -6,11 +6,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChatBubble } from '../../features/forum/ChatBubble';
 import { TickIcon } from '../../features/forum/ForumIcons';
 import { useGuestInvite } from '../../features/forum/GuestInvite';
-import { uploadAttachment, type Attachment } from '../../features/forum/attachments';
+import type { Attachment } from '../../features/forum/attachments';
 import { ReplyComposer } from '../../features/forum/ReplyComposer';
 import { TopicBody } from '../../features/forum/TopicBody';
 import { buildChat, participantsLine } from '../../features/forum/chat';
-import { categoryLabel, isMe, type Reply } from '../../features/forum/forum';
+import { LIFETIME_OPTIONS, categoryLabel, isMe, tickMs, timerLine, topicPhase, useNow, type Reply } from '../../features/forum/forum';
+import { openForumFile } from '../../features/forum/openFile';
 import { useForumActions, useThread } from '../../features/forum/store';
 import { t } from '../../i18n';
 import { useSignedIn } from '../../lib/session';
@@ -29,19 +30,22 @@ const BOTTOM_GAP = 80;
 const native = Platform.OS !== 'web';
 
 // Экран темы как чат: сверху карточка поста автора (при прокрутке сворачивается в плашку с заголовком),
-// ниже сообщения пузырями — мои справа, чужие слева; ответ-цитата, реакции, лучший ответ, «печатает…»
+// ниже сообщения пузырями — мои справа, чужие слева; ответ-цитата, реакции, лучший ответ.
+// Под шапкой — обратный отсчёт до закрытия; закрытая тема только читается: вместо поля ввода «Тема закрыта»
 export default function ForumTopicScreen() {
   const router = useRouter();
   const colors = useColors();
   const reduceMotion = useReduceMotion();
   // replyId — сообщение, к которому надо прокрутить (переход из «Мне нравится»)
   const { topicId, replyId: target } = useLocalSearchParams<{ topicId: string; replyId?: string }>();
-  const { account, profile } = useSignedIn();
+  const { account, profile, token } = useSignedIn();
   const thread = useThread(topicId);
   const actions = useForumActions();
   const invite = useGuestInvite();
   const topic = thread.topic;
-  const [now] = useState(() => new Date());
+  // «Сейчас» для отсчёта: в последний час обновляется чаще
+  const [tick, setTick] = useState(60_000);
+  const now = useNow(tick);
   const canReact = can(account.role, 'react');
   const me = useMemo(() => ({ id: profile?.profileId }), [profile?.profileId]);
   const [replyTo, setReplyTo] = useState<Reply | null>(null);
@@ -51,6 +55,8 @@ export default function ForumTopicScreen() {
   const [busy, setBusy] = useState(false);
   const menuAnchor = useAnchor();
   const [menuAt, setMenuAt] = useState<Rect | null>(null);
+  // Второе меню — выбор срока продления (открывается от той же кнопки «⋯»)
+  const [extendAt, setExtendAt] = useState<Rect | null>(null);
   const [highlight, setHighlight] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [atBottom, setAtBottom] = useState(true);
@@ -134,6 +140,15 @@ export default function ForumTopicScreen() {
     return () => clearTimeout(timer);
   }, [target, ready]);
 
+  // Срок удаления вышел — перечитываем: сервер ответит «такой темы нет»
+  const phase = topic ? topicPhase(topic, now) : 'open';
+  const reload = thread.reload;
+  useEffect(() => {
+    if (phase === 'gone') void reload();
+  }, [phase, reload]);
+  const nextTick = topic ? tickMs(topic, now) : 60_000;
+  useEffect(() => setTick(nextTick), [nextTick]);
+
   if (!topic && thread.status === 'loading') return <LoadingScreen />;
   if (!topic && thread.status === 'error') {
     return (
@@ -157,16 +172,20 @@ export default function ForumTopicScreen() {
   }
 
   const bestReply = topic.bestReplyId ? byId.get(topic.bestReplyId) : undefined;
+  const closed = phase !== 'open';
+  // В закрытой теме лайки, ответы и реакции недоступны — вместо приглашения гостю короткое «Тема закрыта»
+  const blockedAction = closed ? () => showToast(t('catalog.forum.timer.closed')) : invite.ask;
   const like = () => {
-    if (!canReact) return invite.ask();
+    if (!canReact || closed) return blockedAction();
     void actions.likeTopic(topic);
   };
   const send = async (text: string, attachments: Attachment[]) => {
-    // TODO backend: загрузка вложений идёт через заглушку uploadAttachment (features/forum/attachments.ts)
-    const uploaded = await Promise.all(attachments.map(uploadAttachment));
     stick.current = true;
     setNewCount(0);
-    if (await actions.sendMessage(topic.topicId, text, replyTo?.replyId ?? null, uploaded)) setReplyTo(null);
+    if (await actions.sendMessage(topic.topicId, text, replyTo?.replyId ?? null, attachments)) setReplyTo(null);
+  };
+  const openFile = (item: Attachment) => {
+    if (item.fileId) void openForumFile(token, item.fileId, item.name);
   };
   const remove = async () => {
     if (!removing) return;
@@ -195,7 +214,14 @@ export default function ForumTopicScreen() {
                 {participantsLine(topic, replies)}
               </Text>
             </View>
-            {topic.canDelete ? <MoreButton label={t('catalog.forum.topic.actions')} anchorRef={menuAnchor.ref} onPress={() => menuAnchor.measure(setMenuAt)} /> : <View style={styles.barSpace} />}
+            {topic.canDelete || topic.canExtend ? <MoreButton label={t('catalog.forum.topic.actions')} anchorRef={menuAnchor.ref} onPress={() => menuAnchor.measure(setMenuAt)} /> : <View style={styles.barSpace} />}
+          </View>
+
+          {/* Обратный отсчёт: «Закроется через 2 д 5 ч» или «Тема закрыта · удалится через …» */}
+          <View accessibilityRole="text" style={[styles.timer, { borderBottomColor: colors.border }]}>
+            <Text numberOfLines={1} style={[type.footnote, closed && styles.timerClosed, { color: closed ? colors.textPrimary : colors.textSecondary }]}>
+              {timerLine(topic, now)}
+            </Text>
           </View>
 
           {bestReply ? (
@@ -243,8 +269,8 @@ export default function ForumTopicScreen() {
                           last={item.last}
                           mine={isMe(me, item.reply.authorId)}
                           quoted={item.reply.parentId ? byId.get(item.reply.parentId) : undefined}
-                          canReact={canReact}
-                          canMark={topic.isQuestion && isMe(me, topic.authorId) && !isMe(me, item.reply.authorId)}
+                          canReact={canReact && !closed}
+                          canMark={!closed && topic.isQuestion && isMe(me, topic.authorId) && !isMe(me, item.reply.authorId)}
                           appear={knownNow !== null && !knownNow.has(item.key)}
                           highlighted={highlight === item.key}
                           onReply={startReply}
@@ -252,7 +278,8 @@ export default function ForumTopicScreen() {
                           onMarkBest={(reply) => void actions.markBest(topic.topicId, topic.bestReplyId === reply.replyId ? null : reply.replyId)}
                           onLike={(reply) => void actions.likeMessage(reply)}
                           onDelete={(reply) => setRemoving({ kind: 'reply', reply })}
-                          onInvite={invite.ask}
+                          onInvite={blockedAction}
+                          onOpenFile={openFile}
                         />
                       </View>
                     ),
@@ -303,7 +330,12 @@ export default function ForumTopicScreen() {
           </View>
 
           <View style={styles.column}>
-            {canReact ? (
+            {closed ? (
+              <View style={[styles.guest, styles.closedBox, { borderTopColor: colors.border }]}>
+                <Text style={[type.subhead, styles.timerClosed, { color: colors.textPrimary }]}>{t('catalog.forum.timer.closed')}</Text>
+                <Text style={[type.footnote, { color: colors.textSecondary }]}>{t('catalog.forum.timer.closedHint')}</Text>
+              </View>
+            ) : canReact ? (
               <ReplyComposer replyTo={replyTo} onCancelReply={() => setReplyTo(null)} focusKey={focusKey} onSend={(text, attachments) => void send(text, attachments)} />
             ) : (
               <View style={[styles.guest, { borderTopColor: colors.border }]}>
@@ -315,8 +347,19 @@ export default function ForumTopicScreen() {
       </SafeAreaView>
       {invite.dialog}
       <Popover visible={menuAt !== null} anchor={menuAt} onClose={() => setMenuAt(null)}>
-        <PopoverItem
-          first
+        {topic.canExtend ? (
+          <PopoverItem
+            first
+            title={t('catalog.forum.timer.extend')}
+            onPress={() => {
+              const at = menuAt;
+              setMenuAt(null);
+              setExtendAt(at);
+            }}
+          />
+        ) : null}
+        {topic.canDelete ? <PopoverItem
+          first={!topic.canExtend}
           danger
           title={t('catalog.forum.topic.deleteTopic')}
           icon={<TrashIcon color={colors.danger} />}
@@ -324,7 +367,21 @@ export default function ForumTopicScreen() {
             setMenuAt(null);
             setRemoving({ kind: 'topic' });
           }}
-        />
+        /> : null}
+      </Popover>
+      {/* Продлить: ещё на выбранный срок (от момента закрытия, не дальше 30 дней от сегодня) */}
+      <Popover visible={extendAt !== null} anchor={extendAt} onClose={() => setExtendAt(null)}>
+        {LIFETIME_OPTIONS.map((option, index) => (
+          <PopoverItem
+            key={option.value}
+            first={index === 0}
+            title={t('catalog.forum.timer.extendBy', { time: option.label })}
+            onPress={() => {
+              setExtendAt(null);
+              void actions.extendTopic(topic.topicId, option.value).then((ok) => ok && showToast(t('catalog.forum.timer.extended')));
+            }}
+          />
+        ))}
       </Popover>
       <ConfirmDialog
         visible={removing !== null}
@@ -360,4 +417,7 @@ const styles = StyleSheet.create({
   fabArrow: { transform: [{ rotate: '-90deg' }] },
   fabBadge: { position: 'absolute', top: -6, right: -4, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   guest: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 12 },
+  closedBox: { alignItems: 'center', gap: 2, paddingVertical: 14 },
+  timer: { alignItems: 'center', justifyContent: 'center', minHeight: 30, paddingHorizontal: 20, borderBottomWidth: StyleSheet.hairlineWidth },
+  timerClosed: { fontWeight: '600' },
 });

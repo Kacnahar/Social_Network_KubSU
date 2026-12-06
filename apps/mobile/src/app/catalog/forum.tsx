@@ -5,8 +5,9 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CategoryTile } from '../../features/forum/CategoryTile';
 import { useGuestInvite } from '../../features/forum/GuestInvite';
 import { TopicRow } from '../../features/forum/TopicRow';
-import { FORUM_CATEGORIES, hasNew, markVisited, popularToday, searchTopics, topicCount, type ForumCategory } from '../../features/forum/forum';
-import { useTopics } from '../../features/forum/store';
+import { FORUM_CATEGORIES, hasNew, markVisited, popularToday, searchTopics, topicCount, useNow, type ForumCategory } from '../../features/forum/forum';
+import { useCanCreateTopic, useTopics } from '../../features/forum/store';
+import { showToast } from '../../ui/toastStore';
 import { t } from '../../i18n';
 import { useSignedIn } from '../../lib/session';
 import { ListScreen } from '../../ui/components';
@@ -24,8 +25,11 @@ export default function ForumScreen() {
   const topics = useTopics();
   const invite = useGuestInvite();
   const [query, setQuery] = useState('');
-  const [now] = useState(() => new Date());
+  // Обратный отсчёт в строках тем обновляется раз в минуту
+  const now = useNow();
   const canPublish = can(account.role, 'publish');
+  // Темы создают подтверждённые студенты и преподаватели (сервер сообщает вместе со списком тем)
+  const canCreate = useCanCreateTopic();
   const searching = query.trim() !== '';
   const found = searching ? searchTopics(topics, query) : [];
   const popular = popularToday(topics, now);
@@ -39,7 +43,7 @@ export default function ForumScreen() {
 
   return (
     <ListScreen>
-      <ScreenBar title={t('catalog.forum.title')} onBack={back} right={<PlusButton label={t('catalog.forum.createTopic')} onPress={() => (canPublish ? router.push('/catalog/forum-new') : invite.ask())} />} />
+      <ScreenBar title={t('catalog.forum.title')} onBack={back} right={<PlusButton label={t('catalog.forum.createTopic')} onPress={() => (!canPublish ? invite.ask() : canCreate ? router.push('/catalog/forum-new') : showToast(t('catalog.forum.createVerifiedOnly')))} />} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <SearchField value={query} onChangeText={setQuery} placeholder={t('catalog.forum.search')} />
         {searching ? (

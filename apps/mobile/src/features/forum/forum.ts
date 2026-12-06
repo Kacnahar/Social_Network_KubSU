@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from 'react';
+import { FORUM_DEFAULT_LIFETIME, FORUM_DEV_LIFETIME, FORUM_LIFETIMES, type ForumLifetime } from '@app/shared';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { t } from '../../i18n';
 import type { Attachment } from './attachments';
 
@@ -42,7 +43,12 @@ export type Topic = {
   likedByMe?: boolean;
   replies: number;
   createdAt: string;
+  // Таймер: после closesAt писать нельзя (тема закрыта), после deletesAt тема удаляется
+  closesAt: string;
+  deletesAt: string;
   canDelete?: boolean;
+  // Продлить таймер может автор темы и админ
+  canExtend?: boolean;
 };
 
 export type Reply = {
@@ -59,17 +65,78 @@ export type Reply = {
   likes: number;
   likedByMe?: boolean;
   canDelete?: boolean;
-  // Фото и файлы сообщения (пока только в памяти приложения)
+  // Фото и файлы сообщения (с сервера)
   attachments?: Attachment[];
   // Сообщение от того, с кем блокировка (текст сервер не присылает)
   fromBlocked?: boolean;
   createdAt: string;
 };
 
-// Сообщение из одних вложений уходит на сервер с этим текстом: пустое сервер не принимает
-// Это служебный текст для сервера, а не подпись на экране: он всегда один и тот же (русский), иначе после смены языка
-// приложение не узнало бы заглушку в старых сообщениях
-export const attachmentPlaceholder = (): string => t('catalog.forum.placeholder', { lng: 'ru' });
+// ——— Таймер темы ———
+
+// Варианты «Удалить автоматически через …»; «2 минуты» — только в сборке разработки (сервер разработки его принимает)
+export const LIFETIME_OPTIONS: readonly { value: ForumLifetime; label: string }[] = [
+  ...FORUM_LIFETIMES.map((value) => ({
+    value,
+    get label() {
+      return t('catalog.forum.timer.days', { count: Number(value.slice(0, -1)) });
+    },
+  })),
+  ...(typeof __DEV__ !== 'undefined' && __DEV__
+    ? [
+        {
+          value: FORUM_DEV_LIFETIME as ForumLifetime,
+          get label() {
+            return t('catalog.forum.timer.devMinutes');
+          },
+        },
+      ]
+    : []),
+];
+export const DEFAULT_LIFETIME = FORUM_DEFAULT_LIFETIME;
+
+export type TopicPhase = 'open' | 'closed' | 'gone';
+// Открыта, закрыта (только читать) или уже удаляется
+export function topicPhase(topic: Pick<Topic, 'closesAt' | 'deletesAt'>, now: Date): TopicPhase {
+  if (Date.parse(topic.deletesAt) <= now.getTime()) return 'gone';
+  return Date.parse(topic.closesAt) <= now.getTime() ? 'closed' : 'open';
+}
+
+// Сколько осталось: «2 д 5 ч», «5 ч 12 мин», «12 мин», «меньше минуты»
+export function countdown(until: string, now: Date): string {
+  const left = Math.max(0, Date.parse(until) - now.getTime());
+  const minutes = Math.floor(left / 60_000);
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  const mins = minutes % 60;
+  if (days > 0) return t('catalog.forum.timer.dh', { d: days, h: hours });
+  if (hours > 0) return t('catalog.forum.timer.hm', { h: hours, m: mins });
+  if (mins > 0) return t('catalog.forum.timer.m', { m: mins });
+  return t('catalog.forum.timer.lessMinute');
+}
+
+// Строка таймера: «Закроется через 2 д 5 ч» или «Тема закрыта · удалится через 2 д 23 ч»
+export function timerLine(topic: Pick<Topic, 'closesAt' | 'deletesAt'>, now: Date): string {
+  return topicPhase(topic, now) === 'open'
+    ? t('catalog.forum.timer.closesIn', { time: countdown(topic.closesAt, now) })
+    : t('catalog.forum.timer.deletesIn', { time: countdown(topic.deletesAt, now) });
+}
+
+// «Сейчас», которое обновляется само: для обратного отсчёта на экранах форума
+export function useNow(everyMs = 60_000): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), everyMs);
+    return () => clearInterval(timer);
+  }, [everyMs]);
+  return now;
+}
+
+// Как часто обновлять отсчёт: в последний час — раз в секунду не нужно, хватает раза в 15 секунд; иначе раз в минуту
+export const tickMs = (topic: Pick<Topic, 'closesAt' | 'deletesAt'>, now: Date): number => {
+  const next = topicPhase(topic, now) === 'open' ? topic.closesAt : topic.deletesAt;
+  return Date.parse(next) - now.getTime() < 3_600_000 ? 15_000 : 60_000;
+};
 
 // ——— Списки и поиск ———
 

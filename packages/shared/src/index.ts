@@ -2,6 +2,7 @@
 export * from './core/auth';
 export * from './core/author';
 export * from './core/errors';
+export * from './core/gifs';
 export * from './core/friends';
 export * from './core/blocks';
 export * from './core/health';
@@ -39,3 +40,7 @@ export * from './likes/likes';
 
 // Модуль «Личные сообщения»
 export * from './messages/messages';
+
+// Модуль «Объявления»
+export * from './ads/ads';
+export * from './ads/filters';

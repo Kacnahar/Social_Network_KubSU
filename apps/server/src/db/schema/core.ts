@@ -232,7 +232,7 @@ export const mediaFiles = pgTable('media_files', {
     .notNull()
     .references(() => accounts.id, { onDelete: 'cascade' }),
   // message_file — файл в личном сообщении (не фото): отдаётся только участникам переписки
-  purpose: text('purpose', { enum: [...MEDIA_PURPOSES, 'message_file'] as const }).notNull(),
+  purpose: text('purpose', { enum: [...MEDIA_PURPOSES, 'message_file', 'forum_file'] as const }).notNull(),
   // Где лежит сам файл: на диске при разработке, в облачном хранилище при запуске
   storageKey: text('storage_key').notNull().unique(),
   mime: text('mime').notNull(),
@@ -259,6 +259,8 @@ export const profiles = pgTable('profiles', {
   avatarMediaId: uuid('avatar_media_id').references(() => mediaFiles.id, { onDelete: 'set null' }),
   faculty: text('faculty'),
   course: integer('course'),
+  // Подтверждённый студент. Самого подтверждения пока нет: ставят тестовые аккаунты разработки (позже — проверка статуса)
+  isVerified: boolean('is_verified').notNull().default(false),
   about: text('about'),
   // Публичный никнейм соцсети (в API — username). К нику комнат отношения не имеет
   username: text('username').unique(),

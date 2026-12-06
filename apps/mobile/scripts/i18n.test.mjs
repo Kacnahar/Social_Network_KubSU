@@ -43,7 +43,7 @@ const ALLOWED = [
   /^features\/profile\/faculties\.ts$/,
   /^features\/devAccounts\//,
   /testData\.ts$/,
-  /testAds\.ts$/,
+  /ads\/fixtures\.ts$/,
   /testPhotos\.ts$/,
   /demoComments\.ts$/,
   /^features\/ads\/(addressSearch|districts?)\.ts$/,

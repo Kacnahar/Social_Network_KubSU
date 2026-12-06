@@ -7,10 +7,9 @@ import { BackIcon, FlagIcon, LinkIcon, TrashIcon } from '../../ui/icons';
 import { copyText } from '../../ui/copyText';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
 import { type, useColors, useReduceMotion } from '../../ui/theme';
-import { showToast } from '../../ui/toastStore';
 import { PhotoViewer } from '../ads/detail/AdGallery';
 import { BubbleAttachments } from './AttachmentParts';
-import { attachmentsPreview } from './attachments';
+import { attachmentsPreview, type Attachment } from './attachments';
 import { blockedMessage, replyPreview, timeLabel } from './chat';
 import { TickIcon } from './ForumIcons';
 import { LIKE_REACTION, REACTIONS, reactionsOf, toggleReaction, useMyReactions, type Reply, type Topic } from './forum';
@@ -39,13 +38,15 @@ type Props = {
   onJump: (replyId: string) => void;
   onMarkBest: (reply: Reply) => void;
   onInvite: () => void;
+  // Нажали на файл во вложениях — скачать
+  onOpenFile: (item: Attachment) => void;
   // ❤️ — настоящий лайк сообщения
   onLike: (reply: Reply) => void;
   onDelete: (reply: Reply) => void;
 };
 
 // Сообщение чата: пузырь (мои справа, чужие слева), цитата, реакции; свайп вправо или долгое нажатие — «Ответить» и другое
-export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, canMark, appear, highlighted, onReply, onJump, onMarkBest, onInvite, onLike, onDelete }: Props) {
+export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, canMark, appear, highlighted, onReply, onJump, onMarkBest, onInvite, onOpenFile, onLike, onDelete }: Props) {
   const colors = useColors();
   const reduceMotion = useReduceMotion();
   const text = reply.text.trim();
@@ -172,7 +173,7 @@ export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, 
                   </Pressable>
                 ) : null}
                 {attachments.length > 0 ? (
-                  <BubbleAttachments items={attachments} tone={mine ? 'onPrimary' : 'normal'} onOpenImage={setViewer} onOpenFile={() => showToast(t('catalog.forum.bubble.filesLater'))} />
+                  <BubbleAttachments items={attachments} tone={mine ? 'onPrimary' : 'normal'} onOpenImage={setViewer} onOpenFile={onOpenFile} />
                 ) : null}
                 {/* Невидимый хвост текста оставляет место под время в правом нижнем углу */}
                 {text ? (

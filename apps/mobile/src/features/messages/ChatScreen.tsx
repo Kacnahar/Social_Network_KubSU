@@ -25,6 +25,9 @@ import { photoUri } from './BubbleParts';
 import { onLiveEvent, refreshUnread, sendTyping, setOpenConversation, usePresence, useTyping } from './live';
 import { openMessageFile } from './openFile';
 import { openForward } from './sharePicker';
+import { AdContextBanner } from './AdShareParts';
+import { adTypeOf, cardPrice } from '../ads/ads';
+import { useAd } from '../ads/store';
 import { TypingDots } from './TypingDots';
 import { ChatComposer, type Draft, type DraftAttachment } from './ChatComposer';
 import { MessageBubble } from './MessageBubble';
@@ -56,7 +59,8 @@ function merge(list: readonly ChatMessage[], incoming: DirectMessage): ChatMessa
 // Экран переписки: история с сервера (подгрузка старых при прокрутке вверх), отправка сразу на экран,
 // «печатает…» и «в сети» в шапке, «прочитано» — двумя галочками
 export function ChatScreen() {
-  const { chatId } = useLocalSearchParams<{ chatId: string }>();
+  // adId — пришли со страницы объявления («Написать»): над полем плашка «По объявлению», карточка уйдёт с первым сообщением
+  const { chatId, adId } = useLocalSearchParams<{ chatId: string; adId?: string }>();
   const router = useRouter();
   const colors = useColors();
   const fail = useFail();
@@ -78,6 +82,8 @@ export function ChatScreen() {
   const list = useRef<FlatList>(null);
   const atBottom = useRef(true);
   const outgoing = useRef(new Map<string, Outgoing>());
+  const { ad: aboutAd } = useAd(adId);
+  const [adDropped, setAdDropped] = useState(false);
   const lastReadSent = useRef<string | null>(null);
   const menu = useAnchor();
   const [menuAt, setMenuAt] = useState<Rect | null>(null);
@@ -210,14 +216,21 @@ export function ChatScreen() {
     }
   };
 
+  // Карточку не повторяем: если последняя карточка объявления в переписке — это же объявление, плашки нет
+  const lastAdCard = [...messages].reverse().find((message) => message.share?.type === 'ad')?.share?.id ?? null;
+  const attachAd = aboutAd && adId && !adDropped && !aboutAd.mine && load.status === 'ready' && lastAdCard !== adId ? aboutAd : null;
+
   const send = (draft: Draft) => {
     if (!chatId || !conversation) return;
     const clientId = newClientId();
+    // С GIF карточку отправить нельзя (одно из двух) — тогда она уйдёт со следующим сообщением
+    const withAd = attachAd && !draft.gif ? attachAd : null;
     const body: Outgoing['body'] = {
       clientId,
       ...(draft.text ? { text: draft.text } : {}),
       ...(replyTo ? { replyToId: replyTo.messageId } : {}),
       ...(draft.gif ? { gif: { id: draft.gif.id, title: draft.gif.title.slice(0, 140), url: draft.gif.url, previewUrl: draft.gif.previewUrl, width: draft.gif.width, height: draft.gif.height } } : {}),
+      ...(withAd ? { share: { type: 'ad' as const, id: withAd.adId } } : {}),
     };
     outgoing.current.set(clientId, { body, files: draft.attachments, uploaded: new Map() });
     const localAttachments: MessageAttachment[] = draft.attachments.map((file) =>
@@ -232,7 +245,7 @@ export function ChatScreen() {
       text: draft.text || null,
       attachments: localAttachments,
       gif: body.gif ?? null,
-      share: null,
+      share: withAd ? { type: 'ad', id: withAd.adId, available: true, adType: adTypeOf(withAd), title: withAd.title, price: withAd.price, photoUrl: withAd.photos[0] ?? null } : null,
       replyTo: replyTo ? { messageId: replyTo.messageId, mine: replyTo.mine, senderName: replyTo.mine ? '' : conversation.peer.displayName, text: replyTo.text, kind: replyTo.text ? 'text' : replyTo.attachments.length > 0 ? 'photo' : replyTo.gif ? 'gif' : 'share' } : null,
       forwardedFrom: null,
       reactions: [],
@@ -462,6 +475,7 @@ export function ChatScreen() {
 
           {conversation.canWrite ? (
             <ChatComposer
+              context={attachAd ? <AdContextBanner photoUrl={attachAd.photos[0] ?? null} title={attachAd.title} price={cardPrice(attachAd)} onClose={() => setAdDropped(true)} /> : null}
               replyTo={replyTo}
               editing={editing}
               peerName={peer.displayName}

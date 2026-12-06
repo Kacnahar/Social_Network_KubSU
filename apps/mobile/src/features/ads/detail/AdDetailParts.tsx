@@ -132,7 +132,9 @@ export function SellerCard({ ad, subtitle, onPress }: { ad: Ad; subtitle: readon
 
 // Нижняя панель: основная кнопка «Написать» / «Откликнуться» (на всю ширину, скругление 12) и «Позвонить», если есть телефон.
 // У автора вместо этого «Редактировать» и «Статистика»
-export function BottomBar({ owner, actionLabel, phone, messengers = [], onAction, onEdit, onStats, bottomInset }: { owner: boolean; actionLabel: string; phone: string | null | undefined; messengers?: readonly Messenger[]; onAction: () => void; onEdit: () => void; onStats: () => void; bottomInset: number }) {
+// Панель внизу страницы. Автору — «Редактировать» и вторая кнопка («Статистика» или «Продлить»).
+// Остальным — «Написать», если автору можно написать; иначе контакт из объявления: «Позвонить» и мессенджеры
+export function BottomBar({ owner, actionLabel, canMessage, phone, messengers = [], onAction, onEdit, secondLabel, onSecond, bottomInset }: { owner: boolean; actionLabel: string; canMessage: boolean; phone: string | null | undefined; messengers?: readonly Messenger[]; onAction: () => void; onEdit: () => void; secondLabel: string; onSecond: () => void; bottomInset: number }) {
   const colors = useColors();
   // Звонок и мессенджеры есть, только если указан полный номер
   const digits = phoneDigitsOf(phone);
@@ -142,21 +144,23 @@ export function BottomBar({ owner, actionLabel, phone, messengers = [], onAction
         {owner ? (
           <>
             <ActionButton title={t('common.edit')} onPress={onEdit} primary />
-            <ActionButton title={t('ads.detailScreen.stats')} onPress={onStats} />
+            <ActionButton title={secondLabel} onPress={onSecond} />
           </>
         ) : (
           <>
-            <ActionButton title={actionLabel} onPress={onAction} primary />
+            {canMessage ? <ActionButton title={actionLabel} onPress={onAction} primary /> : null}
+            {!canMessage && digits !== '' ? <ActionButton title={t('ads.detailScreen.call')} onPress={() => void Linking.openURL(tel(digits))} primary /> : null}
+            {!canMessage && digits === '' ? <Text style={[type.footnote, styles.noContact, { color: colors.muted }]}>{t('ads.detailScreen.noContact')}</Text> : null}
             {digits !== '' ? (
               <>
-                <Pressable
+                {canMessage ? <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t('ads.detailScreen.call')}
                   onPress={() => void Linking.openURL(tel(digits))}
                   style={({ pressed }) => [styles.call, { borderColor: colors.border, opacity: pressed ? 0.5 : 1 }]}
                 >
                   <PhoneIcon color={colors.textPrimary} />
-                </Pressable>
+                </Pressable> : null}
                 {MESSENGERS.filter((item) => messengers.includes(item.value)).map((item) => (
                   <Pressable
                     key={item.value}
@@ -227,6 +231,7 @@ const styles = StyleSheet.create({
   spec: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, minHeight: 44, paddingVertical: 12 },
   specLabel: { width: 124 },
   specValue: { flex: 1, textAlign: 'right' },
+  noContact: { flex: 1, textAlign: 'center' },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   badge: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.control, borderCurve: 'continuous' },
   amenities: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16 },

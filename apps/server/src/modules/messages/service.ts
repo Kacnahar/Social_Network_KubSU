@@ -1,7 +1,8 @@
 // МОДУЛЬ «Личные сообщения»: переписка один на один между людьми соцсети (студент, преподаватель; гость не пишет).
 // Работает только с открытым профилем — ника комнат и personaId здесь нет (жёсткое правило 1).
-// Тексты сообщений не пишутся в журнал. Как и «Мне нравится», модуль читает таблицы публикаций и Афиши —
-// только чтобы собрать карточку «поделился» (решение в docs/DECISIONS.md).
+// Тексты сообщений не пишутся в журнал. Как и «Мне нравится», модуль читает таблицы публикаций, Афиши и объявлений —
+// только чтобы собрать карточку «поделился» (решение в docs/DECISIONS.md). Единственная запись в чужую таблицу —
+// строка «написали» в ad_contacts, когда человек пишет автору с карточкой его объявления (статистика автора, T144).
 
 import { randomUUID } from 'node:crypto';
 import {
@@ -36,6 +37,9 @@ import type { Db, DbOrTx } from '../../db/client';
 import { isUniqueViolation } from '../../db/client';
 import {
   accounts,
+  adContacts,
+  adPhotos,
+  ads,
   dmAttachments,
   dmConversations,
   dmHiddenMessages,
@@ -49,10 +53,11 @@ import {
   profiles,
 } from '../../db/schema';
 import { forbidden, getAccountStanding, requireNotBanned } from '../../core/account';
-import { hasBlocked, isBlockedEitherWay, userNotFound } from '../../core/blocks/service';
+import { blockedIdsOf, hasBlocked, isBlockedEitherWay, userNotFound } from '../../core/blocks/service';
 import { ApiError, FILE_TOO_LARGE, unauthorized, validationError } from '../../core/errors';
 import { areFriends, canSeeContent, friendshipOf, lastSeenFor } from '../../core/friends/service';
 import type { MediaStorage } from '../../core/media/storage';
+import { cleanFileName, matchesType, nameForType } from '../../core/media/files';
 import { notifySafely } from '../../core/notifications/service';
 import type { ProfileRef } from '../../core/profile/service';
 import { perMinuteLimit } from '../../core/rateLimit';
@@ -282,6 +287,26 @@ async function loadShareCards(db: DbOrTx, viewer: string, rows: MessageRow[]): P
         person && visible
           ? { type: 'profile', id, available: true, displayName: person.displayName, avatarUrl: person.avatar ? mediaPath(person.avatar) : null, username: person.username, role: person.role }
           : { type: 'profile', id, available: false, displayName: null, avatarUrl: null, username: null, role: null },
+      );
+    }
+  }
+
+  const adIds = ids('ad');
+  if (adIds.length > 0) {
+    const found = await db.select({ id: ads.id, type: ads.type, title: ads.title, price: ads.price, authorId: ads.authorProfileId, expiresAt: ads.expiresAt }).from(ads).where(inArray(ads.id, adIds));
+    const covers = await db.select({ adId: adPhotos.adId, mediaId: adPhotos.mediaId, position: adPhotos.position }).from(adPhotos).where(inArray(adPhotos.adId, adIds)).orderBy(asc(adPhotos.position));
+    // Блокировки читаются один раз на всю страницу, а не по запросу на карточку
+    const blocked = await blockedIdsOf(db, viewer);
+    const now = new Date();
+    for (const id of adIds) {
+      const ad = found.find((item) => item.id === id);
+      const visible = ad ? ad.authorId === viewer || (ad.expiresAt > now && !blocked.has(ad.authorId)) : false;
+      const cover = covers.find((item) => item.adId === id);
+      cards.set(
+        `ad:${id}`,
+        ad && visible
+          ? { type: 'ad', id, available: true, adType: ad.type, title: ad.title, price: ad.price, photoUrl: cover ? mediaPath(cover.mediaId) : null }
+          : { type: 'ad', id, available: false, adType: null, title: null, price: null, photoUrl: null },
       );
     }
   }
@@ -526,35 +551,16 @@ async function emitMessage(deps: MessagesDeps, type: 'message' | 'message_update
 
 const GIF_HOST = /^https:\/\/([a-z0-9-]+\.)*giphy\.com\//i;
 
-function cleanFileName(raw: string | undefined): string {
-  const base = (raw ?? '').split(/[\\/]/).pop() ?? '';
-  // Без управляющих символов и «невидимых» знаков направления текста (ими маскируют расширение)
-  const clean = base.replace(/[\u0000-\u001f\u007f‪-‮⁦-⁩]/g, '').trim().slice(0, MESSAGE_FILE_NAME_MAX);
-  return clean || 'file';
+
+
+// Объявление видно, пока не вышел срок (автору — всегда) и нет блокировки с автором в любую сторону
+async function adVisibleTo(db: DbOrTx, viewer: string, ad: { authorId: string; expiresAt: Date }): Promise<boolean> {
+  if (ad.authorId === viewer) return true;
+  if (ad.expiresAt <= new Date()) return false;
+  return !(await isBlockedEitherWay(db, viewer, ad.authorId));
 }
 
-// Расширение имени — по настоящему типу файла: текст с HTML внутри не сохранится как «invoice.html»
-const TYPE_EXTENSIONS: Record<string, readonly string[]> = {
-  'application/pdf': ['pdf'],
-  'application/msword': ['doc'],
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['docx'],
-  'application/vnd.ms-excel': ['xls'],
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['xlsx'],
-  'application/vnd.ms-powerpoint': ['ppt'],
-  'application/vnd.openxmlformats-officedocument.presentationml.presentation': ['pptx'],
-  'application/zip': ['zip'],
-  'text/plain': ['txt'],
-};
-export function nameForType(name: string, mime: string): string {
-  const allowed = TYPE_EXTENSIONS[mime];
-  if (!allowed) return name;
-  const dot = name.lastIndexOf('.');
-  const extension = dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
-  if (allowed.includes(extension)) return name;
-  return `${(dot > 0 ? name.slice(0, dot) : name).slice(0, MESSAGE_FILE_NAME_MAX - 6)}.${allowed[0]}`;
-}
-
-async function checkShare(db: DbOrTx, me: string, share: { type: 'post' | 'profile' | 'event'; id: string }): Promise<void> {
+async function checkShare(db: DbOrTx, me: string, share: { type: 'post' | 'profile' | 'event' | 'ad'; id: string }): Promise<void> {
   const missing = () => new ApiError(404, 'not_found', 'Этим нельзя поделиться: оно удалено или скрыто', 'messages.shareNotFound');
   if (share.type === 'post') {
     const [post] = await db.select({ authorId: posts.authorProfileId }).from(posts).where(eq(posts.id, share.id));
@@ -562,6 +568,9 @@ async function checkShare(db: DbOrTx, me: string, share: { type: 'post' | 'profi
   } else if (share.type === 'profile') {
     const [person] = await db.select({ role: accounts.role }).from(profiles).innerJoin(accounts, eq(accounts.id, profiles.accountId)).where(eq(profiles.id, share.id));
     if (!person || person.role === 'guest' || (await hasBlocked(db, share.id, me))) throw missing();
+  } else if (share.type === 'ad') {
+    const [ad] = await db.select({ authorId: ads.authorProfileId, expiresAt: ads.expiresAt }).from(ads).where(eq(ads.id, share.id));
+    if (!ad || !(await adVisibleTo(db, me, ad))) throw missing();
   } else {
     const [event] = await db.select({ id: events.id }).from(events).where(eq(events.id, share.id));
     if (!event) throw missing();
@@ -658,6 +667,11 @@ export async function sendMessage(deps: MessagesDeps, me: ProfileRef, accountId:
         .returning();
       const attach = forward ? copies : refs.map((ref) => ({ mediaId: ref.id, kind: ref.kind, fileName: ref.kind === 'file' ? nameForType(cleanFileName(ref.name), media.find((item) => item.id === ref.id)?.mime ?? '') : null }));
       if (attach.length > 0) await tx.insert(dmAttachments).values(attach.map((item, position) => ({ messageId: row!.id, mediaId: item.mediaId, position, kind: item.kind, fileName: item.fileName })));
+      // Пишут автору с карточкой его объявления — для статистики автора «написали» (один раз на человека)
+      if (!forward && input.share?.type === 'ad') {
+        const [ad] = await tx.select({ authorId: ads.authorProfileId }).from(ads).where(eq(ads.id, input.share.id));
+        if (ad && ad.authorId === opened.peerId) await tx.insert(adContacts).values({ adId: input.share.id, profileId: me.profileId, createdAt: now }).onConflictDoNothing();
+      }
       await tx.update(dmConversations).set({ lastMessageAt: now }).where(eq(dmConversations.id, conversationId));
       // Своё сообщение — значит, всё до него прочитано
       await tx.update(dmParticipants).set({ lastReadAt: now }).where(and(eq(dmParticipants.conversationId, conversationId), eq(dmParticipants.profileId, me.profileId)));
@@ -829,27 +843,6 @@ export async function listMedia(db: Db, me: string, conversationId: string, kind
 
 // ---------- Файлы ----------
 
-// Тип файла проверяем по содержимому, а не только по заявленному: под видом PDF не пройдёт страница со скриптом
-function matchesType(data: Buffer, mime: string): boolean {
-  const starts = (...bytes: number[]) => bytes.every((byte, index) => data[index] === byte);
-  switch (mime) {
-    case 'application/pdf':
-      return starts(0x25, 0x50, 0x44, 0x46);
-    case 'application/zip':
-    case 'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
-    case 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':
-    case 'application/vnd.openxmlformats-officedocument.presentationml.presentation':
-      return starts(0x50, 0x4b, 0x03, 0x04);
-    case 'application/msword':
-    case 'application/vnd.ms-excel':
-    case 'application/vnd.ms-powerpoint':
-      return starts(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1);
-    case 'text/plain':
-      return !data.includes(0) && Buffer.from(data.toString('utf8'), 'utf8').equals(data);
-    default:
-      return false;
-  }
-}
 
 export async function uploadMessageFile(deps: { db: Db; media: MediaStorage }, accountId: string, body: unknown, declaredType: string | undefined, rawName: string | undefined): Promise<UploadMessageFileResponse> {
   const account = await getAccountStanding(deps.db, accountId);

@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useGuestInvite } from '../../features/forum/GuestInvite';
 import { TopicRow } from '../../features/forum/TopicRow';
-import { FORUM_CATEGORIES, TOPIC_SORTS, categoryLabel, markVisited, sectionTopics, type ForumCategory, type TopicSort } from '../../features/forum/forum';
-import { useTopics } from '../../features/forum/store';
+import { FORUM_CATEGORIES, TOPIC_SORTS, categoryLabel, markVisited, sectionTopics, useNow, type ForumCategory, type TopicSort } from '../../features/forum/forum';
+import { useCanCreateTopic, useTopics } from '../../features/forum/store';
+import { showToast } from '../../ui/toastStore';
 import { t } from '../../i18n';
 import { useSignedIn } from '../../lib/session';
 import { Button, ListScreen } from '../../ui/components';
@@ -29,12 +30,15 @@ export default function ForumSectionScreen() {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<TopicSort>('new');
   const [filterAt, setFilterAt] = useState<Rect | null>(null);
-  const [now] = useState(() => new Date());
+  // Обратный отсчёт в строках тем обновляется раз в минуту
+  const now = useNow();
   const anchor = useAnchor();
   const shown = sectionTopics(topics, category, query, sort);
   const canPublish = can(account.role, 'publish');
+  // Темы создают подтверждённые студенты и преподаватели (сервер сообщает вместе со списком тем)
+  const canCreate = useCanCreateTopic();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/catalog/forum'));
-  const create = () => (canPublish ? router.push({ pathname: '/catalog/forum-new', params: { category } }) : invite.ask());
+  const create = () => (!canPublish ? invite.ask() : canCreate ? router.push({ pathname: '/catalog/forum-new', params: { category } }) : showToast(t('catalog.forum.createVerifiedOnly')));
 
   useEffect(() => {
     markVisited(category);

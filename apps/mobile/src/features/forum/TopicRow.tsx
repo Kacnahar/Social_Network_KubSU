@@ -4,15 +4,17 @@ import { formatPostTime } from '../../lib/relativeTime';
 import { CommentIcon } from '../../ui/icons';
 import { type, useColors } from '../../ui/theme';
 import { PinIcon, TickIcon } from './ForumIcons';
-import { categoryLabel, isSolved, type Topic } from './forum';
+import { categoryLabel, isSolved, timerLine, topicPhase, type Topic } from './forum';
 
-// Строка темы форума: заголовок в 1–2 строки, под ним «автор · время», справа число ответов.
+// Строка темы форума: заголовок в 1–2 строки, под ним «автор · время» и обратный отсчёт до закрытия, справа число ответов.
 // Закреплённая — с булавкой, вопрос с лучшим ответом — с отметкой «Решено»
 export function TopicRow({ topic, now, onPress, showCategory = false }: { topic: Topic; now: Date; onPress: () => void; showCategory?: boolean }) {
   const colors = useColors();
   const solved = isSolved(topic);
   const meta = `${topic.author} · ${formatPostTime(new Date(topic.createdAt), now)}`;
-  const label = [topic.title, meta, t('catalog.forum.repliesCount', { count: topic.replies }), solved ? t('catalog.forum.solved') : '', topic.pinned ? t('catalog.forum.pinned') : ''].filter(Boolean).join('. ');
+  const timer = timerLine(topic, now);
+  const closed = topicPhase(topic, now) !== 'open';
+  const label = [topic.title, meta, timer, t('catalog.forum.repliesCount', { count: topic.replies }), solved ? t('catalog.forum.solved') : '', topic.pinned ? t('catalog.forum.pinned') : ''].filter(Boolean).join('. ');
   return (
     <Pressable
       accessibilityRole="button"
@@ -30,6 +32,9 @@ export function TopicRow({ topic, now, onPress, showCategory = false }: { topic:
         <Text numberOfLines={showCategory ? 2 : 1} style={[type.footnote, { color: colors.muted }]}>
           {showCategory ? `${categoryLabel(topic.category)} · ` : ''}
           {meta}
+        </Text>
+        <Text numberOfLines={1} style={[type.footnote, closed && styles.closed, { color: colors.muted }]}>
+          {timer}
         </Text>
         {solved ? (
           <View style={[styles.solved, { backgroundColor: colors.surfaceSecondary }]}>
@@ -54,4 +59,5 @@ const styles = StyleSheet.create({
   count: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 24, paddingTop: 1 },
   solved: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, marginTop: 2 },
   solvedText: { fontWeight: '600' },
+  closed: { fontWeight: '600' },
 });

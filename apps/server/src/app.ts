@@ -9,6 +9,8 @@ import { ZodError } from 'zod';
 import { registerAdminRoutes } from './admin/routes';
 import type { Config } from './config';
 import { ApiError, FILE_TOO_LARGE, FILE_TYPE, INTERNAL, isUploadRoute, PAYLOAD_TOO_LARGE, ROUTE_NOT_FOUND, TOO_MANY_REQUESTS, VALIDATION } from './core/errors';
+import type { GifProvider } from './core/gifs/gifsru';
+import { registerGifsRoutes } from './core/gifs/routes';
 import type { Mailer } from './core/mailer';
 import type { MediaStorage } from './core/media/storage';
 import type { PushGateway } from './core/push/service';
@@ -16,11 +18,12 @@ import { registerCoreRoutes } from './core/routes';
 import type { Db } from './db/client';
 import { registerEventsRoutes } from './modules/events/routes';
 import { registerFeedRoutes } from './modules/feed/routes';
+import { registerAdsRoutes } from './modules/ads/routes';
 import { registerForumRoutes } from './modules/forum/routes';
 import { registerLikesRoutes } from './modules/likes/routes';
 import { registerMessagesRoutes } from './modules/messages/routes';
 import { createMemoryBus, type RealtimeBus } from './core/realtime/bus';
-import { registerPostsRoutes } from './modules/posts/routes';
+import { registerCommentsLiveRoute, registerPostsRoutes } from './modules/posts/routes';
 import { registerRoomsRoutes } from './modules/rooms/routes';
 import { registerStoriesRoutes } from './modules/stories/routes';
 import type { VoiceGateway } from './modules/rooms/voice/gateway';
@@ -35,6 +38,8 @@ export type AppDeps = {
   voice: VoiceGateway | null;
   // Где хранятся фото
   media: MediaStorage;
+  // Источник GIF (gifs.ru); null — ключ не задан, GIF недоступны
+  gifs: GifProvider | null;
   // Рассылка живых событий (личные сообщения): по умолчанию — в памяти процесса, при REDIS_URL — Redis
   bus?: RealtimeBus;
   // Сообщает о каждом зарегистрированном адресе — для автотестов, которые проверяют все адреса сразу
@@ -45,7 +50,7 @@ const errorBody = (code: ErrorCode, message: string, key?: string, params?: Erro
   error: { code, message, key: key ?? `common.${code}`, ...(params ? { params } : {}) },
 });
 
-export async function buildApp({ config, db, mailer, push, voice, media, bus = createMemoryBus(), onRoute }: AppDeps): Promise<FastifyInstance> {
+export async function buildApp({ config, db, mailer, push, voice, media, gifs, bus = createMemoryBus(), onRoute }: AppDeps): Promise<FastifyInstance> {
   // В журнал не пишем адрес IP и строку запроса (там может быть личное): только метод и путь
   const app = Fastify({
     logger:
@@ -105,14 +110,19 @@ export async function buildApp({ config, db, mailer, push, voice, media, bus = c
   );
 
   registerCoreRoutes(app, { config, db, mailer, push, media });
+  registerGifsRoutes(app, { db, gifs, rateLimitPerMinute: config.gifsRateLimitPerMinute });
   registerRoomsRoutes(app, { db, voice });
-  registerPostsRoutes(app, { db, media });
+  registerPostsRoutes(app, { db, media, bus });
   registerFeedRoutes(app, { db });
   registerStoriesRoutes(app, { db, media });
   registerEventsRoutes(app, { db, config });
-  registerForumRoutes(app, { db, config, media });
+  registerAdsRoutes(app, { db, config, media });
   registerLikesRoutes(app, { db });
   registerMessagesRoutes(app, { db, media, bus });
+  // Форум после сообщений: там подключается WebSocket, им пользуется и живая тема форума
+  registerForumRoutes(app, { db, config, media, bus });
+  // WebSocket подключает модуль сообщений (строкой выше), поэтому «живые» комментарии регистрируются после него
+  registerCommentsLiveRoute(app, { db, bus });
   registerAdminRoutes(app, { config, db, media, voice });
 
   return app;
