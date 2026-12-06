@@ -112,9 +112,10 @@ export async function buildApp({ config, db, mailer, push, voice, media, gifs, b
   registerFeedRoutes(app, { db });
   registerStoriesRoutes(app, { db, media });
   registerEventsRoutes(app, { db, config });
-  registerForumRoutes(app, { db, config, media });
   registerLikesRoutes(app, { db });
   registerMessagesRoutes(app, { db, media, bus });
+  // Форум после сообщений: там подключается WebSocket, им пользуется и живая тема форума
+  registerForumRoutes(app, { db, config, media, bus });
   // WebSocket подключает модуль сообщений (строкой выше), поэтому «живые» комментарии регистрируются после него
   registerCommentsLiveRoute(app, { db, bus });
   registerAdminRoutes(app, { config, db, media, voice });

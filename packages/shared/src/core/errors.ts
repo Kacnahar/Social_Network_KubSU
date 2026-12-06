@@ -33,6 +33,8 @@ export const ERROR_CODES = [
   'same_mail',
   'code_expired',
   'internal_error',
+  // В закрытую тему форума писать нельзя
+  'forum_topic_closed',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

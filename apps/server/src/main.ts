@@ -15,7 +15,6 @@ import { createWebPushGateway, generateVapidKeys } from './core/push/service';
 import { createExpoPushGateway } from './core/push/expo';
 import { startPushQueue } from './core/notifications/queue';
 import { seedDevEvents } from './modules/events/service';
-import { seedDevForum } from './modules/forum/seed';
 import { ensureDevLiveSlot } from './modules/rooms/schedule/service';
 import { createLiveKitGateway } from './modules/rooms/voice/gateway';
 import { createMemoryBus, createRedisBus } from './core/realtime/bus';
@@ -72,7 +71,6 @@ if (config.devLiveSlot) await ensureDevLiveSlot(db, new Date());
 // Для разработки: тестовые события афиши, если афиша пуста
 if (config.devLiveSlot) await seedDevEvents(db, new Date());
 // Для разработки: несколько тем форума, если он пуст (после тестовых аккаунтов — они авторы)
-if (config.devLiveSlot) await seedDevForum(db, new Date());
 startMaintenance({ db, media }, (error) => app.log.error(error));
 // Очередь push уведомлений соцсети (браузер и телефоны)
 const native = config.nativePush ? createExpoPushGateway(config.nativePush.accessToken) : null;

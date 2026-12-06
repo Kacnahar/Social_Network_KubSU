@@ -251,14 +251,20 @@ GIF берутся из каталога gifs.ru. Приложение ходи�
 
 | Запрос | Что делает | Кто |
 |---|---|---|
-| `GET /v1/forum/topics` | До 200 тем: закреплённые, затем новые | любой вошедший |
-| `GET /v1/forum/topics/:topicId` | Тема и её сообщения (до 1000, по порядку) | любой вошедший |
-| `POST /v1/forum/topics` | Новая тема: раздел, заголовок, текст, до 4 фото (`media?purpose=forum`), «это вопрос» | студент, преподаватель |
-| `DELETE /v1/forum/topics/:topicId` | Удалить тему с сообщениями, фото и лайками | автор, админ |
-| `POST /v1/forum/topics/:topicId/messages` | Сообщение, можно с цитатой (`parentId`) | студент, преподаватель |
-| `DELETE /v1/forum/messages/:messageId` | Удалить сообщение | автор сообщения, автор темы, админ |
+| `GET /v1/forum/topics` | До 200 живых тем (закреплённые, затем новые) и `canCreateTopic` | любой вошедший |
+| `GET /v1/forum/topics/:topicId` | Тема и её сообщения (до 1000, по порядку); после `deletesAt` — 404 | любой вошедший |
+| `POST /v1/forum/topics` | Новая тема: раздел, заголовок, текст, до 4 фото (`media?purpose=forum`), «это вопрос», срок `lifetime` (`1d`/`3d`/`7d`/`14d`/`30d`, по умолчанию `7d`; `2m` — только при разработке) | подтверждённый студент, преподаватель, админ |
+| `POST /v1/forum/topics/:topicId/extend` | Продлить срок `{ lifetime }` (не дальше 30 дней от сейчас) | автор, админ |
+| `DELETE /v1/forum/topics/:topicId` | Удалить тему с сообщениями, фото, файлами и лайками | автор, админ |
+| `POST /v1/forum/topics/:topicId/messages` | Сообщение: текст, цитата (`parentId`), до 4 вложений `attachments: [{ kind: 'photo'\|'file', id }]`; в закрытой теме — 409 `forum_topic_closed` | студент, преподаватель |
+| `POST /v1/forum/files` | Загрузить файл: тело — байты, `x-file-type`, `x-file-name`; до 10 МБ; ответ `{ fileId }` | студент, преподаватель |
+| `GET /v1/forum/files/:fileId` | Скачать файл сообщения | тот, кому видна тема |
+| `DELETE /v1/forum/messages/:messageId` | Удалить сообщение с его файлами | автор сообщения, автор темы, админ |
 | `PUT /v1/forum/topics/:topicId/best` | Лучший ответ (`messageId` или `null`) | автор вопроса |
 | `PUT/DELETE /v1/forum/topics/:topicId/like`, `…/messages/:messageId/like` | Лайк темы и сообщения | студент, преподаватель |
+| `GET /v1/forum/topics/:topicId/live` (WebSocket) | Первым сообщением `{ token }`; события `ready`, `message_added`, `message_removed`, `topic_changed`, `topic_removed`; закрытие 4401 / 4404 | тот, кому видна тема |
+
+В теме: `closesAt`, `deletesAt`, `closed`, `canExtend`. Закрытая тема 3 дня только читается, затем удаляется сама.
 
 ## «Мне нравится» — `/v1/me/likes` ✅
 

@@ -83,6 +83,7 @@ describe('блокировка пользователей', () => {
     await ok('PUT', `/v1/posts/comments/${ids.anyaComment}/like`, boris);
     await ok('PUT', `/v1/posts/comments/${ids.veraOnBoris}/like`, anya);
 
+    await t.verifyAll();
     ids.veraTopic = (await ok('POST', '/v1/forum/topics', vera, { category: 'study', title: 'Общая тема', isQuestion: false })).topicId;
     ids.borisTopic = (await ok('POST', '/v1/forum/topics', boris, { category: 'study', title: 'Тема Бориса', isQuestion: false })).topicId;
     ids.anyaMessage = (await ok('POST', `/v1/forum/topics/${ids.veraTopic}/messages`, anya, { text: 'Привет от Ани' })).messageId;
