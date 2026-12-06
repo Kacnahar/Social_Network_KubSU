@@ -6,13 +6,15 @@ import { Avatar } from '../../ui/Avatar';
 import { CalendarIcon } from '../../ui/icons';
 import { RoleLabel } from '../../ui/RoleLabel';
 import { type, useColors } from '../../ui/theme';
+import { formatPrice } from '../ads/ads';
 import { eventDay, eventTime } from '../events/eventsView';
+import { AdShareCard } from './AdShareParts';
 import { GifPreview } from '../gif/GifPicker';
 import { BubbleAttachments } from '../forum/AttachmentParts';
 import type { Attachment } from '../forum/attachments';
 import { t } from '../../i18n';
 
-// Части пузыря сообщения: фото и файлы, GIF, карточка «поделился» (публикация, профиль, событие Афиши)
+// Части пузыря сообщения: фото и файлы, GIF, карточка «поделился» (публикация, профиль, событие Афиши, объявление)
 
 // Адрес фото: с сервера — путь /v1/media/…, у ещё не отправленного — адрес на устройстве
 export const photoUri = (url: string): string => (url.startsWith('/') ? (mediaUrl(url) ?? url) : url);
@@ -40,6 +42,21 @@ export function GifBlock({ gif }: { gif: MessageGif }) {
 export function ShareBlock({ share, color, soft, border, bubble }: { share: ShareCard; color: string; soft: string; border: string; bubble: string }) {
   const router = useRouter();
   const colors = useColors();
+  // Объявление — своя карточка (фото, название, цена); удалённое — «Объявление удалено»
+  if (share.type === 'ad') {
+    return (
+      <AdShareCard
+        available={share.available}
+        photoUrl={share.photoUrl ? photoUri(share.photoUrl) : null}
+        title={share.title}
+        price={share.adType === 'job' && share.price === null ? null : formatPrice(share.price)}
+        color={color}
+        soft={soft}
+        border={border}
+        onPress={() => router.push({ pathname: '/ad/[adId]', params: { adId: share.id } })}
+      />
+    );
+  }
   if (!share.available) {
     return (
       <View style={[styles.card, { borderColor: border }]}>

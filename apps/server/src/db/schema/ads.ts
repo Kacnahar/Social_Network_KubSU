@@ -3,7 +3,7 @@
 // удаляет сервис модуля (и при удалении аккаунта — ядро, вместе со всеми фото владельца).
 
 import { AD_TYPES, type MessengerId } from '@app/shared';
-import { index, integer, jsonb, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
+import { date, index, integer, jsonb, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
 import { id, time } from './columns';
 import { mediaFiles, profiles } from './core';
 
@@ -51,4 +51,55 @@ export const adPhotos = pgTable(
     position: integer('position').notNull(),
   },
   (table) => [primaryKey({ columns: [table.adId, table.position] })],
+);
+
+// Избранное (♡): кто какое объявление сохранил. Уходит вместе с объявлением и с профилем
+export const adFavorites = pgTable(
+  'ad_favorites',
+  {
+    adId: uuid('ad_id')
+      .notNull()
+      .references(() => ads.id, { onDelete: 'cascade' }),
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    createdAt: time('created_at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.adId, table.profileId] }),
+    // Список «Избранное»: мои, новые сверху
+    index('ad_favorites_profile_created_idx').on(table.profileId, table.createdAt),
+  ],
+);
+
+// Просмотры для статистики автора: одна строка на человека в день (день — по московскому времени).
+// Свои просмотры не пишутся. Автор видит только числа, а не кто смотрел
+export const adViews = pgTable(
+  'ad_views',
+  {
+    adId: uuid('ad_id')
+      .notNull()
+      .references(() => ads.id, { onDelete: 'cascade' }),
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    day: date('day', { mode: 'string' }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.adId, table.profileId, table.day] })],
+);
+
+// «Написали»: кто впервые написал автору с карточкой этого объявления (одна строка на человека).
+// Строку добавляет модуль сообщений при отправке такого сообщения автору
+export const adContacts = pgTable(
+  'ad_contacts',
+  {
+    adId: uuid('ad_id')
+      .notNull()
+      .references(() => ads.id, { onDelete: 'cascade' }),
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    createdAt: time('created_at').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.adId, table.profileId] })],
 );

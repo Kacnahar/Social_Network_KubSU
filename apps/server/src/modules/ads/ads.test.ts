@@ -282,6 +282,88 @@ describe('объявления', () => {
     expect((await list(boris.headers)).ads.map((ad) => ad.title)).toEqual(['Целое']);
   });
 
+  it('избранное, «Мои объявления», просмотры, «написали» и статистика по дням', async () => {
+    const { adId } = await ok('POST', '/v1/ads', anna.headers, item());
+    // Просмотры: разные люди, раз в день; свои не считаются
+    await ok('GET', `/v1/ads/${adId}`, boris.headers);
+    await ok('GET', `/v1/ads/${adId}`, boris.headers);
+    await ok('GET', `/v1/ads/${adId}`, teacher.headers);
+    await ok('GET', `/v1/ads/${adId}`, anna.headers);
+
+    // ♡: сервер помнит, своё в избранное не попадает
+    await ok('PUT', `/v1/ads/${adId}/favorite`, boris.headers);
+    await ok('PUT', `/v1/ads/${adId}/favorite`, boris.headers);
+    await ok('PUT', `/v1/ads/${adId}/favorite`, anna.headers);
+    expect((await ok('GET', `/v1/ads/${adId}`, boris.headers)).favorite).toBe(true);
+    expect((await ok('GET', `/v1/ads/${adId}`, teacher.headers)).favorite).toBe(false);
+    expect((await ok('GET', '/v1/ads/favorites', boris.headers)).ads.map((ad: { adId: string }) => ad.adId)).toEqual([adId]);
+    expect((await ok('GET', '/v1/ads/favorites', anna.headers)).total).toBe(0);
+
+    // «Написали»: сообщение автору с карточкой объявления; повтор и пересказ третьему не считаются
+    const conversation = (await ok('POST', '/v1/messages/conversations', boris.headers, { profileId: anna.profileId })).conversationId;
+    const send = (as: Headers, id: string, text: string) => ok('POST', `/v1/messages/conversations/${id}/messages`, as, { clientId: crypto.randomUUID(), text, share: { type: 'ad', id: adId } });
+    const sent = await send(boris.headers, conversation, 'Здравствуйте, ещё продаёте?');
+    expect(sent.share).toMatchObject({ type: 'ad', id: adId, available: true, title: 'Настольная лампа', price: 700, adType: 'item' });
+    await send(boris.headers, conversation, 'Могу забрать сегодня');
+    const toBoris = (await ok('POST', '/v1/messages/conversations', teacher.headers, { profileId: boris.profileId })).conversationId;
+    await send(teacher.headers, toBoris, 'Посмотри лампу');
+
+    const stats = await ok('GET', `/v1/ads/${adId}/stats?days=7`, anna.headers);
+    expect(stats.totals).toEqual({ views: 2, contacts: 1, favorites: 1 });
+    expect(stats.days).toHaveLength(7);
+    expect(stats.days.at(-1)).toMatchObject({ views: 2, contacts: 1, favorites: 1 });
+    expect((await ok('GET', `/v1/ads/${adId}/stats?days=30`, anna.headers)).days).toHaveLength(30);
+    // Только автору; другие периоды не принимаются; кто смотрел — не отдаётся
+    expect((await call('GET', `/v1/ads/${adId}/stats`, boris.headers)).statusCode).toBe(404);
+    expect((await call('GET', `/v1/ads/${adId}/stats?days=5`, anna.headers)).statusCode).toBe(400);
+    expect(JSON.stringify(stats)).not.toContain(boris.profileId);
+    for (const url of ['/v1/ads/favorites', '/v1/ads/mine', `/v1/ads/${adId}/stats`]) expect((await call('GET', url, guest)).statusCode, url).toBe(403);
+
+    const mine = await ok('GET', '/v1/ads/mine', anna.headers);
+    expect(mine.items).toHaveLength(1);
+    expect(mine.items[0].stats).toEqual({ views: 2, contacts: 1, favorites: 1 });
+
+    // Назавтра тот же человек — новый просмотр дня, но не новый человек за всё время
+    clock += DAY;
+    vi.setSystemTime(clock);
+    await ok('GET', `/v1/ads/${adId}`, boris.headers);
+    const next = await ok('GET', `/v1/ads/${adId}/stats?days=7`, anna.headers);
+    expect(next.totals.views).toBe(2);
+    expect(next.days.slice(-2).map((day: { views: number }) => day.views)).toEqual([2, 1]);
+
+    // Убрали из избранного; удалили объявление — карточка в переписке «удалено», статистика ушла вместе с ним
+    await ok('DELETE', `/v1/ads/${adId}/favorite`, boris.headers);
+    expect((await ok('GET', '/v1/ads/favorites', boris.headers)).total).toBe(0);
+    await ok('DELETE', `/v1/ads/${adId}`, anna.headers);
+    const messages = (await ok('GET', `/v1/messages/conversations/${conversation}/messages`, boris.headers)).messages as { share: { available: boolean } | null }[];
+    expect(messages.every((message) => message.share?.available === false)).toBe(true);
+    expect((await call('POST', `/v1/messages/conversations/${conversation}/messages`, boris.headers, { clientId: crypto.randomUUID(), text: 'А?', share: { type: 'ad', id: adId } })).statusCode).toBe(404);
+  });
+
+  it('блокировка убирает избранное и прячет карточку; истёкшее пропадает из избранного и из карточки', async () => {
+    const { adId } = await ok('POST', '/v1/ads', anna.headers, item());
+    await ok('PUT', `/v1/ads/${adId}/favorite`, boris.headers);
+    const conversation = (await ok('POST', '/v1/messages/conversations', boris.headers, { profileId: anna.profileId })).conversationId;
+    await ok('POST', `/v1/messages/conversations/${conversation}/messages`, boris.headers, { clientId: crypto.randomUUID(), text: 'Ещё продаёте?', share: { type: 'ad', id: adId } });
+    const cards = async (as: Headers) => ((await ok('GET', `/v1/messages/conversations/${conversation}/messages`, as)).messages as { share: Record<string, unknown> | null }[]).map((message) => message.share).filter((share) => share?.id === adId);
+
+    // Блокировка: избранное удалено (в статистике автора тоже), карточка у заблокированного пустая, ♡ не поставить
+    await ok('POST', `/v1/users/${boris.profileId}/block`, anna.headers);
+    expect((await ok('GET', '/v1/ads/favorites', boris.headers)).total).toBe(0);
+    expect((await ok('GET', `/v1/ads/${adId}/stats?days=7`, anna.headers)).totals.favorites).toBe(0);
+    expect(await cards(boris.headers)).toEqual([{ type: 'ad', id: adId, available: false, adType: null, title: null, price: null, photoUrl: null }]);
+    expect((await call('PUT', `/v1/ads/${adId}/favorite`, boris.headers)).statusCode).toBe(404);
+    await ok('DELETE', `/v1/users/${boris.profileId}/block`, anna.headers);
+
+    // Срок вышел: из избранного пропало, карточка у других пустая, у автора — видна
+    await ok('PUT', `/v1/ads/${adId}/favorite`, boris.headers);
+    clock += 31 * DAY;
+    vi.setSystemTime(clock);
+    expect((await ok('GET', '/v1/ads/favorites', boris.headers)).total).toBe(0);
+    expect((await cards(boris.headers))[0]).toMatchObject({ available: false, title: null, price: null, photoUrl: null });
+    expect((await cards(anna.headers))[0]).toMatchObject({ available: true, title: 'Настольная лампа' });
+  });
+
   it('срок жизни: через 30 дней скрыто от других, автор видит и продлевает; через 90 — удаляется', async () => {
     const { adId } = await ok('POST', '/v1/ads', anna.headers, item());
     vi.setSystemTime((clock += 31 * DAY));

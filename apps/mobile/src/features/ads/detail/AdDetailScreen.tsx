@@ -39,7 +39,7 @@ export function AdDetailScreen({ ad, onBack }: { ad: Ad; onBack: () => void }) {
   const [now] = useState(() => new Date());
   const [busy, setBusy] = useState(false);
   const view = useMemo(() => buildAdView(ad, now), [ad, now]);
-  const favorite = useIsFavorite(ad.adId);
+  const favorite = useIsFavorite(ad);
   const moreAnchor = useAnchor();
   const [moreAt, setMoreAt] = useState<Rect | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -75,7 +75,8 @@ export function AdDetailScreen({ ad, onBack }: { ad: Ad; onBack: () => void }) {
     run(async () => {
       if (!ad.author.profileId) return;
       const conversation = await openConversation(token, ad.author.profileId);
-      router.push({ pathname: '/messages/[chatId]', params: { chatId: conversation.conversationId } });
+      // adId — переписка покажет плашку «По объявлению», карточка уйдёт с первым сообщением
+      router.push({ pathname: '/messages/[chatId]', params: { chatId: conversation.conversationId, adId: ad.adId } });
     });
   const edit = () => router.push({ pathname: editPathOf(ad), params: { adId: ad.adId } });
   const renew = () =>
@@ -181,9 +182,10 @@ export function AdDetailScreen({ ad, onBack }: { ad: Ad; onBack: () => void }) {
           <Animated.Text numberOfLines={1} style={[type.headline, styles.headerTitle, { color: colors.textPrimary, opacity: titleOpacity }]}>
             {view.title}
           </Animated.Text>
-          {canReact ? (
+          {/* Своё объявление в избранное не добавляется */}
+          {canReact && !ad.mine ? (
             <View style={onPhoto ? styles.shadow : undefined}>
-              <LikeButton liked={favorite} onPress={() => toggleFavorite(ad.adId)} size={24} idleColor={iconColor} label={favorite ? t('ads.detailScreen.unfavorite') : t('ads.detailScreen.favorite')} />
+              <LikeButton liked={favorite} onPress={() => void toggleFavorite(token, ad)} size={24} idleColor={iconColor} label={favorite ? t('ads.detailScreen.unfavorite') : t('ads.detailScreen.favorite')} />
             </View>
           ) : null}
           <View ref={moreAnchor.ref} collapsable={false}>
@@ -205,7 +207,7 @@ export function AdDetailScreen({ ad, onBack }: { ad: Ad; onBack: () => void }) {
           onAction={write}
           onEdit={edit}
           secondLabel={ad.mine && expired ? t('ads.detailScreen.renew') : t('ads.detailScreen.stats')}
-          onSecond={ad.mine && expired ? renew : () => showToast(t('ads.detailScreen.statsSoon'))}
+          onSecond={ad.mine && expired ? renew : ad.mine ? () => router.push({ pathname: '/ad/stats', params: { adId: ad.adId } }) : () => showToast(t('ads.stats.onlyAuthor'))}
         />
       ) : null}
 

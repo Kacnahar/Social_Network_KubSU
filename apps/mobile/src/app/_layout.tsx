@@ -76,6 +76,9 @@ function Navigation() {
         <Stack.Screen name="catalog/schedule" />
         <Stack.Screen name="ad/[adId]" options={{ animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
         <Stack.Screen name="ad/new" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="ad/favorites" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="ad/mine" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="ad/stats" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="ad/new-sell" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="ad/new-rent" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="ad/new-service" options={{ animation: 'slide_from_right' }} />

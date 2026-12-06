@@ -43,6 +43,7 @@ export function previewOf(message: Pick<DirectMessage, 'text' | 'attachments' | 
   if (message.share?.type === 'post') return t('messages.thread.post');
   if (message.share?.type === 'profile') return t('messages.thread.profile');
   if (message.share?.type === 'event') return t('messages.thread.event', { title: message.share.title ?? '' });
+  if (message.share?.type === 'ad') return t('messages.thread.ad', { title: message.share.title ?? '' });
   return '';
 }
 

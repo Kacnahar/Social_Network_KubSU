@@ -105,6 +105,8 @@ export type Ad = {
   mine?: boolean;
   canEdit?: boolean;
   canMessage?: boolean;
+  // Смотрящий добавил в избранное (♡)
+  favorite?: boolean;
   // Только «Продать вещь»: категория вещи и её состояние
   itemCategory?: ItemCategory | null;
   itemSubcategory?: string | null;
@@ -238,6 +240,10 @@ export function filterAds(ads: readonly Ad[], section: AdSection | null, kind: A
     return words.every((word) => text.includes(word));
   });
 }
+
+// Тип объявления на сервере по разделу и виду: вещь, жильё, услуга, вакансия
+export const adTypeOf = (ad: Pick<Ad, 'section' | 'kind'>): 'item' | 'rent' | 'service' | 'job' =>
+  ad.section === 'services' ? 'service' : ad.section === 'jobs' ? 'job' : ad.kind === 'rent' ? 'rent' : 'item';
 
 // «1 500 ₽» или «Договорная»
 export function formatPrice(price: number | null): string {

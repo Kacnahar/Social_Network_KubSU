@@ -16,19 +16,23 @@ import {
   sortAdsData,
   type AdData,
   type AdFiltersData,
+  type AdStats,
+  type AdStatsPeriod,
+  type AdStatsTotals,
   type AdSortId,
   type AdsPage,
+  type MyAdsPage,
   type Role,
   type SaveAdInput,
 } from '@app/shared';
-import { and, asc, count, eq, gt, inArray, lte } from 'drizzle-orm';
-import { blockSidesOf, isBlockedEitherWay, notBlockedWith } from '../../core/blocks/service';
+import { and, asc, count, countDistinct, desc, eq, gt, gte, inArray, lte } from 'drizzle-orm';
+import { blockSidesOf, isBlockedEitherWay, notBlockedWith, onBlock } from '../../core/blocks/service';
 import { ApiError } from '../../core/errors';
 import { friendIdsOf } from '../../core/friends/service';
 import { deleteMedia, type MediaDeps } from '../../core/media/service';
 import { loadAuthors } from '../../core/profile/service';
-import { isUniqueViolation, type Db, type DbOrTx } from '../../db/client';
-import { adPhotos, ads, mediaFiles, profiles } from '../../db/schema';
+import { isUniqueViolation, type Db, type DbOrTx, type Tx } from '../../db/client';
+import { adContacts, adFavorites, adPhotos, adViews, ads, mediaFiles, profiles } from '../../db/schema';
 
 // Кто смотрит: профиль (у гостя без профиля — null), роль и админ ли он
 export type Viewer = { profileId: string | null; role: Role | null; isAdmin: boolean };
@@ -95,7 +99,7 @@ async function toAds(db: Db, rows: AdRow[], viewer: Viewer, now: Date): Promise<
   if (rows.length === 0) return [];
   const adIds = rows.map((row) => row.id);
   const authorIds = [...new Set(rows.map((row) => row.authorProfileId))];
-  const [authors, photoRows, since, counts, writable] = await Promise.all([
+  const [authors, photoRows, since, counts, writable, favorites] = await Promise.all([
     loadAuthors(db, authorIds),
     db
       .select({ adId: adPhotos.adId, mediaId: adPhotos.mediaId, width: mediaFiles.width, height: mediaFiles.height })
@@ -110,7 +114,9 @@ async function toAds(db: Db, rows: AdRow[], viewer: Viewer, now: Date): Promise<
       .where(and(inArray(ads.authorProfileId, authorIds), gt(ads.expiresAt, now)))
       .groupBy(ads.authorProfileId),
     canMessageAuthors(db, viewer, authorIds),
+    viewer.profileId ? db.select({ adId: adFavorites.adId }).from(adFavorites).where(and(eq(adFavorites.profileId, viewer.profileId), inArray(adFavorites.adId, adIds))) : Promise.resolve([]),
   ]);
+  const favoriteIds = new Set(favorites.map((row) => row.adId));
   const sinceOf = new Map(since.map((row) => [row.id, row.createdAt.toISOString()]));
   const countOf = new Map(counts.map((row) => [row.authorId, Number(row.total)]));
   return rows.flatMap((row) => {
@@ -135,6 +141,7 @@ async function toAds(db: Db, rows: AdRow[], viewer: Viewer, now: Date): Promise<
         canEdit: mine || viewer.isAdmin,
         mine,
         canMessage: writable.has(row.authorProfileId),
+        favorite: favoriteIds.has(row.id),
       },
     ];
   });
@@ -199,8 +206,25 @@ async function visibleRow(db: Db, adId: string, viewer: Viewer, now: Date): Prom
   return row;
 }
 
+// День статистики — по московскому времени (ГГГГ-ММ-ДД), чтобы «сегодня» у автора совпадало с часами
+// Блокировка убирает избранное друг у друга (как лайки): объявления одного из избранного другого.
+// «Написали» остаётся — это уже случившийся факт, кто именно, автор не видит
+onBlock(async (tx: Tx, holder: string, author: string) => {
+  await tx
+    .delete(adFavorites)
+    .where(and(eq(adFavorites.profileId, holder), inArray(adFavorites.adId, tx.select({ id: ads.id }).from(ads).where(eq(ads.authorProfileId, author)))));
+});
+
+const MOSCOW_MS = 3 * 60 * 60 * 1000;
+export const statDay = (at: Date): string => new Date(at.getTime() + MOSCOW_MS).toISOString().slice(0, 10);
+
+// Открыть объявление. Просмотр другого человека записывается для статистики автора (раз в день на человека);
+// гости не считаются — у гостя с почтой профиль есть, но он только смотрит
 export async function getAd(db: Db, viewer: Viewer, adId: string, now: Date = new Date()): Promise<AdData> {
   const row = await visibleRow(db, adId, viewer, now);
+  if (viewer.profileId && viewer.role !== null && viewer.role !== 'guest' && viewer.profileId !== row.authorProfileId) {
+    await db.insert(adViews).values({ adId, profileId: viewer.profileId, day: statDay(now) }).onConflictDoNothing();
+  }
   return (await toAds(db, [row], viewer, now))[0]!;
 }
 
@@ -302,3 +326,94 @@ export async function purgeOldAds(deps: MediaDeps, now: Date): Promise<number> {
 }
 
 export const AD_LIST_LIMIT_MAX = AD_PAGE_SIZE * 5;
+
+// ---------- Избранное, «Мои объявления», статистика ----------
+
+// ♡ — добавить или убрать. Только видимое мне объявление; своё в избранное не попадает (не портит статистику)
+export async function setFavorite(db: Db, viewer: Viewer & { profileId: string }, adId: string, on: boolean, now: Date = new Date()): Promise<void> {
+  const row = on ? await visibleRow(db, adId, viewer, now) : null;
+  if (on && row && row.authorProfileId !== viewer.profileId) {
+    await db.insert(adFavorites).values({ adId, profileId: viewer.profileId, createdAt: now }).onConflictDoNothing();
+  }
+  if (!on) await db.delete(adFavorites).where(and(eq(adFavorites.adId, adId), eq(adFavorites.profileId, viewer.profileId)));
+}
+
+// «Избранное»: что я сохранил, новые сверху. Истёкшие и объявления людей, с кем блокировка, не показываются
+export async function listFavorites(db: Db, viewer: Viewer & { profileId: string }, offset: number, now: Date = new Date()): Promise<AdsPage> {
+  const where = and(eq(adFavorites.profileId, viewer.profileId), gt(ads.expiresAt, now), notBlockedWith(ads.authorProfileId, viewer.profileId));
+  const [rows, [total]] = await Promise.all([
+    db
+      .select({ ad: ads })
+      .from(adFavorites)
+      .innerJoin(ads, eq(ads.id, adFavorites.adId))
+      .where(where)
+      .orderBy(desc(adFavorites.createdAt))
+      .limit(AD_PAGE_SIZE + 1)
+      .offset(offset),
+    db.select({ total: count() }).from(adFavorites).innerJoin(ads, eq(ads.id, adFavorites.adId)).where(where),
+  ]);
+  const page = await toAds(db, rows.slice(0, AD_PAGE_SIZE).map((row) => row.ad), viewer, now);
+  return { ads: page, total: Number(total?.total ?? 0), nextOffset: rows.length > AD_PAGE_SIZE ? offset + AD_PAGE_SIZE : null };
+}
+
+// Числа статистики за всё время для нескольких объявлений сразу (три запроса на страницу)
+async function totalsOf(db: Db, adIds: string[]): Promise<Map<string, AdStatsTotals>> {
+  const result = new Map(adIds.map((id) => [id, { views: 0, contacts: 0, favorites: 0 }]));
+  if (adIds.length === 0) return result;
+  const [views, contacts, favorites] = await Promise.all([
+    db.select({ adId: adViews.adId, n: countDistinct(adViews.profileId) }).from(adViews).where(inArray(adViews.adId, adIds)).groupBy(adViews.adId),
+    db.select({ adId: adContacts.adId, n: count() }).from(adContacts).where(inArray(adContacts.adId, adIds)).groupBy(adContacts.adId),
+    db.select({ adId: adFavorites.adId, n: count() }).from(adFavorites).where(inArray(adFavorites.adId, adIds)).groupBy(adFavorites.adId),
+  ]);
+  for (const row of views) result.get(row.adId)!.views = Number(row.n);
+  for (const row of contacts) result.get(row.adId)!.contacts = Number(row.n);
+  for (const row of favorites) result.get(row.adId)!.favorites = Number(row.n);
+  return result;
+}
+
+// «Мои объявления»: все мои, в том числе с вышедшим сроком, новые сверху, с короткой статистикой
+export async function listMyAds(db: Db, viewer: Viewer & { profileId: string }, offset: number, now: Date = new Date()): Promise<MyAdsPage> {
+  const rows = await db
+    .select()
+    .from(ads)
+    .where(eq(ads.authorProfileId, viewer.profileId))
+    .orderBy(desc(ads.createdAt))
+    .limit(AD_PAGE_SIZE + 1)
+    .offset(offset);
+  const pageRows = rows.slice(0, AD_PAGE_SIZE);
+  const [page, totals] = await Promise.all([toAds(db, pageRows, viewer, now), totalsOf(db, pageRows.map((row) => row.id))]);
+  return {
+    items: page.map((ad) => ({ ad, stats: totals.get(ad.adId)! })),
+    nextOffset: rows.length > AD_PAGE_SIZE ? offset + AD_PAGE_SIZE : null,
+  };
+}
+
+// Статистика — только автору (чужому — «такого объявления нет»). Кто смотрел, не отдаётся никому
+export async function adStats(db: Db, viewer: Viewer, adId: string, period: AdStatsPeriod, now: Date = new Date()): Promise<AdStats> {
+  const row = await adRow(db, adId);
+  if (row.authorProfileId !== viewer.profileId) throw adNotFound();
+  const days = Array.from({ length: period }, (_, index) => statDay(new Date(now.getTime() - (period - 1 - index) * DAY_MS)));
+  const first = days[0]!;
+  // Начало первого дня периода по Москве — граница для «написали» и избранного
+  const since = new Date(Date.parse(`${first}T00:00:00.000Z`) - MOSCOW_MS);
+  const [totals, views, contacts, favorites] = await Promise.all([
+    totalsOf(db, [adId]),
+    db.select({ day: adViews.day, n: count() }).from(adViews).where(and(eq(adViews.adId, adId), gte(adViews.day, first))).groupBy(adViews.day),
+    db.select({ at: adContacts.createdAt }).from(adContacts).where(and(eq(adContacts.adId, adId), gte(adContacts.createdAt, since))),
+    db.select({ at: adFavorites.createdAt }).from(adFavorites).where(and(eq(adFavorites.adId, adId), gte(adFavorites.createdAt, since))),
+  ]);
+  const byDay = new Map(days.map((day) => [day, { day, views: 0, contacts: 0, favorites: 0 }]));
+  for (const item of views) {
+    const entry = byDay.get(item.day);
+    if (entry) entry.views = Number(item.n);
+  }
+  for (const item of contacts) {
+    const entry = byDay.get(statDay(item.at));
+    if (entry) entry.contacts += 1;
+  }
+  for (const item of favorites) {
+    const entry = byDay.get(statDay(item.at));
+    if (entry) entry.favorites += 1;
+  }
+  return { totals: totals.get(adId)!, days: [...byDay.values()] };
+}

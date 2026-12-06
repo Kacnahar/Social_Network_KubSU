@@ -3,7 +3,7 @@
 // После любого изменения открытые списки перезагружаются сами.
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { AdSortId, SaveAdRequest } from '@app/shared';
+import type { AdSortId, AdStats, AdStatsPeriod, AdStatsTotals, SaveAdRequest } from '@app/shared';
 import { useSignedIn } from '../../lib/session';
 import { useFail } from '../../lib/useFail';
 import type { AdFilters } from './adFilters';
@@ -22,6 +22,8 @@ const changed = () => {
   version += 1;
   listeners.forEach((listener) => listener());
 };
+// Что-то поменялось (♡, публикация, удаление): открытые списки и страницы перечитываются
+export const adsChanged = changed;
 const useVersion = () => useSyncExternalStore(subscribe, () => version, () => version);
 const remember = (ads: readonly Ad[]) => ads.forEach((ad) => known.set(ad.adId, ad));
 
@@ -197,4 +199,100 @@ export function useAdActions() {
       return renewed;
     },
   };
+}
+
+// Список по страницам для «Избранного» и «Моих объявлений»: первая страница при открытии и после изменений, дальше — loadMore
+function usePaged<T extends { adId: string }>(load: (token: string, offset: number) => Promise<{ items: T[]; nextOffset: number | null }>) {
+  const { token } = useSignedIn();
+  const fail = useFail();
+  const current = useVersion();
+  const [state, setState] = useState<{ items: T[]; nextOffset: number | null; loading: boolean; loadingMore: boolean; error: string | null }>({ items: [], nextOffset: null, loading: true, loadingMore: false, error: null });
+  const request = useRef(0);
+  const fetchPage = useCallback(
+    (offset: number) => {
+      const ticket = ++request.current;
+      setState((previous) => (offset === 0 ? { ...previous, loading: true, error: null } : { ...previous, loadingMore: true }));
+      load(token, offset)
+        .then((page) => {
+          if (ticket !== request.current) return;
+          setState((previous) => ({
+            items: offset === 0 ? page.items : [...previous.items, ...page.items.filter((item) => !previous.items.some((known) => known.adId === item.adId))],
+            nextOffset: page.nextOffset,
+            loading: false,
+            loadingMore: false,
+            error: null,
+          }));
+        })
+        .catch(async (caught: unknown) => {
+          const text = await fail(caught);
+          if (ticket === request.current) setState((previous) => ({ ...previous, loading: false, loadingMore: false, error: text }));
+        });
+    },
+    // load — одна и та же функция модуля для каждого вида списка
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [token, fail],
+  );
+  useEffect(() => fetchPage(0), [fetchPage, current]);
+  return {
+    ...state,
+    loadMore: () => {
+      if (state.nextOffset !== null && !state.loading && !state.loadingMore) fetchPage(state.nextOffset);
+    },
+    reload: () => fetchPage(0),
+  };
+}
+
+const loadFavorites = async (token: string, offset: number) => {
+  const page = await api.getFavorites(token, offset);
+  remember(page.ads);
+  return { items: page.ads, nextOffset: page.nextOffset };
+};
+const loadMine = async (token: string, offset: number) => {
+  const page = await api.getMyAds(token, offset);
+  remember(page.items.map((item) => item.ad));
+  return { items: page.items.map((item) => ({ adId: item.ad.adId, ad: item.ad, stats: item.stats })), nextOffset: page.nextOffset };
+};
+
+// «Избранное»
+export function useFavoriteAds() {
+  const { items, ...rest } = usePaged(loadFavorites);
+  return { ads: items, ...rest };
+}
+
+// «Мои объявления»: объявление и числа статистики
+export function useMyAds(): { items: { adId: string; ad: Ad; stats: AdStatsTotals }[]; loading: boolean; loadingMore: boolean; error: string | null; loadMore: () => void; reload: () => void } {
+  return usePaged(loadMine);
+}
+
+// Статистика объявления за 7 или 30 дней; при смене периода прежние числа видны, пока едут новые
+export function useAdStats(adId: string | undefined, period: AdStatsPeriod) {
+  const { token } = useSignedIn();
+  const fail = useFail();
+  const [stats, setStats] = useState<AdStats | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (!adId) return;
+    let alive = true;
+    setLoading(true);
+    api
+      .getAdStats(token, adId, period)
+      .then((fresh) => {
+        if (!alive) return;
+        setStats(fresh);
+        setError(null);
+        setLoading(false);
+      })
+      .catch(async (caught: unknown) => {
+        const text = await fail(caught);
+        if (!alive) return;
+        setError(text);
+        setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [token, adId, period, attempt, fail]);
+  return { stats, loading, error, retry: () => setAttempt((value) => value + 1) };
 }

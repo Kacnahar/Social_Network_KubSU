@@ -184,6 +184,8 @@ export const adSchema = z.object({
   mine: z.boolean(),
   // Можно ли смотрящему написать автору в личные сообщения (роль, блокировка, «Кто может писать мне»)
   canMessage: z.boolean(),
+  // Смотрящий добавил объявление в избранное (♡)
+  favorite: z.boolean(),
 });
 export type AdData = z.infer<typeof adSchema>;
 
@@ -198,3 +200,25 @@ export const adsPageSchema = z.object({
   nextOffset: z.number().int().nullable(),
 });
 export type AdsPage = z.infer<typeof adsPageSchema>;
+
+// Числа статистики: просмотры и «написали» — разные люди (свои просмотры не считаются), избранное — сколько держат сейчас
+export const adStatsTotalsSchema = z.object({ views: z.number().int(), contacts: z.number().int(), favorites: z.number().int() });
+export type AdStatsTotals = z.infer<typeof adStatsTotalsSchema>;
+
+// «Мои объявления»: объявление и короткие числа статистики за всё время
+export const myAdsPageSchema = z.object({
+  items: z.array(z.object({ ad: adSchema, stats: adStatsTotalsSchema })),
+  nextOffset: z.number().int().nullable(),
+});
+export type MyAdsPage = z.infer<typeof myAdsPageSchema>;
+
+export const AD_STATS_PERIODS = [7, 30] as const;
+export type AdStatsPeriod = (typeof AD_STATS_PERIODS)[number];
+
+// Статистика для автора: за всё время и по дням периода (день — ГГГГ-ММ-ДД по московскому времени).
+// По дням: просмотры — разные люди за этот день, «написали» — кто написал впервые, избранное — сколько добавили
+export const adStatsSchema = z.object({
+  totals: adStatsTotalsSchema,
+  days: z.array(adStatsTotalsSchema.extend({ day: z.string() })),
+});
+export type AdStats = z.infer<typeof adStatsSchema>;

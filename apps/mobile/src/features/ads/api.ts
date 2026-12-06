@@ -1,5 +1,5 @@
 // Модуль «Объявления»: запросы к серверу (/v1/ads) и перевод ответа сервера в вид объявления на экране (Ad)
-import { adSchema, adsPageSchema, okResponseSchema, type AdData, type AdSortId, type SaveAdRequest } from '@app/shared';
+import { adSchema, adStatsSchema, adsPageSchema, myAdsPageSchema, okResponseSchema, type AdData, type AdSortId, type AdStats, type AdStatsPeriod, type AdStatsTotals, type SaveAdRequest } from '@app/shared';
 import { mediaUrl, request, uploadMedia } from '../../lib/api';
 import { readPhoto } from '../../lib/photo';
 import type { AdFilters } from './adFilters';
@@ -37,6 +37,7 @@ export function toAd(data: AdData): Ad {
     mine: data.mine,
     canEdit: data.canEdit,
     canMessage: data.canMessage,
+    favorite: data.favorite,
     phone: data.contact.phone ? formatPhone(data.contact.phone) : null,
     messengers: data.contact.messengers,
   };
@@ -91,6 +92,24 @@ export const updateAd = (token: string, adId: string, body: SaveAdRequest): Prom
 export const renewAd = (token: string, adId: string): Promise<Ad> => request(`/ads/${id(adId)}/renew`, adSchema, { method: 'POST', token }).then(toAd);
 
 export const deleteAd = (token: string, adId: string) => request(`/ads/${id(adId)}`, okResponseSchema, { method: 'DELETE', token });
+
+// ♡ — добавить в избранное или убрать
+export const setFavorite = (token: string, adId: string, on: boolean) => request(`/ads/${id(adId)}/favorite`, okResponseSchema, { method: on ? 'PUT' : 'DELETE', token });
+
+// «Избранное» — по 20, новые сверху
+export const getFavorites = async (token: string, offset: number): Promise<{ ads: Ad[]; nextOffset: number | null }> => {
+  const page = await request(`/ads/favorites?offset=${offset}`, adsPageSchema, { token });
+  return { ads: page.ads.map(toAd), nextOffset: page.nextOffset };
+};
+
+// «Мои объявления» — все мои (и с вышедшим сроком) с короткой статистикой
+export const getMyAds = async (token: string, offset: number): Promise<{ items: { ad: Ad; stats: AdStatsTotals }[]; nextOffset: number | null }> => {
+  const page = await request(`/ads/mine?offset=${offset}`, myAdsPageSchema, { token });
+  return { items: page.items.map((item) => ({ ad: toAd(item.ad), stats: item.stats })), nextOffset: page.nextOffset };
+};
+
+// Статистика объявления (только автору): за всё время и по дням за 7 или 30 дней
+export const getAdStats = (token: string, adId: string, days: AdStatsPeriod): Promise<AdStats> => request(`/ads/${id(adId)}/stats?days=${days}`, adStatsSchema, { token });
 
 // Фото объявления: уже загруженные (адрес совпадает с фото объявления) не грузим заново, новые — загружаем по порядку
 export async function photoIdsFor(token: string, photos: readonly string[], existing: Ad | null): Promise<string[]> {

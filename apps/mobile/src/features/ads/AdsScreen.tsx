@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSignedIn } from '../../lib/session';
 import { BackButton } from '../../ui/BackButton';
+import { AdsMenuButton } from './AdsMenuButton';
 import { Button, ListScreen, Title } from '../../ui/components';
 import { SlidersIcon, SortIcon } from '../../ui/icons';
 import { PlusButton } from '../../ui/PlusButton';
@@ -59,7 +60,10 @@ export function AdsScreen({ initialCategory }: { initialCategory: AdCategory | n
         </View>
         {/* Гость объявления только смотрит: кнопки добавления у него нет */}
         {can(account.role, 'publish') ? (
-          <PlusButton label={t('ads.screen.add')} onPress={() => router.push({ pathname: '/ad/new', params: category ? { category } : {} })} />
+          <View style={styles.actions}>
+            <AdsMenuButton onFavorites={() => router.push('/ad/favorites')} onMine={() => router.push('/ad/mine')} />
+            <PlusButton label={t('ads.screen.add')} onPress={() => router.push({ pathname: '/ad/new', params: category ? { category } : {} })} />
+          </View>
         ) : (
           <View style={styles.space} />
         )}
@@ -171,6 +175,7 @@ export function AdsScreen({ initialCategory }: { initialCategory: AdCategory | n
 }
 
 const styles = StyleSheet.create({
+  actions: { flexDirection: 'row', alignItems: 'center' },
   content: { paddingTop: 8, paddingBottom: 28 },
   header: { gap: 12, marginBottom: 16 },
   top: { flexDirection: 'row', alignItems: 'center' },

@@ -1,7 +1,8 @@
 // МОДУЛЬ «Личные сообщения»: переписка один на один между людьми соцсети (студент, преподаватель; гость не пишет).
 // Работает только с открытым профилем — ника комнат и personaId здесь нет (жёсткое правило 1).
-// Тексты сообщений не пишутся в журнал. Как и «Мне нравится», модуль читает таблицы публикаций и Афиши —
-// только чтобы собрать карточку «поделился» (решение в docs/DECISIONS.md).
+// Тексты сообщений не пишутся в журнал. Как и «Мне нравится», модуль читает таблицы публикаций, Афиши и объявлений —
+// только чтобы собрать карточку «поделился» (решение в docs/DECISIONS.md). Единственная запись в чужую таблицу —
+// строка «написали» в ad_contacts, когда человек пишет автору с карточкой его объявления (статистика автора, T126).
 
 import { randomUUID } from 'node:crypto';
 import {
@@ -36,6 +37,9 @@ import type { Db, DbOrTx } from '../../db/client';
 import { isUniqueViolation } from '../../db/client';
 import {
   accounts,
+  adContacts,
+  adPhotos,
+  ads,
   dmAttachments,
   dmConversations,
   dmHiddenMessages,
@@ -49,7 +53,7 @@ import {
   profiles,
 } from '../../db/schema';
 import { forbidden, getAccountStanding, requireNotBanned } from '../../core/account';
-import { hasBlocked, isBlockedEitherWay, userNotFound } from '../../core/blocks/service';
+import { blockedIdsOf, hasBlocked, isBlockedEitherWay, userNotFound } from '../../core/blocks/service';
 import { ApiError, unauthorized } from '../../core/errors';
 import { areFriends, canSeeContent, friendshipOf, lastSeenFor } from '../../core/friends/service';
 import type { MediaStorage } from '../../core/media/storage';
@@ -282,6 +286,26 @@ async function loadShareCards(db: DbOrTx, viewer: string, rows: MessageRow[]): P
         person && visible
           ? { type: 'profile', id, available: true, displayName: person.displayName, avatarUrl: person.avatar ? mediaPath(person.avatar) : null, username: person.username, role: person.role }
           : { type: 'profile', id, available: false, displayName: null, avatarUrl: null, username: null, role: null },
+      );
+    }
+  }
+
+  const adIds = ids('ad');
+  if (adIds.length > 0) {
+    const found = await db.select({ id: ads.id, type: ads.type, title: ads.title, price: ads.price, authorId: ads.authorProfileId, expiresAt: ads.expiresAt }).from(ads).where(inArray(ads.id, adIds));
+    const covers = await db.select({ adId: adPhotos.adId, mediaId: adPhotos.mediaId, position: adPhotos.position }).from(adPhotos).where(inArray(adPhotos.adId, adIds)).orderBy(asc(adPhotos.position));
+    // Блокировки читаются один раз на всю страницу, а не по запросу на карточку
+    const blocked = await blockedIdsOf(db, viewer);
+    const now = new Date();
+    for (const id of adIds) {
+      const ad = found.find((item) => item.id === id);
+      const visible = ad ? ad.authorId === viewer || (ad.expiresAt > now && !blocked.has(ad.authorId)) : false;
+      const cover = covers.find((item) => item.adId === id);
+      cards.set(
+        `ad:${id}`,
+        ad && visible
+          ? { type: 'ad', id, available: true, adType: ad.type, title: ad.title, price: ad.price, photoUrl: cover ? mediaPath(cover.mediaId) : null }
+          : { type: 'ad', id, available: false, adType: null, title: null, price: null, photoUrl: null },
       );
     }
   }
@@ -554,7 +578,14 @@ export function nameForType(name: string, mime: string): string {
   return `${(dot > 0 ? name.slice(0, dot) : name).slice(0, MESSAGE_FILE_NAME_MAX - 6)}.${allowed[0]}`;
 }
 
-async function checkShare(db: DbOrTx, me: string, share: { type: 'post' | 'profile' | 'event'; id: string }): Promise<void> {
+// Объявление видно, пока не вышел срок (автору — всегда) и нет блокировки с автором в любую сторону
+async function adVisibleTo(db: DbOrTx, viewer: string, ad: { authorId: string; expiresAt: Date }): Promise<boolean> {
+  if (ad.authorId === viewer) return true;
+  if (ad.expiresAt <= new Date()) return false;
+  return !(await isBlockedEitherWay(db, viewer, ad.authorId));
+}
+
+async function checkShare(db: DbOrTx, me: string, share: { type: 'post' | 'profile' | 'event' | 'ad'; id: string }): Promise<void> {
   const missing = () => new ApiError(404, 'not_found', 'Не найдено', 'messages.shareNotFound');
   if (share.type === 'post') {
     const [post] = await db.select({ authorId: posts.authorProfileId }).from(posts).where(eq(posts.id, share.id));
@@ -562,6 +593,9 @@ async function checkShare(db: DbOrTx, me: string, share: { type: 'post' | 'profi
   } else if (share.type === 'profile') {
     const [person] = await db.select({ role: accounts.role }).from(profiles).innerJoin(accounts, eq(accounts.id, profiles.accountId)).where(eq(profiles.id, share.id));
     if (!person || person.role === 'guest' || (await hasBlocked(db, share.id, me))) throw missing();
+  } else if (share.type === 'ad') {
+    const [ad] = await db.select({ authorId: ads.authorProfileId, expiresAt: ads.expiresAt }).from(ads).where(eq(ads.id, share.id));
+    if (!ad || !(await adVisibleTo(db, me, ad))) throw missing();
   } else {
     const [event] = await db.select({ id: events.id }).from(events).where(eq(events.id, share.id));
     if (!event) throw missing();
@@ -658,6 +692,11 @@ export async function sendMessage(deps: MessagesDeps, me: ProfileRef, accountId:
         .returning();
       const attach = forward ? copies : refs.map((ref) => ({ mediaId: ref.id, kind: ref.kind, fileName: ref.kind === 'file' ? nameForType(cleanFileName(ref.name), media.find((item) => item.id === ref.id)?.mime ?? '') : null }));
       if (attach.length > 0) await tx.insert(dmAttachments).values(attach.map((item, position) => ({ messageId: row!.id, mediaId: item.mediaId, position, kind: item.kind, fileName: item.fileName })));
+      // Пишут автору с карточкой его объявления — для статистики автора «написали» (один раз на человека)
+      if (!forward && input.share?.type === 'ad') {
+        const [ad] = await tx.select({ authorId: ads.authorProfileId }).from(ads).where(eq(ads.id, input.share.id));
+        if (ad && ad.authorId === opened.peerId) await tx.insert(adContacts).values({ adId: input.share.id, profileId: me.profileId, createdAt: now }).onConflictDoNothing();
+      }
       await tx.update(dmConversations).set({ lastMessageAt: now }).where(eq(dmConversations.id, conversationId));
       // Своё сообщение — значит, всё до него прочитано
       await tx.update(dmParticipants).set({ lastReadAt: now }).where(and(eq(dmParticipants.conversationId, conversationId), eq(dmParticipants.profileId, me.profileId)));
