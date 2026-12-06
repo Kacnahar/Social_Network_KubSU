@@ -134,14 +134,12 @@
     "repliesCount": "Replies: {{count}}",
     "solved": "Solved",
     "pinned": "Pinned",
-    "placeholder": "Attachment",
     "blockedMessage": "Message from a blocked user",
     "photo": "Photo",
     "photos": "Photos: {{count}}",
     "fileNamed": "File: {{name}}",
     "files": "Files: {{count}}",
     "attachments": "Attachments: {{count}}",
-    "videoFile": "Video.mp4",
     "units": {
       "b": "B",
       "kb": "KB",
@@ -161,7 +159,9 @@
       "remove": "Remove file {{name}}",
       "removePhoto": "Remove photo",
       "draftPhoto": "Photo to send",
-      "openPhoto": "Photo {{n}} of {{total}}. Open full screen"
+      "openPhoto": "Photo {{n}} of {{total}}. Open full screen",
+      "webOnly": "For now, files can only be downloaded in the browser",
+      "downloadError": "Couldn't download the file"
     },
     "bubble": {
       "author": "Author",
@@ -169,7 +169,6 @@
       "label": "{{who}}: {{text}}. Press and hold to open the menu",
       "best": "Best answer",
       "jump": "Go to message: {{name}}",
-      "filesLater": "Opening files is coming soon",
       "reaction": "Reaction {{emoji}}",
       "reactionCount": "Reaction {{emoji}}: {{count}}",
       "reactionCountMine": "Reaction {{emoji}}: {{count}}, yours",
@@ -185,9 +184,11 @@
       "attach": "Attach",
       "write": "Write a reply",
       "placeholder": "Reply…",
-      "photoOrVideo": "Photo or video",
       "camera": "Camera",
-      "file": "File"
+      "file": "File",
+      "photo": "Photo",
+      "fileType": "PDF, Word, Excel, PowerPoint, ZIP and text files are supported",
+      "fileTooBig": "The file is larger than 10 MB"
     },
     "new": {
       "title": "New topic",
@@ -197,7 +198,9 @@
       "isQuestion": "This is a question",
       "hintQuestion": "You'll be able to mark the best answer",
       "hintNoQuestion": "Check this if you're looking for an answer",
-      "placeholder": "What do you want to talk about?"
+      "placeholder": "What do you want to talk about?",
+      "lifetime": "Delete automatically in",
+      "lifetimeHint": "After closing, the topic stays for 3 more days: it can be read but not replied to. Then it is deleted along with its files"
     },
     "topic": {
       "loadFail": "Couldn't load",
@@ -217,6 +220,23 @@
       "deleteMessageQ": "Delete message?",
       "deleteTopicInfo": "All messages in this topic will be deleted too",
       "cannotUndo": "This can't be undone"
+    },
+    "createVerifiedOnly": "Topics are created by verified students and teachers. You can still reply in topics",
+    "timer": {
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "devMinutes": "2 minutes (test)",
+      "dh": "{{d}} d {{h}} h",
+      "hm": "{{h}} h {{m}} min",
+      "m": "{{m}} min",
+      "lessMinute": "less than a minute",
+      "closesIn": "Closes in {{time}}",
+      "deletesIn": "Topic closed · deleted in {{time}}",
+      "closed": "Topic closed",
+      "closedHint": "You can read it, but no longer reply",
+      "extend": "Extend",
+      "extendBy": "{{time}} more",
+      "extended": "Extended"
     }
   }
 }

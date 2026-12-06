@@ -125,7 +125,7 @@
     "hand": "Hand",
     "leaveLabel": "Leave room",
     "leave": "Leave",
-    "handNote": "For now, only you can see your raised hand"
+    "handNote": "Everyone in the room can see your raised hand"
   },
   "vote": {
     "failed": "Couldn't cast your vote",

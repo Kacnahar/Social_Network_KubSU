@@ -1,4 +1,4 @@
-// Фоновая уборка всего сервера: просроченные истории, давно истёкшие объявления и загруженные, но нигде не использованные фото.
+// Фоновая уборка всего сервера: просроченные истории, давно истёкшие объявления, темы форума с вышедшим сроком и загруженные, но нигде не использованные фото.
 // Живёт вне модулей, потому что должна знать обо всех местах, где фото может использоваться.
 
 import { and, eq, isNull, lte } from 'drizzle-orm';
@@ -7,12 +7,15 @@ import { findAbandonedGuestIds } from './core/auth/service';
 import { purgeExpiredMailChanges } from './core/auth/credentials';
 import { purgeOldNotifications } from './core/notifications/service';
 import { deleteMedia, type MediaDeps } from './core/media/service';
-import { adPhotos, dmAttachments, forumTopicPhotos, mediaFiles, postPhotos, profiles, stories, storyLayerMedia } from './db/schema';
+import { adPhotos, dmAttachments, forumMessageAttachments, forumTopicPhotos, mediaFiles, postPhotos, profiles, stories, storyLayerMedia } from './db/schema';
 import { purgeOldAds } from './modules/ads/service';
+import { purgeExpiredForumTopics } from './modules/forum/service';
 import { purgeExpiredStories } from './modules/stories/service';
 
 const UNUSED_MEDIA_AGE_MS = 24 * 60 * 60 * 1000;
 const INTERVAL_MS = 10 * 60 * 1000;
+// Темы форума удаляются точнее — раз в минуту (таймер темы виден людям обратным отсчётом)
+const FORUM_INTERVAL_MS = 60 * 1000;
 
 // Человек выбрал фото, но не сохранил профиль, пост, историю или сообщение — через сутки файл удаляется
 export async function purgeUnusedMedia(deps: MediaDeps, now: Date): Promise<number> {
@@ -26,6 +29,7 @@ export async function purgeUnusedMedia(deps: MediaDeps, now: Date): Promise<numb
     .leftJoin(storyLayerMedia, eq(storyLayerMedia.mediaId, mediaFiles.id))
     .leftJoin(dmAttachments, eq(dmAttachments.mediaId, mediaFiles.id))
     .leftJoin(adPhotos, eq(adPhotos.mediaId, mediaFiles.id))
+    .leftJoin(forumMessageAttachments, eq(forumMessageAttachments.mediaId, mediaFiles.id))
     .where(
       and(
         lte(mediaFiles.createdAt, new Date(now.getTime() - UNUSED_MEDIA_AGE_MS)),
@@ -36,6 +40,7 @@ export async function purgeUnusedMedia(deps: MediaDeps, now: Date): Promise<numb
         isNull(storyLayerMedia.storyId),
         isNull(dmAttachments.messageId),
         isNull(adPhotos.adId),
+        isNull(forumMessageAttachments.messageId),
       ),
     );
   for (const file of unused) await deleteMedia(deps, file.id);
@@ -53,6 +58,7 @@ export async function runMaintenance(deps: MediaDeps, now: Date): Promise<void> 
   await purgeAbandonedGuests(deps, now);
   await purgeExpiredStories(deps, now);
   await purgeOldAds(deps, now);
+  await purgeExpiredForumTopics(deps, now);
   await purgeUnusedMedia(deps, now);
   await purgeExpiredMailChanges(deps.db, now);
   await purgeOldNotifications(deps.db, now);
@@ -62,5 +68,9 @@ export function startMaintenance(deps: MediaDeps, onError: (error: unknown) => v
   const tick = () => runMaintenance(deps, new Date()).catch(onError);
   void tick();
   const timer = setInterval(tick, INTERVAL_MS);
-  return () => clearInterval(timer);
+  const forumTimer = setInterval(() => void purgeExpiredForumTopics(deps, new Date()).catch(onError), FORUM_INTERVAL_MS);
+  return () => {
+    clearInterval(timer);
+    clearInterval(forumTimer);
+  };
 }

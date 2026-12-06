@@ -6,7 +6,7 @@ import { authorSchema } from './author';
 
 export const NOTIFICATION_TYPES = [
   'post_comment', // комментарий к моей публикации
-  'comment_reply', // ответ на мой комментарий — не подключено (у комментария на сервере нет «ответа на»)
+  'comment_reply', // ответ на мой комментарий
   'post_like', // лайк моей публикации (склеиваются по публикации)
   'comment_like', // лайк моего комментария (склеиваются по комментарию)
   'post_mention', // отметка @ в публикации или комментарии — не подключено (отметок в постах на сервере нет)
@@ -24,7 +24,7 @@ export const notificationTypeSchema = z.enum(NOTIFICATION_TYPES);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
 
 // Для этих типов функций ещё нет: в настройках они серые с «Скоро», сервер их не создаёт
-export const NOT_CONNECTED_NOTIFICATION_TYPES: readonly NotificationType[] = ['comment_reply', 'post_mention', 'event_reminder'];
+export const NOT_CONNECTED_NOTIFICATION_TYPES: readonly NotificationType[] = ['post_mention', 'event_reminder'];
 export const isNotificationConnected = (type: NotificationType): boolean => !NOT_CONNECTED_NOTIFICATION_TYPES.includes(type);
 
 // Группы для экрана настроек

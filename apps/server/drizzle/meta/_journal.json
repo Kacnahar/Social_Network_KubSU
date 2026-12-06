@@ -145,15 +145,36 @@
     {
       "idx": 20,
       "version": "7",
-      "when": 1796551564073,
-      "tag": "0020_ads",
+      "when": 1796466896156,
+      "tag": "0020_gifs",
       "breakpoints": true
     },
     {
       "idx": 21,
       "version": "7",
-      "when": 1796571890204,
-      "tag": "0021_ad_favorites_stats",
+      "when": 1796467232730,
+      "tag": "0021_comment_threads",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796578055564,
+      "tag": "0022_room_hand",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796580268711,
+      "tag": "0023_forum_timer_attachments",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796580849064,
+      "tag": "0024_ads",
       "breakpoints": true
     }
   ]

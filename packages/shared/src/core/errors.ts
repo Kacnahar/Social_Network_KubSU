@@ -22,6 +22,7 @@ export const ERROR_CODES = [
   'vote_cooldown',
   'vote_not_possible',
   'voice_unavailable',
+  'gifs_unavailable',
   'nickname_required',
   'account_banned',
   'not_found',
@@ -33,6 +34,8 @@ export const ERROR_CODES = [
   'code_expired',
   'ad_contact_required',
   'internal_error',
+  // В закрытую тему форума писать нельзя
+  'forum_topic_closed',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

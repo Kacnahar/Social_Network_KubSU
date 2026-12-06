@@ -10,7 +10,7 @@ import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
 import { showToast } from '../../ui/toastStore';
 import { type, useColors, useReduceMotion } from '../../ui/theme';
 import { DraftStrip } from './AttachmentParts';
-import { ATTACHMENTS_MAX, fileAttachment, imageAttachment, roomLeft, type Attachment } from './attachments';
+import { ATTACHMENTS_MAX, FILE_TYPES, fileAttachment, fileProblem, imageAttachment, roomLeft, type Attachment } from './attachments';
 import { replyPreview } from './chat';
 import { PaperclipIcon } from './ForumIcons';
 import { REPLY_TEXT_MAX, type Reply } from './forum';
@@ -58,7 +58,7 @@ export function ReplyComposer({
     if (focusKey > 0) input.current?.focus();
   }, [focusKey]);
 
-  // Добавляет вложения, но не больше десяти
+  // Добавляет вложения, но не больше ATTACHMENTS_MAX (4)
   const add = (items: Attachment[]) => {
     const room = roomLeft(attachments);
     if (items.length > room) showToast(t('catalog.forum.composer.limit', { max: ATTACHMENTS_MAX }));
@@ -70,10 +70,10 @@ export function ReplyComposer({
     try {
       const result = camera
         ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.85 })
-        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], allowsMultipleSelection: true, selectionLimit: roomLeft(attachments), quality: 0.85 });
+        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: roomLeft(attachments), quality: 0.85 });
       if (result.canceled) return;
-      // Видео пока показываем карточкой файла, у фото — миниатюра
-      add(result.assets.map((asset) => (asset.type === 'video' ? fileAttachment({ uri: asset.uri, name: asset.fileName ?? t('catalog.forum.videoFile'), size: asset.fileSize }) : imageAttachment(asset))));
+      // Видео сервер не принимает (из видео не стереть место съёмки) — только фото
+      add(result.assets.filter((asset) => asset.type !== 'video').map((asset) => imageAttachment(asset)));
     } catch {
       showToast(t('catalog.forum.composer.photoFail'));
     }
@@ -82,9 +82,13 @@ export function ReplyComposer({
   const pickFiles = async () => {
     if (roomLeft(attachments) === 0) return showToast(t('catalog.forum.composer.limit', { max: ATTACHMENTS_MAX }));
     try {
-      const result = await DocumentPicker.getDocumentAsync({ multiple: true, copyToCacheDirectory: true });
+      const result = await DocumentPicker.getDocumentAsync({ multiple: true, copyToCacheDirectory: true, type: [...FILE_TYPES] });
       if (result.canceled) return;
-      add(result.assets.map((asset) => fileAttachment({ uri: asset.uri, name: asset.name, size: asset.size })));
+      // PDF, Word, Excel, PowerPoint, ZIP, текст — до 10 МБ; остальное сразу объясняем, а не после отправки
+      const files = result.assets.map((asset) => fileAttachment({ uri: asset.uri, name: asset.name, size: asset.size, mimeType: asset.mimeType }));
+      const problem = files.map(fileProblem).find((item) => item !== null);
+      if (problem) showToast(problem);
+      add(files.filter((item) => fileProblem(item) === null));
     } catch {
       showToast(t('catalog.forum.composer.fileFail'));
     }
@@ -168,7 +172,7 @@ export function ReplyComposer({
         <PopoverItem
           compact
           first
-          title={t('catalog.forum.composer.photoOrVideo')}
+          title={t('catalog.forum.composer.photo')}
           icon={<GalleryIcon color={colors.textPrimary} />}
           onPress={() => {
             closeMenu();

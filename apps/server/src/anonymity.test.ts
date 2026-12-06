@@ -45,12 +45,19 @@ describe('анонимность', () => {
     await t.app.inject({ method: 'PUT', url: `/v1/posts/${postId}/like`, headers });
     const comment = await t.app.inject({ method: 'POST', url: `/v1/posts/${postId}/comments`, headers, payload: { text: 'комментарий' } });
     await t.app.inject({ method: 'GET', url: `/v1/posts/${postId}/comments`, headers });
+    // Ветки: ответ на комментарий и «Показать ещё»; адрес реального времени обычным запросом отвечает отказом
+    await t.app.inject({ method: 'POST', url: `/v1/posts/${postId}/comments`, headers, payload: { text: 'ответ', parentId: comment.json().commentId } });
+    await t.app.inject({ method: 'GET', url: `/v1/posts/comments/${comment.json().commentId}/replies`, headers });
+    await t.app.inject({ method: 'GET', url: `/v1/posts/${postId}/comments/live`, headers });
     await t.app.inject({ method: 'GET', url: `/v1/profiles/${saved.json().profile.profileId}/posts`, headers });
     await t.app.inject({ method: 'POST', url: `/v1/posts/${postId}/report`, headers, payload: { reason: 'тест' } });
     await t.app.inject({ method: 'DELETE', url: `/v1/posts/comments/${comment.json().commentId}`, headers });
     await t.app.inject({ method: 'DELETE', url: `/v1/posts/${postId}/like`, headers });
     await t.app.inject({ method: 'POST', url: '/v1/posts', headers, payload: {} });
     await t.app.inject({ method: 'GET', url: '/v1/feed', headers });
+    await t.app.inject({ method: 'GET', url: '/v1/gifs/trending', headers });
+    await t.app.inject({ method: 'GET', url: '/v1/gifs/search?q=кот', headers });
+    await t.app.inject({ method: 'GET', url: '/v1/gifs/search', headers });
     // Друзья, приватность, история входов
     const other = await t.register('anon-friend@example.com');
     const otherProfile = await t.app.inject({ method: 'PUT', url: '/v1/profile', headers: t.authed(other), payload: { displayName: 'Друг' } });
@@ -102,6 +109,7 @@ describe('анонимность', () => {
     await t.app.inject({ method: 'GET', url: '/v1/messages/conversations/not-an-id', headers });
     await t.app.inject({ method: 'POST', url: '/v1/account/sessions/end-others', headers: t.authed(other) });
     // Форум и «Мне нравится»
+    await t.verifyAll();
     const topic = await t.app.inject({ method: 'POST', url: '/v1/forum/topics', headers, payload: { category: 'study', title: 'Тема', isQuestion: true } });
     const topicId = topic.json().topicId as string;
     const message = await t.app.inject({ method: 'POST', url: `/v1/forum/topics/${topicId}/messages`, headers, payload: { text: 'сообщение' } });
@@ -113,6 +121,11 @@ describe('анонимность', () => {
     await t.app.inject({ method: 'PUT', url: `/v1/forum/topics/${topicId}/best`, headers, payload: { messageId } });
     await t.app.inject({ method: 'GET', url: '/v1/forum/topics', headers });
     await t.app.inject({ method: 'GET', url: `/v1/forum/topics/${topicId}`, headers });
+    await t.app.inject({ method: 'POST', url: `/v1/forum/topics/${topicId}/extend`, headers, payload: { lifetime: '14d' } });
+    const forumFile = await t.app.inject({ method: 'POST', url: '/v1/forum/files', headers: { ...headers, 'content-type': 'application/octet-stream', 'x-file-type': 'application/pdf', 'x-file-name': 'a.pdf' }, payload: Buffer.from('%PDF-1.4 тест') });
+    const forumFileId = forumFile.json().fileId as string;
+    await t.app.inject({ method: 'POST', url: `/v1/forum/topics/${topicId}/messages`, headers, payload: { attachments: [{ kind: 'file', id: forumFileId, name: 'a.pdf' }] } });
+    await t.app.inject({ method: 'GET', url: `/v1/forum/files/${forumFileId}`, headers });
     await t.app.inject({ method: 'GET', url: '/v1/me/likes', headers });
     await t.app.inject({ method: 'GET', url: `/v1/me/likes/forum_topic/${topicId}`, headers });
     await t.app.inject({ method: 'GET', url: '/v1/me/likes?type=bad', headers });
@@ -195,6 +208,9 @@ describe('анонимность', () => {
     await t.app.inject({ method: 'POST', url: `/v1/rooms/votes/${joinedRoomId}/ballot`, headers });
     await t.app.inject({ method: 'PUT', url: `/v1/rooms/me/mutes/${joinedRoomId}`, headers });
     await t.app.inject({ method: 'POST', url: '/v1/rooms/reports', headers, payload: { text: 'жалоба' } });
+    await t.app.inject({ method: 'PUT', url: `/v1/rooms/${joined.json().roomId}/hand`, headers });
+    await t.app.inject({ method: 'GET', url: `/v1/rooms/${joined.json().roomId}/state`, headers });
+    await t.app.inject({ method: 'DELETE', url: `/v1/rooms/${joined.json().roomId}/hand`, headers });
     await t.app.inject({ method: 'POST', url: `/v1/rooms/${joined.json().roomId}/leave`, headers });
     await t.app.inject({ method: 'POST', url: '/v1/rooms/slots/not-an-id/join', headers });
     // Смена почты и пароля: ответы и ошибки (у этого аккаунта пароля нет — тоже ветка с ошибкой)

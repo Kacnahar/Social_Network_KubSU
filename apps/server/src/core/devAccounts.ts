@@ -1,8 +1,8 @@
 // ТОЛЬКО для разработки: тестовые аккаунты. У всех пароль 00000000; входят и по постоянному коду 0000 (см. startLogin).
 // В продакшене настройка DEV_TEST_ACCOUNTS запрещена. Пересоздать с нуля — `pnpm db:seed` (src/db/seed.ts).
 //
-// 1@mail.ru — студент, подтверждённый (факультет и курс задаёт только подтверждение; отметку «подтверждён» пока рисует
-//   приложение по тестовой таблице ui/verification.testData.ts — поля isVerified на сервере нет);
+// 1@mail.ru — студент, подтверждённый (факультет и курс задаёт только подтверждение; на сервере — profiles.is_verified,
+//   по нему форум разрешает создавать темы; значок «подтверждён» приложение пока рисует по тестовой таблице ui/verification.testData.ts);
 // 2@mail.ru — студент, не подтверждённый (без факультета и курса);
 // 3@mail.ru — преподаватель;
 // 4@mail.ru — гость с почтой (как после кода приглашения «гость»; гость без почты заводится кнопкой «Продолжить как гость»).
@@ -33,6 +33,8 @@ type DevPerson = {
   faculty?: string;
   course?: number;
   about?: string;
+  // Подтверждённый студент (самого подтверждения пока нет — отметка только у тестового аккаунта)
+  verified?: boolean;
 };
 
 export const DEV_PEOPLE: Record<(typeof TEST_LOGIN_EMAILS)[number], DevPerson> = {
@@ -46,6 +48,7 @@ export const DEV_PEOPLE: Record<(typeof TEST_LOGIN_EMAILS)[number], DevPerson> =
     faculty: 'Факультет компьютерных технологий и прикладной математики',
     course: 2,
     about: 'Учусь на ФКТиПМ, люблю кофе и хакатоны',
+    verified: true,
   },
   '2@mail.ru': { role: 'student', firstName: 'Максим', lastName: 'Орлов', gender: 'male', birthDate: '2005-09-30', username: 'max.orlov', about: 'Пишу про университет и спорт' },
   '3@mail.ru': {
@@ -85,7 +88,7 @@ export async function ensureDevTestAccounts(db: Db, config: Config, now: Date): 
       const [busy] = await tx.select({ id: profiles.id }).from(profiles).where(eq(profiles.username, person.username));
       await tx
         .update(profiles)
-        .set({ username: busy ? null : person.username, faculty: person.faculty ?? null, course: person.course ?? null, about: person.about ?? null })
+        .set({ username: busy ? null : person.username, faculty: person.faculty ?? null, course: person.course ?? null, about: person.about ?? null, isVerified: person.verified === true })
         .where(eq(profiles.accountId, accountId));
     });
   }
