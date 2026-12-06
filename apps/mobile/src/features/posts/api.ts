@@ -1,5 +1,6 @@
 // Модуль постов: запросы к серверу
 import {
+  commentRepliesPageSchema,
   commentSchema,
   commentsPageSchema,
   likeResponseSchema,
@@ -8,6 +9,8 @@ import {
   postsPageSchema,
   profileRepliesPageSchema,
   type Comment,
+  type Gif,
+  type CommentRepliesPage,
   type CommentsPage,
   type CreatePostRequest,
   type LikeResponse,
@@ -36,8 +39,14 @@ export const unlikePost = (token: string, postId: string): Promise<LikeResponse>
 export const getComments = (token: string, postId: string, after?: string | null): Promise<CommentsPage> =>
   request(`/posts/${id(postId)}/comments${after ? `?after=${encodeURIComponent(after)}` : ''}`, commentsPageSchema, { token });
 
-export const addComment = (token: string, postId: string, text: string): Promise<Comment> =>
-  request(`/posts/${id(postId)}/comments`, commentSchema, { method: 'POST', token, body: { text } });
+// «Показать ещё»: остальные ответы ветки; commentId — верхний комментарий ветки (или любой её ответ)
+export const getCommentReplies = (token: string, commentId: string, after?: string | null): Promise<CommentRepliesPage> =>
+  request(`/posts/comments/${id(commentId)}/replies${after ? `?after=${encodeURIComponent(after)}` : ''}`, commentRepliesPageSchema, { token });
+
+// gif — GIF, выбранный в окне GIF; комментарий может состоять из одного GIF, без текста.
+// parentId — номер комментария, на который отвечают
+export const addComment = (token: string, postId: string, text: string, gif?: Gif, parentId?: string): Promise<Comment> =>
+  request(`/posts/${id(postId)}/comments`, commentSchema, { method: 'POST', token, body: { text, gif, parentId } });
 
 export const setCommentLike = (token: string, commentId: string, liked: boolean): Promise<LikeResponse> =>
   request(`/posts/comments/${id(commentId)}/like`, likeResponseSchema, { method: liked ? 'PUT' : 'DELETE', token });

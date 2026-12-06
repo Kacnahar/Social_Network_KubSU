@@ -45,12 +45,19 @@ describe('анонимность', () => {
     await t.app.inject({ method: 'PUT', url: `/v1/posts/${postId}/like`, headers });
     const comment = await t.app.inject({ method: 'POST', url: `/v1/posts/${postId}/comments`, headers, payload: { text: 'комментарий' } });
     await t.app.inject({ method: 'GET', url: `/v1/posts/${postId}/comments`, headers });
+    // Ветки: ответ на комментарий и «Показать ещё»; адрес реального времени обычным запросом отвечает отказом
+    await t.app.inject({ method: 'POST', url: `/v1/posts/${postId}/comments`, headers, payload: { text: 'ответ', parentId: comment.json().commentId } });
+    await t.app.inject({ method: 'GET', url: `/v1/posts/comments/${comment.json().commentId}/replies`, headers });
+    await t.app.inject({ method: 'GET', url: `/v1/posts/${postId}/comments/live`, headers });
     await t.app.inject({ method: 'GET', url: `/v1/profiles/${saved.json().profile.profileId}/posts`, headers });
     await t.app.inject({ method: 'POST', url: `/v1/posts/${postId}/report`, headers, payload: { reason: 'тест' } });
     await t.app.inject({ method: 'DELETE', url: `/v1/posts/comments/${comment.json().commentId}`, headers });
     await t.app.inject({ method: 'DELETE', url: `/v1/posts/${postId}/like`, headers });
     await t.app.inject({ method: 'POST', url: '/v1/posts', headers, payload: {} });
     await t.app.inject({ method: 'GET', url: '/v1/feed', headers });
+    await t.app.inject({ method: 'GET', url: '/v1/gifs/trending', headers });
+    await t.app.inject({ method: 'GET', url: '/v1/gifs/search?q=кот', headers });
+    await t.app.inject({ method: 'GET', url: '/v1/gifs/search', headers });
     // Друзья, приватность, история входов
     const other = await t.register('anon-friend@example.com');
     const otherProfile = await t.app.inject({ method: 'PUT', url: '/v1/profile', headers: t.authed(other), payload: { displayName: 'Друг' } });

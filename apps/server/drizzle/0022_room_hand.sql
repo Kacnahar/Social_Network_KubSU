@@ -1,1 +1,1 @@
-ALTER TABLE "room_participations" ADD COLUMN "hand_raised_at" timestamp with time zone;
+ALTER TABLE "room_participations" ADD COLUMN IF NOT EXISTS "hand_raised_at" timestamp with time zone;
