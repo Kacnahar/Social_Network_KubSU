@@ -90,11 +90,14 @@ export function ProfileReplies({ profileId, isMine }: { profileId: string; isMin
     <View>
       {state.replies.map(({ post, comment }) => {
         const photo = post.photos[0];
+        // Удалённый комментарий приходит без автора; в «Ответах» таких не бывает, но тип это допускает
+        const author = comment.author;
+        if (!author) return null;
         return (
           <Pressable
             key={comment.commentId}
             accessibilityRole="button"
-            accessibilityLabel={t('profile.repliesList.open', { name: comment.author.displayName })}
+            accessibilityLabel={t('profile.repliesList.open', { name: author.displayName })}
             onPress={() => router.push({ pathname: '/posts/[postId]', params: { postId: post.postId, commentId: comment.commentId } })}
             style={({ pressed }) => [styles.item, { borderBottomColor: colors.border, opacity: pressed ? 0.7 : 1 }]}
           >
@@ -112,10 +115,10 @@ export function ProfileReplies({ profileId, isMine }: { profileId: string; isMin
               </View>
             </View>
             <View style={styles.line}>
-              <Avatar avatarUrl={comment.author.avatarUrl} name={comment.author.displayName} size={28} />
+              <Avatar avatarUrl={author.avatarUrl} name={author.displayName} size={28} />
               <View style={styles.content}>
                 <View style={styles.head}>
-                  <Text numberOfLines={1} style={[type.subhead, styles.name, styles.shrink, { color: colors.text }]}>{comment.author.displayName}</Text>
+                  <Text numberOfLines={1} style={[type.subhead, styles.name, styles.shrink, { color: colors.text }]}>{author.displayName}</Text>
                   <Text style={[type.footnote, { color: colors.muted }]}>{formatPostTime(new Date(comment.createdAt), now)}</Text>
                 </View>
                 <Text style={[type.body, { color: colors.text }]}>{comment.text}</Text>

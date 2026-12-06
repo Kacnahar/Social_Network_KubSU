@@ -22,7 +22,7 @@ import { registerForumRoutes } from './modules/forum/routes';
 import { registerLikesRoutes } from './modules/likes/routes';
 import { registerMessagesRoutes } from './modules/messages/routes';
 import { createMemoryBus, type RealtimeBus } from './core/realtime/bus';
-import { registerPostsRoutes } from './modules/posts/routes';
+import { registerCommentsLiveRoute, registerPostsRoutes } from './modules/posts/routes';
 import { registerRoomsRoutes } from './modules/rooms/routes';
 import { registerStoriesRoutes } from './modules/stories/routes';
 import type { VoiceGateway } from './modules/rooms/voice/gateway';
@@ -108,13 +108,15 @@ export async function buildApp({ config, db, mailer, push, voice, media, gifs, b
   registerCoreRoutes(app, { config, db, mailer, push, media });
   registerGifsRoutes(app, { db, gifs, rateLimitPerMinute: config.gifsRateLimitPerMinute });
   registerRoomsRoutes(app, { db, voice });
-  registerPostsRoutes(app, { db, media });
+  registerPostsRoutes(app, { db, media, bus });
   registerFeedRoutes(app, { db });
   registerStoriesRoutes(app, { db, media });
   registerEventsRoutes(app, { db, config });
   registerForumRoutes(app, { db, config, media });
   registerLikesRoutes(app, { db });
   registerMessagesRoutes(app, { db, media, bus });
+  // WebSocket подключает модуль сообщений (строкой выше), поэтому «живые» комментарии регистрируются после него
+  registerCommentsLiveRoute(app, { db, bus });
   registerAdminRoutes(app, { config, db, media, voice });
 
   return app;

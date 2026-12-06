@@ -1,19 +1,22 @@
 import {
   COMMENTS_PAGE_SIZE,
+  COMMENT_REPLIES_PAGE_SIZE,
+  COMMENT_REPLIES_PREVIEW,
   POSTS_PAGE_SIZE,
   REPLIES_PAGE_SIZE,
   type ProfileRepliesPage,
   mediaPath,
   type Comment,
+  type CommentRepliesPage,
   type CommentsPage,
   type Gif,
   type LikeResponse,
   type Post,
   type PostsPage,
 } from '@app/shared';
-import { and, asc, desc, eq, gt, inArray, lt, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
-import { isBlockedEitherWay, notBlockedWith, onBlock, unlessBlocked, userNotFound } from '../../core/blocks/service';
+import { blockedIdsOf, isBlockedEitherWay, notBlockedWith, onBlock, unlessBlocked, userNotFound } from '../../core/blocks/service';
 import { ApiError } from '../../core/errors';
 import { deleteMedia, type MediaDeps } from '../../core/media/service';
 import { canSeeContent, privateAccount, visibleAuthor } from '../../core/friends/service';
@@ -21,6 +24,7 @@ import { loadAuthors, type ProfileRef } from '../../core/profile/service';
 import { notifySafely, removeNotificationsFor } from '../../core/notifications/service';
 import type { Db, Tx } from '../../db/client';
 import { commentLikes, mediaFiles, postComments, postLikes, postPhotos, postReports, posts, profiles } from '../../db/schema';
+import { removeComment } from './commentRemoval';
 
 type PostRow = typeof posts.$inferSelect;
 type CommentRow = typeof postComments.$inferSelect;
@@ -61,8 +65,8 @@ async function toPosts(db: Db, rows: PostRow[], viewerProfileId: string | null):
     db
       .select({ postId: postComments.postId, count })
       .from(postComments)
-      // Комментарии, скрытые от смотрящего из-за блокировки, не считаем
-      .where(and(inArray(postComments.postId, ids), notBlockedWith(postComments.authorProfileId, viewerProfileId)))
+      // Комментарии, скрытые от смотрящего из-за блокировки, и удалённые «заглушки» не считаем
+      .where(and(inArray(postComments.postId, ids), isNull(postComments.deletedAt), notBlockedWith(postComments.authorProfileId, viewerProfileId)))
       .groupBy(postComments.postId),
     viewerProfileId
       ? db
@@ -99,7 +103,7 @@ async function loadPostRow(db: Db, postId: string): Promise<PostRow> {
 }
 
 // Пост, который смотрящему можно видеть: пост закрытого аккаунта для не друга — «такого поста нет»
-async function loadVisiblePost(db: Db, postId: string, viewerProfileId: string | null): Promise<PostRow> {
+export async function loadVisiblePost(db: Db, postId: string, viewerProfileId: string | null): Promise<PostRow> {
   const row = await loadPostRow(db, postId);
   if (!(await canSeeContent(db, viewerProfileId, row.authorProfileId))) throw postNotFound();
   return row;
@@ -290,28 +294,57 @@ export async function setLike(db: Db, me: ProfileRef, postId: string, liked: boo
 
 // ---------- Комментарии ----------
 
+const commentNotFound = () => notFound('Такого комментария нет', 'posts.commentNotFound');
+
 async function toComments(db: Db, rows: CommentRow[], postAuthorId: string, viewerProfileId: string | null): Promise<Comment[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((row) => row.id);
-  const [authors, likes, mine] = await Promise.all([
-    loadAuthors(db, rows.map((row) => row.authorProfileId)),
+  // Авторы родителей: чтобы показать, кому ответили
+  const known = new Map(rows.map((row) => [row.id, row.authorProfileId]));
+  const missing = [...new Set(rows.flatMap((row) => (row.parentId && !known.has(row.parentId) ? [row.parentId] : [])))];
+  if (missing.length > 0) {
+    const parents = await db
+      .select({ id: postComments.id, authorProfileId: postComments.authorProfileId })
+      .from(postComments)
+      .where(inArray(postComments.id, missing));
+    for (const parent of parents) known.set(parent.id, parent.authorProfileId);
+  }
+  const [authors, likes, mine, blocked] = await Promise.all([
+    loadAuthors(db, [...known.values()].flatMap((id) => (id ? [id] : []))),
     db.select({ commentId: commentLikes.commentId, count: sql<number>`count(*)::int` }).from(commentLikes).where(inArray(commentLikes.commentId, ids)).groupBy(commentLikes.commentId),
     viewerProfileId
       ? db.select({ commentId: commentLikes.commentId }).from(commentLikes).where(and(inArray(commentLikes.commentId, ids), eq(commentLikes.profileId, viewerProfileId)))
       : Promise.resolve([]),
+    blockedIdsOf(db, viewerProfileId),
   ]);
   const counts = new Map(likes.map((row) => [row.commentId, row.count]));
   const likedByMe = new Set(mine.map((row) => row.commentId));
-  return rows.map((row) => ({
-    commentId: row.id,
-    author: authors.get(row.authorProfileId)!,
-    text: row.text,
-    gif: row.gif ?? null,
-    likeCount: counts.get(row.id) ?? 0,
-    likedByMe: likedByMe.has(row.id),
-    createdAt: row.createdAt.toISOString(),
-    canDelete: viewerProfileId !== null && (row.authorProfileId === viewerProfileId || postAuthorId === viewerProfileId),
-  }));
+
+  return rows.map((row) => {
+    // «Комментарий удалён»: удалён на самом деле или написан человеком, с которым у смотрящего блокировка.
+    // Ответ внутри ветки нельзя просто выбросить (под ним могут быть чужие ответы), поэтому он выглядит удалённым
+    const author = row.deletedAt === null && row.authorProfileId && !blocked.has(row.authorProfileId) ? authors.get(row.authorProfileId) : undefined;
+    const deleted = author === undefined;
+    const parentAuthorId = row.parentId ? known.get(row.parentId) : null;
+    const parentAuthor = parentAuthorId && !blocked.has(parentAuthorId) ? authors.get(parentAuthorId) : undefined;
+    return {
+      commentId: row.id,
+      postId: row.postId,
+      parentId: row.parentId,
+      rootId: row.rootId,
+      author: author ?? null,
+      text: deleted ? '' : row.text,
+      gif: deleted ? null : (row.gif ?? null),
+      likeCount: deleted ? 0 : (counts.get(row.id) ?? 0),
+      likedByMe: !deleted && likedByMe.has(row.id),
+      createdAt: row.createdAt.toISOString(),
+      canDelete: !deleted && viewerProfileId !== null && (row.authorProfileId === viewerProfileId || postAuthorId === viewerProfileId),
+      deleted,
+      replyCount: row.replyCount,
+      isPostAuthor: !deleted && row.authorProfileId === postAuthorId,
+      replyTo: parentAuthor ? { profileId: parentAuthor.profileId, displayName: parentAuthor.displayName } : null,
+    };
+  });
 }
 
 export async function setCommentLike(db: Db, me: ProfileRef, commentId: string, liked: boolean): Promise<LikeResponse> {
@@ -319,13 +352,15 @@ export async function setCommentLike(db: Db, me: ProfileRef, commentId: string, 
     .select({ id: postComments.id, postId: postComments.postId, authorProfileId: postComments.authorProfileId })
     .from(postComments)
     .where(eq(postComments.id, commentId));
-  if (!found) throw notFound('Такого комментария нет', 'posts.commentNotFound');
+  // Удалённый комментарий-«заглушка» остался без автора: лайкать нечего
+  const author = found?.authorProfileId;
+  if (!found || !author) throw commentNotFound();
   if (liked) {
     await loadVisiblePost(db, found.postId, me.profileId);
-    await unlessBlocked(db, me.profileId, found.authorProfileId, () => notFound('Такого комментария нет', 'posts.commentNotFound'), (tx) =>
+    await unlessBlocked(db, me.profileId, author, () => notFound('Такого комментария нет', 'posts.commentNotFound'), (tx) =>
       tx.insert(commentLikes).values({ commentId, profileId: me.profileId, createdAt: new Date() }).onConflictDoNothing(),
     );
-    await notifySafely(db, { type: 'comment_like', recipientProfileId: found.authorProfileId, actorProfileId: me.profileId, targetId: found.postId, subId: commentId });
+    await notifySafely(db, { type: 'comment_like', recipientProfileId: author, actorProfileId: me.profileId, targetId: found.postId, subId: commentId });
   } else {
     await db.delete(commentLikes).where(and(eq(commentLikes.commentId, commentId), eq(commentLikes.profileId, me.profileId)));
     if (!(await commentVisible(db, found, me.profileId))) return HIDDEN_LIKES;
@@ -335,12 +370,18 @@ export async function setCommentLike(db: Db, me: ProfileRef, commentId: string, 
 }
 
 // Виден ли комментарий смотрящему: виден пост и нет блокировки с автором комментария
-async function commentVisible(db: Db, comment: { postId: string; authorProfileId: string }, viewerProfileId: string | null): Promise<boolean> {
+async function commentVisible(db: Db, comment: { postId: string; authorProfileId: string | null }, viewerProfileId: string | null): Promise<boolean> {
   const [post] = await db.select({ authorProfileId: posts.authorProfileId }).from(posts).where(eq(posts.id, comment.postId));
   if (!post || !(await canSeeContent(db, viewerProfileId, post.authorProfileId))) return false;
   return !(await isBlockedEitherWay(db, viewerProfileId, comment.authorProfileId));
 }
 
+function newerThan(cursor: { createdAt: Date; id: string } | null): SQL | undefined {
+  if (!cursor) return undefined;
+  return or(gt(postComments.createdAt, cursor.createdAt), and(eq(postComments.createdAt, cursor.createdAt), gt(postComments.id, cursor.id)));
+}
+
+// Верхние комментарии поста; у каждого — первые ответы его ветки
 export async function listComments(
   db: Db,
   postId: string,
@@ -348,51 +389,166 @@ export async function listComments(
   viewerProfileId: string | null,
 ): Promise<CommentsPage> {
   const post = await loadVisiblePost(db, postId, viewerProfileId);
-  const cursor = decodeCursor(after);
-  const newer = cursor
-    ? or(
-        gt(postComments.createdAt, cursor.createdAt),
-        and(eq(postComments.createdAt, cursor.createdAt), gt(postComments.id, cursor.id)),
-      )
-    : undefined;
   const rows = await db
     .select()
     .from(postComments)
-    // Комментарии людей, с которыми у смотрящего блокировка, не показываем
-    .where(and(eq(postComments.postId, postId), newer, notBlockedWith(postComments.authorProfileId, viewerProfileId)))
+    // Верхние комментарии людей, с которыми у смотрящего блокировка, не показываем — вместе с их ветками
+    .where(
+      and(
+        eq(postComments.postId, postId),
+        isNull(postComments.parentId),
+        newerThan(decodeCursor(after)),
+        notBlockedWith(postComments.authorProfileId, viewerProfileId),
+      ),
+    )
     .orderBy(asc(postComments.createdAt), asc(postComments.id))
     .limit(COMMENTS_PAGE_SIZE + 1);
-  const page = rows.slice(0, COMMENTS_PAGE_SIZE);
+  const roots = rows.slice(0, COMMENTS_PAGE_SIZE);
+  const nextCursor = rows.length > COMMENTS_PAGE_SIZE ? encodeCursor(roots.at(-1)!) : null;
+  if (roots.length === 0) return { comments: [], nextCursor };
+
+  // Первые ответы каждой ветки одним запросом: нумеруем ответы внутри ветки по времени. Берём на один больше,
+  // чтобы знать, есть ли продолжение
+  const ranked = db
+    .select({
+      id: postComments.id,
+      position: sql<number>`row_number() over (partition by ${postComments.rootId} order by ${postComments.createdAt}, ${postComments.id})`.as('position'),
+    })
+    .from(postComments)
+    .where(inArray(postComments.rootId, roots.map((root) => root.id)))
+    .as('ranked');
+  const picked = await db.select({ id: ranked.id }).from(ranked).where(lte(ranked.position, COMMENT_REPLIES_PREVIEW + 1));
+  const replyRows = picked.length
+    ? await db
+        .select()
+        .from(postComments)
+        .where(inArray(postComments.id, picked.map((row) => row.id)))
+        .orderBy(asc(postComments.createdAt), asc(postComments.id))
+    : [];
+
+  const previews = new Map<string, CommentRow[]>();
+  const hasMore = new Set<string>();
+  for (const row of replyRows) {
+    const list = previews.get(row.rootId!) ?? [];
+    if (list.length < COMMENT_REPLIES_PREVIEW) list.push(row);
+    else hasMore.add(row.rootId!);
+    previews.set(row.rootId!, list);
+  }
+
+  const shown = [...roots, ...[...previews.values()].flat()];
+  const byId = new Map((await toComments(db, shown, post.authorProfileId, viewerProfileId)).map((comment) => [comment.commentId, comment]));
   return {
-    comments: await toComments(db, page, post.authorProfileId, viewerProfileId),
-    nextCursor: rows.length > COMMENTS_PAGE_SIZE ? encodeCursor(page.at(-1)!) : null,
+    comments: roots.map((root) => {
+      const preview = previews.get(root.id) ?? [];
+      return {
+        ...byId.get(root.id)!,
+        replies: preview.map((row) => byId.get(row.id)!),
+        repliesCursor: hasMore.has(root.id) ? encodeCursor(preview.at(-1)!) : null,
+      };
+    }),
+    nextCursor,
   };
 }
 
-export async function addComment(db: Db, me: ProfileRef, postId: string, text: string, gif?: Gif): Promise<Comment> {
-  const post = await loadVisiblePost(db, postId, me.profileId);
-  const [row] = await db
-    .insert(postComments)
-    .values({ postId, authorProfileId: me.profileId, text, gif: gif ?? null, createdAt: new Date() })
-    .returning();
-  await notifySafely(db, { type: 'post_comment', recipientProfileId: post.authorProfileId, actorProfileId: me.profileId, targetId: postId, subId: row!.id, preview: text || 'GIF' });
-  return (await toComments(db, [row!], post.authorProfileId, me.profileId))[0]!;
+// «Показать ещё»: ответы ветки (все уровни) от старых к новым. Годится номер любого комментария ветки
+export async function listReplies(
+  db: Db,
+  commentId: string,
+  after: string | undefined,
+  viewerProfileId: string | null,
+): Promise<CommentRepliesPage> {
+  const [comment] = await db
+    .select({ id: postComments.id, rootId: postComments.rootId, postId: postComments.postId })
+    .from(postComments)
+    .where(eq(postComments.id, commentId));
+  if (!comment) throw commentNotFound();
+  const post = await loadVisiblePost(db, comment.postId, viewerProfileId);
+  const rootId = comment.rootId ?? comment.id;
+  // Ветка человека, с которым у смотрящего блокировка, для смотрящего не существует (как и в списке)
+  const [root] = await db.select({ authorProfileId: postComments.authorProfileId }).from(postComments).where(eq(postComments.id, rootId));
+  if (!root || (await isBlockedEitherWay(db, viewerProfileId, root.authorProfileId))) throw commentNotFound();
+  const rows = await db
+    .select()
+    .from(postComments)
+    .where(and(eq(postComments.rootId, rootId), newerThan(decodeCursor(after))))
+    .orderBy(asc(postComments.createdAt), asc(postComments.id))
+    .limit(COMMENT_REPLIES_PAGE_SIZE + 1);
+  const page = rows.slice(0, COMMENT_REPLIES_PAGE_SIZE);
+  return {
+    comments: await toComments(db, page, post.authorProfileId, viewerProfileId),
+    nextCursor: rows.length > COMMENT_REPLIES_PAGE_SIZE ? encodeCursor(page.at(-1)!) : null,
+  };
 }
 
-export async function deleteComment(db: Db, me: ProfileRef, commentId: string): Promise<void> {
+export async function addComment(
+  db: Db,
+  me: ProfileRef,
+  postId: string,
+  input: { text: string; gif?: Gif; parentId?: string },
+): Promise<{ comment: Comment; postAuthorId: string }> {
+  const post = await loadVisiblePost(db, postId, me.profileId);
+  let parent: CommentRow | null = null;
+  if (input.parentId) {
+    const [found] = await db.select().from(postComments).where(eq(postComments.id, input.parentId));
+    if (!found || found.deletedAt !== null || found.authorProfileId === null) throw commentNotFound();
+    if (found.postId !== postId) throw new ApiError(400, 'validation_error', 'Этот комментарий относится к другому посту', 'common.badRequest');
+    // Заблокированные не отвечают друг другу: для них комментарий другого не существует (решение T114 — о блокировке не сообщаем)
+    await requireVisibleCommentAuthor(db, found.authorProfileId, me.profileId);
+    parent = found;
+  }
+
+  const row = await db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(postComments)
+      .values({
+        postId,
+        authorProfileId: me.profileId,
+        parentId: parent?.id ?? null,
+        rootId: parent ? (parent.rootId ?? parent.id) : null,
+        text: input.text,
+        gif: input.gif ?? null,
+        createdAt: new Date(),
+      })
+      .returning();
+    if (parent) {
+      await tx
+        .update(postComments)
+        .set({ replyCount: sql`${postComments.replyCount} + 1` })
+        .where(eq(postComments.id, parent.id));
+    }
+    return created!;
+  });
+
+  // Уведомления — через общую систему (core/notifications): автору родителя — «ответ на ваш комментарий»,
+  // автору поста — «комментарий к вашей публикации». Себе и при блокировке notify не шлёт сам;
+  // если автор поста и есть автор родителя — одно уведомление, а не два
+  const preview = input.text || 'GIF';
+  const parentAuthorId = parent?.authorProfileId ?? null;
+  if (parentAuthorId) {
+    await notifySafely(db, { type: 'comment_reply', recipientProfileId: parentAuthorId, actorProfileId: me.profileId, targetId: postId, subId: row.id, preview });
+  }
+  if (post.authorProfileId !== parentAuthorId) {
+    await notifySafely(db, { type: 'post_comment', recipientProfileId: post.authorProfileId, actorProfileId: me.profileId, targetId: postId, subId: row.id, preview });
+  }
+  return { comment: (await toComments(db, [row], post.authorProfileId, me.profileId))[0]!, postAuthorId: post.authorProfileId };
+}
+
+export async function deleteComment(db: Db, me: ProfileRef, commentId: string): Promise<{ postId: string; postAuthorId: string }> {
   const [found] = await db
-    .select({ authorProfileId: postComments.authorProfileId, postAuthorId: posts.authorProfileId, postId: postComments.postId })
+    .select({ authorProfileId: postComments.authorProfileId, deletedAt: postComments.deletedAt, postAuthorId: posts.authorProfileId, postId: postComments.postId })
     .from(postComments)
     .innerJoin(posts, eq(posts.id, postComments.postId))
     .where(eq(postComments.id, commentId));
-  // Скрытый от меня комментарий — «такого нет», а не «нельзя»
-  if (!found || !(await commentVisible(db, found, me.profileId))) throw notFound('Такого комментария нет', 'posts.commentNotFound');
+  // Удалённый и скрытый от меня комментарий — «такого нет», а не «нельзя»
+  if (!found || found.deletedAt !== null || !(await commentVisible(db, found, me.profileId))) throw commentNotFound();
   // Удалить может автор комментария и автор поста, под которым он оставлен
   if (found.authorProfileId !== me.profileId && found.postAuthorId !== me.profileId) {
     throw new ApiError(403, 'forbidden', 'Этот комментарий удалить нельзя', 'posts.cannotDeleteComment');
   }
-  await db.delete(postComments).where(eq(postComments.id, commentId));
+  // Если есть ответы, комментарий остаётся в ветке как «Комментарий удалён»
+  await db.transaction((tx) => removeComment(tx, commentId, new Date()));
   await removeNotificationsFor(db, [commentId]);
+  return { postId: found.postId, postAuthorId: found.postAuthorId };
 }
 
 // ---------- Жалобы ----------
@@ -405,7 +561,8 @@ export async function report(
 ): Promise<void> {
   const table = target.type === 'post' ? posts : postComments;
   const [exists] = await db.select({ id: table.id, authorProfileId: table.authorProfileId }).from(table).where(eq(table.id, target.id));
-  if (!exists) throw target.type === 'post' ? postNotFound() : notFound('Такого комментария нет', 'posts.commentNotFound');
+  // Удалённый комментарий-«заглушка» остался без автора: жаловаться уже не на что
+  if (!exists || exists.authorProfileId === null) throw target.type === 'post' ? postNotFound() : commentNotFound();
   // Жаловаться можно только на то, что видишь (закрытый аккаунт не друга — «такого нет»)
   const postId = target.type === 'post' ? target.id : (await db.select({ postId: postComments.postId }).from(postComments).where(eq(postComments.id, target.id)))[0]!.postId;
   await loadVisiblePost(db, postId, reporterProfileId);
