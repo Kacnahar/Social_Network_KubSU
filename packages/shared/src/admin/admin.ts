@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { gifSchema } from '../core/gifs';
 import { authorSchema } from '../core/author';
 import { postPhotoSchema } from '../posts/posts';
 
@@ -29,6 +30,7 @@ export const adminPostReportSchema = z.object({
     .object({
       author: authorSchema,
       text: z.string(),
+      gif: gifSchema.nullish(),
       photos: z.array(postPhotoSchema),
       createdAt: z.iso.datetime(),
     })

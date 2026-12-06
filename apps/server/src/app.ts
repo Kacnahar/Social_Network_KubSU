@@ -9,6 +9,8 @@ import { ZodError } from 'zod';
 import { registerAdminRoutes } from './admin/routes';
 import type { Config } from './config';
 import { ApiError } from './core/errors';
+import type { GifProvider } from './core/gifs/gifsru';
+import { registerGifsRoutes } from './core/gifs/routes';
 import type { Mailer } from './core/mailer';
 import type { MediaStorage } from './core/media/storage';
 import type { PushGateway } from './core/push/service';
@@ -35,6 +37,8 @@ export type AppDeps = {
   voice: VoiceGateway | null;
   // Где хранятся фото
   media: MediaStorage;
+  // Источник GIF (gifs.ru); null — ключ не задан, GIF недоступны
+  gifs: GifProvider | null;
   // Рассылка живых событий (личные сообщения): по умолчанию — в памяти процесса, при REDIS_URL — Redis
   bus?: RealtimeBus;
   // Сообщает о каждом зарегистрированном адресе — для автотестов, которые проверяют все адреса сразу
@@ -45,7 +49,7 @@ const errorBody = (code: ErrorCode, message: string, key?: string, params?: Erro
   error: { code, message, key: key ?? `common.${code}`, ...(params ? { params } : {}) },
 });
 
-export async function buildApp({ config, db, mailer, push, voice, media, bus = createMemoryBus(), onRoute }: AppDeps): Promise<FastifyInstance> {
+export async function buildApp({ config, db, mailer, push, voice, media, gifs, bus = createMemoryBus(), onRoute }: AppDeps): Promise<FastifyInstance> {
   // В журнал не пишем адрес IP и строку запроса (там может быть личное): только метод и путь
   const app = Fastify({
     logger:
@@ -102,6 +106,7 @@ export async function buildApp({ config, db, mailer, push, voice, media, bus = c
   );
 
   registerCoreRoutes(app, { config, db, mailer, push, media });
+  registerGifsRoutes(app, { db, gifs, rateLimitPerMinute: config.gifsRateLimitPerMinute });
   registerRoomsRoutes(app, { db, voice });
   registerPostsRoutes(app, { db, media });
   registerFeedRoutes(app, { db });

@@ -2,6 +2,7 @@
 export * from './core/auth';
 export * from './core/author';
 export * from './core/errors';
+export * from './core/gifs';
 export * from './core/friends';
 export * from './core/blocks';
 export * from './core/health';
