@@ -1,3 +1,4 @@
+import { Mic, MicOff } from 'lucide-react-native';
 import { useRef } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { t } from '../../i18n';
@@ -5,18 +6,7 @@ import { type, useColors, useReduceMotion } from '../../ui/theme';
 
 const SIZE = 88;
 
-// Микрофон из двух View: капсула и дуга-подставка (без библиотек иконок)
-function MicIcon({ color }: { color: string }) {
-  return (
-    <View style={styles.icon} pointerEvents="none">
-      <View style={[styles.capsule, { backgroundColor: color }]} />
-      <View style={[styles.arc, { borderColor: color }]} />
-      <View style={[styles.stem, { backgroundColor: color }]} />
-    </View>
-  );
-}
-
-// disabled — микрофон выключили голосованием; note заменяет подпись под кнопкой
+// disabled — микрофон выключили голосованием; note — важное пояснение под кнопкой (обычной подписи нет: состояние видно по иконке и цвету)
 type Props = { enabled: boolean; busy: boolean; onPress: () => void; disabled?: boolean; note?: string | null };
 
 export function MicButton({ enabled, busy, onPress, disabled = false, note = null }: Props) {
@@ -35,7 +25,6 @@ export function MicButton({ enabled, busy, onPress, disabled = false, note = nul
     }).start();
   };
 
-  const label = enabled ? t('rooms.mic.on') : t('rooms.mic.off');
   const iconColor = enabled ? colors.onPrimary : colors.text;
 
   return (
@@ -54,10 +43,10 @@ export function MicButton({ enabled, busy, onPress, disabled = false, note = nul
             { backgroundColor: enabled ? colors.primary : colors.fill, opacity: disabled ? 0.45 : busy ? 0.6 : pressed ? 0.85 : 1 },
           ]}
         >
-          <MicIcon color={iconColor} />
+          {enabled ? <Mic color={iconColor} size={34} strokeWidth={1.75} /> : <MicOff color={iconColor} size={34} strokeWidth={1.75} />}
         </Pressable>
       </Animated.View>
-      <Text style={[type.subhead, styles.caption, { color: colors.muted }]}>{note ?? label}</Text>
+      {note ? <Text style={[type.subhead, styles.caption, { color: colors.muted }]}>{note}</Text> : null}
     </View>
   );
 }
@@ -66,17 +55,4 @@ const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', gap: 12 },
   button: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, alignItems: 'center', justifyContent: 'center' },
   caption: { textAlign: 'center' },
-  icon: { width: 36, height: 40, alignItems: 'center' },
-  capsule: { width: 14, height: 22, borderRadius: 7 },
-  arc: {
-    position: 'absolute',
-    top: 8,
-    width: 26,
-    height: 20,
-    borderWidth: 2.5,
-    borderTopWidth: 0,
-    borderBottomLeftRadius: 13,
-    borderBottomRightRadius: 13,
-  },
-  stem: { position: 'absolute', top: 29, width: 2.5, height: 7 },
 });
