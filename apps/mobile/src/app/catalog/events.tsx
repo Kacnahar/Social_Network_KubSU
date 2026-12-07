@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { EventCard } from '../../features/events/EventCard';
 import { EventSheet } from '../../features/events/EventSheet';
+import { ReminderSheet } from '../../features/events/ReminderSheet';
 import { EVENT_FILTER_OPTIONS, groupEvents } from '../../features/events/eventsView';
 import { useEvents } from '../../features/events/useEvents';
 import { t } from '../../i18n';
@@ -13,6 +14,7 @@ import { Button, ErrorText, ListScreen, Title } from '../../ui/components';
 import { SlidersIcon } from '../../ui/icons';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
 import { SearchField } from '../../ui/SearchField';
+import { showToast } from '../../ui/toastStore';
 import { type, useColors } from '../../ui/theme';
 
 // Афиша: события университета большими карточками по дням. «+» нет ни у кого: события добавляют только админы.
@@ -27,6 +29,12 @@ export default function EventsScreen() {
   const { eventId } = useLocalSearchParams<{ eventId?: string }>();
   const [openId, setOpenId] = useState<string | null>(eventId ?? null);
   const [filterAt, setFilterAt] = useState<Rect | null>(null);
+  // «Напомнить»: окно события закрывается, открывается окно выбора; после выбора окно события возвращается
+  const [remindFor, setRemindFor] = useState<EventItem | null>(null);
+  const closeRemind = () => {
+    if (remindFor) setOpenId(remindFor.eventId);
+    setRemindFor(null);
+  };
   const [now] = useState(() => new Date());
   const anchor = useAnchor();
   const { state, replace, retry } = useEvents(category, query);
@@ -108,7 +116,35 @@ export default function EventsScreen() {
           />
         ))}
       </Popover>
-      <EventSheet event={opened as EventItem | null} canAttend={can(account.role, 'react')} onClose={() => setOpenId(null)} onChanged={replace} />
+      <EventSheet
+        event={opened as EventItem | null}
+        canAttend={can(account.role, 'react')}
+        onClose={() => setOpenId(null)}
+        onChanged={replace}
+        onRemind={(event) => {
+          setOpenId(null);
+          setTimeout(() => setRemindFor(event), 300);
+        }}
+      />
+      {/* Макет дизайна: варианты и сохранение подключаются к серверу в ветке backend-afisha */}
+      <ReminderSheet
+        visible={remindFor !== null}
+        options={(['30m', '2h', '1d', 'custom'] as const).map((preset) => ({ preset, label: t(`catalog.events.reminder.options.${preset}`), passed: false }))}
+        selected={null}
+        customValue={null}
+        customMin={now}
+        customMax={remindFor ? new Date(remindFor.startsAt) : now}
+        onPick={() => {
+          showToast(t('catalog.events.remindSoon'));
+          closeRemind();
+        }}
+        onPickCustom={() => {
+          showToast(t('catalog.events.remindSoon'));
+          closeRemind();
+        }}
+        onRemove={closeRemind}
+        onClose={closeRemind}
+      />
     </ListScreen>
   );
 }

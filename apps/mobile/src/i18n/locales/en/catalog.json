@@ -62,6 +62,11 @@
     "dec": "Dec"
   },
   "events": {
+    "wheel": {
+      "day": "Day",
+      "hour": "Hours",
+      "minute": "Minutes"
+    },
     "title": "Events",
     "search": "Search events",
     "filter": "Filter",
@@ -98,7 +103,36 @@
     "onMap": "On map",
     "remind": "Remind me",
     "remindSoon": "Reminders are coming soon",
-    "shareMessage": "{{title}} — {{day}}, {{time}}, {{place}}"
+    "shareMessage": "{{title}} — {{day}}, {{time}}, {{place}}",
+    "notFound": "Event not found",
+    "linkCopied": "Link copied",
+    "shareLink": "Share link",
+    "shareInChat": "Send in a message",
+    "shareFailed": "Couldn't share",
+    "reminder": {
+      "title": "When to remind you?",
+      "options": {
+        "30m": "30 minutes before",
+        "2h": "2 hours before",
+        "1d": "1 day before",
+        "custom": "Custom time"
+      },
+      "passed": "Already passed",
+      "customTitle": "Custom time",
+      "customHint": "We will remind you before the event starts",
+      "save": "Remind me",
+      "remove": "Cancel reminder",
+      "saved": "Done: {{label}}",
+      "removed": "Reminder cancelled",
+      "tooLate": "The event has already started",
+      "signIn": "Sign in to get reminders",
+      "label": {
+        "30m": "Reminder 30 min before",
+        "2h": "Reminder 2 h before",
+        "1d": "Reminder 1 day before",
+        "custom": "Reminder {{day}}, {{time}}"
+      }
+    }
   },
   "forum": {
     "title": "Forum",
