@@ -36,13 +36,21 @@ describe('ник и аккаунт', () => {
     it.each([
       ['слишком короткий', 'ab'],
       ['слишком длинный', 'a'.repeat(21)],
-      ['с пробелом', 'два слова'],
+      ['с пробелом на краю дефиса', 'два - слова'],
       ['со знаками', '<script>'],
       ['пустой', ''],
     ])('отклоняет ник: %s', async (_name, nickname) => {
       const response = await setNickname(nickname);
       expect(response.statusCode).toBe(400);
       expect(response.json().error.code).toBe('nickname_invalid');
+    });
+
+    it('принимает одиночные пробел и дефис внутри, лишние пробелы схлопывает', async () => {
+      const response = await setNickname('Тихий   лис');
+      expect(response.statusCode).toBe(200);
+      expect(response.json().nickname).toBe('Тихий лис');
+      const other = await t.register('other@example.com');
+      expect((await setNickname('тихий лис', other)).json().error.code).toBe('nickname_taken');
     });
 
     it('отклоняет ник не строкой', async () => {

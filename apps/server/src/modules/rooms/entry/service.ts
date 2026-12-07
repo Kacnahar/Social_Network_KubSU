@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { ROOM_CAPACITY, type JoinRoomResponse } from '@app/shared';
 import { and, asc, eq, inArray, isNull, lte } from 'drizzle-orm';
 import { isUniqueViolation, type Db } from '../../../db/client';
@@ -48,8 +48,13 @@ async function pickRoom(db: Db, voice: VoiceGateway, slotId: string, personaId: 
     if (previous) return previous;
   }
 
-  for (const room of open) {
-    if ((await voice.countParticipants(room.voiceRoomName)) < ROOM_CAPACITY) return room;
+  // Полные комнаты не берём; из остальных — где меньше всего людей, при равенстве случайная
+  const counts = await Promise.all(open.map((room) => voice.countParticipants(room.voiceRoomName)));
+  const free = open.map((room, i) => ({ room, count: counts[i]! })).filter(({ count }) => count < ROOM_CAPACITY);
+  if (free.length > 0) {
+    const least = Math.min(...free.map(({ count }) => count));
+    const emptiest = free.filter(({ count }) => count === least);
+    return emptiest[randomInt(emptiest.length)]!.room;
   }
 
   const all = await db.select({ index: rooms.index }).from(rooms).where(eq(rooms.slotId, slotId));

@@ -1,8 +1,8 @@
 import { ROOM_JOIN_EARLY_MINUTES, type Slot } from '@app/shared';
-import { and, asc, eq, gt } from 'drizzle-orm';
+import { and, asc, count, eq, gt, inArray, isNull } from 'drizzle-orm';
 import type { ScheduleConfig } from '../../../config';
 import type { Db } from '../../../db/client';
-import { slots } from '../../../db/schema';
+import { roomParticipations, rooms, slots } from '../../../db/schema';
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -70,15 +70,29 @@ export async function listUpcomingSlots(db: Db, now: Date): Promise<Slot[]> {
     .where(and(eq(slots.status, 'scheduled'), gt(slots.startsAt, new Date(now.getTime() - MAX_SLOT_DURATION_MS))))
     .orderBy(asc(slots.startsAt));
 
-  return rows
+  const visible = rows
     .filter((slot) => slot.startsAt.getTime() + slot.durationMinutes * MINUTE > now.getTime())
-    .slice(0, SLOTS_PAGE_SIZE)
-    .map((slot) => ({
+    .slice(0, SLOTS_PAGE_SIZE);
+
+  // Сколько человек сейчас в открытых комнатах каждого слота: только число, без персон
+  const online = new Map<string, number>();
+  if (visible.length > 0) {
+    const counts = await db
+      .select({ slotId: rooms.slotId, online: count() })
+      .from(roomParticipations)
+      .innerJoin(rooms, eq(rooms.id, roomParticipations.roomId))
+      .where(and(inArray(rooms.slotId, visible.map((slot) => slot.id)), isNull(roomParticipations.leftAt), isNull(rooms.closedAt)))
+      .groupBy(rooms.slotId);
+    for (const row of counts) online.set(row.slotId, row.online);
+  }
+
+  return visible.map((slot) => ({
       id: slot.id,
       title: slot.title,
       startsAt: slot.startsAt.toISOString(),
       durationMinutes: slot.durationMinutes,
       state: slot.startsAt <= now ? 'live' : 'upcoming',
       joinable: isJoinable(slot, now),
+      online: online.get(slot.id) ?? 0,
     }));
 }

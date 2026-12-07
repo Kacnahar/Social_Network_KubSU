@@ -7,6 +7,15 @@ import { createTestContext, type TestContext } from '../../../testing';
 import { createLiveKitGateway } from '../voice/gateway';
 import { closeFinishedRooms } from './service';
 
+// Случайный выбор среди равных комнат подменяем, чтобы проверить оба исхода без мигания
+const randomIntMock = vi.hoisted(() => vi.fn<(...args: number[]) => number>());
+vi.mock('node:crypto', async (importOriginal) => {
+  const original = await importOriginal<typeof import('node:crypto')>();
+  const real = original.randomInt as (...args: number[]) => number;
+  randomIntMock.mockImplementation((...args) => real(...args));
+  return { ...original, randomInt: (...args: number[]) => randomIntMock(...args) };
+});
+
 const MINUTE = 60 * 1000;
 const NOW = new Date('2026-11-23T17:10:00.000Z');
 const START = new Date('2026-11-23T17:00:00.000Z');
@@ -126,30 +135,90 @@ describe('комнаты', () => {
   });
 
   describe('распределение по комнатам', () => {
-    it('все попадают в одну комнату, пока в ней меньше 25 человек', async () => {
+    it('все попадают в одну комнату, пока в ней меньше 10 человек', async () => {
       const other = await member('other@example.com', 'Сова');
       const first = (await join()).json().roomId;
-      t.voice.counts.set(await voiceNameOf(first), 24);
+      t.voice.counts.set(await voiceNameOf(first), 9);
       expect((await join(other)).json().roomId).toBe(first);
     });
 
-    it('когда в комнате 25 человек, открывается вторая; освободилось место — снова первая', async () => {
+    it('когда в комнате 10 человек, открывается вторая', async () => {
+      const second = await member('second@example.com', 'Сова');
+      const first = (await join()).json().roomId;
+      t.voice.counts.set(await voiceNameOf(first), 10);
+
+      expect((await join(second)).json().roomId).not.toBe(first);
+      expect((await t.db.select().from(rooms)).map((room) => room.index).sort()).toEqual([1, 2]);
+    });
+
+    it('когда все комнаты заполнены по 10 человек, открывается новая', async () => {
       const second = await member('second@example.com', 'Сова');
       const third = await member('third@example.com', 'Филин');
       const first = (await join()).json().roomId;
-      t.voice.counts.set(await voiceNameOf(first), 25);
+      t.voice.counts.set(await voiceNameOf(first), 10);
+      const next = (await join(second)).json().roomId;
+      t.voice.counts.set(await voiceNameOf(next), 10);
 
-      const overflow = (await join(second)).json().roomId;
-      expect(overflow).not.toBe(first);
-      expect((await t.db.select().from(rooms)).map((room) => room.index).sort()).toEqual([1, 2]);
+      const last = (await join(third)).json().roomId;
+      expect([first, next]).not.toContain(last);
+      expect((await t.db.select().from(rooms)).map((room) => room.index).sort()).toEqual([1, 2, 3]);
+    });
 
-      t.voice.counts.set(await voiceNameOf(first), 20);
+    it('новый человек идёт в комнату, где меньше людей, а не в первую по номеру', async () => {
+      const second = await member('second@example.com', 'Сова');
+      const third = await member('third@example.com', 'Филин');
+      const first = (await join()).json().roomId;
+      t.voice.counts.set(await voiceNameOf(first), 10);
+      const next = (await join(second)).json().roomId;
+      t.voice.counts.set(await voiceNameOf(first), 7);
+      t.voice.counts.set(await voiceNameOf(next), 3);
+
+      expect((await join(third)).json().roomId).toBe(next);
+    });
+
+    it('освободилось место в полной комнате — новичок всё равно идёт в менее заполненную', async () => {
+      const second = await member('second@example.com', 'Сова');
+      const third = await member('third@example.com', 'Филин');
+      const first = (await join()).json().roomId;
+      t.voice.counts.set(await voiceNameOf(first), 10);
+      const next = (await join(second)).json().roomId;
+
+      t.voice.counts.set(await voiceNameOf(first), 8);
+      t.voice.counts.set(await voiceNameOf(next), 1);
+      expect((await join(third)).json().roomId).toBe(next);
+    });
+
+    it('при равном числе людей выбор между комнатами случайный', async () => {
+      const second = await member('second@example.com', 'Сова');
+      const third = await member('third@example.com', 'Филин');
+      const fourth = await member('fourth@example.com', 'Барсук');
+      const first = (await join()).json().roomId;
+      t.voice.counts.set(await voiceNameOf(first), 10);
+      const next = (await join(second)).json().roomId;
+      t.voice.counts.set(await voiceNameOf(first), 4);
+      t.voice.counts.set(await voiceNameOf(next), 4);
+
+      randomIntMock.mockImplementationOnce(() => 0);
       expect((await join(third)).json().roomId).toBe(first);
+      randomIntMock.mockImplementationOnce(() => 1);
+      expect((await join(fourth)).json().roomId).toBe(next);
+    });
+
+    it('полная комната не выбирается, даже если в других людей не меньше', async () => {
+      const second = await member('second@example.com', 'Сова');
+      const third = await member('third@example.com', 'Филин');
+      const first = (await join()).json().roomId;
+      t.voice.counts.set(await voiceNameOf(first), 10);
+      const next = (await join(second)).json().roomId;
+      // Первая полная (10), вторая почти полная (9): минимум среди неполных — вторая
+      t.voice.counts.set(await voiceNameOf(next), 9);
+
+      expect((await join(third)).json().roomId).toBe(next);
     });
 
     it('после обрыва связи человек возвращается в свою комнату, даже если она уже полная', async () => {
       const first = (await join()).json().roomId;
-      t.voice.counts.set(await voiceNameOf(first), 25);
+      t.voice.counts.set(await voiceNameOf(first), 10);
       expect((await join()).json().roomId).toBe(first);
       expect(await t.db.select().from(roomParticipations)).toHaveLength(1);
     });
@@ -233,6 +302,23 @@ describe('комнаты', () => {
       ['Скоро', 'upcoming', true],
       ['Позже', 'upcoming', false],
     ]);
+  });
+
+  it('в расписании указано, сколько человек сейчас в комнатах слота', async () => {
+    const online = async () => {
+      const response = await t.app.inject({ method: 'GET', url: '/v1/rooms/slots', headers: t.authed(token) });
+      return slotsResponseSchema.parse(response.json()).slots.find((slot) => slot.id === slotId)?.online;
+    };
+    expect(await online()).toBe(0);
+    const { roomId } = (await join()).json();
+    expect(await online()).toBe(1);
+    const other = await member('other@example.com', 'Дневной_кот');
+    await join(other);
+    expect(await online()).toBe(2);
+    await leave(roomId);
+    expect(await online()).toBe(1);
+    await leave(roomId, other);
+    expect(await online()).toBe(0);
   });
 });
 

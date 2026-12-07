@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { JoinRoomResponse } from '@app/shared';
-import { getRoomState, joinRoom, leaveRoom, setHand } from '../../features/rooms/api';
+import { getRoomState, joinRoom, leaveRoom } from '../../features/rooms/api';
 import { AfterRoom } from '../../features/rooms/AfterRoom';
 import { formatBlockedUntil, isInFuture, minutesLeft, voteResultText } from '../../features/rooms/moderation';
 import { ParticipantList } from '../../features/rooms/ParticipantList';
@@ -79,8 +79,6 @@ function Room({ slotId }: { slotId: string }) {
   const focused = useIsFocused();
   const names = useRef(new Map<string, string>());
   const otherNicknames = useRef<string[]>([]);
-  // Поднятая рука: показываем сразу, сервер рассказывает о ней остальным в комнате
-  const [handRaised, setHandRaised] = useState(false);
   const leftRef = useRef(false);
   const forgetRef = useRef(forgetSession);
   forgetRef.current = forgetSession;
@@ -145,17 +143,6 @@ function Room({ slotId }: { slotId: string }) {
     focused && call.status === 'connected' && blockedUntil === null,
     onUnauthorized,
   );
-
-  // Рука меняется на экране сразу; если сервер не принял — возвращаем как было
-  const toggleHand = () => {
-    if (!roomId) return;
-    const next = !handRaised;
-    setHandRaised(next);
-    setHand(token, roomId, next).then(refresh, (error: unknown) => {
-      if (error instanceof ApiError && error.code === 'unauthorized') return onUnauthorized();
-      setHandRaised(!next);
-    });
-  };
 
   // Ники помним, чтобы итог голосования назвал и того, кто уже вышел
   for (const participant of call.participants) names.current.set(participant.id, participant.name);
@@ -285,14 +272,8 @@ function Room({ slotId }: { slotId: string }) {
     // Комната всегда тёмная, какой бы ни была тема телефона
     <ForceScheme scheme="dark">
       <RoomFrame
-        top={
-          <View style={styles.header}>
-            <Title>{t('rooms.room')}</Title>
-            <Body muted>
-              {t('rooms.call.inRoom', { count: call.participants.length, left: formatMinutesLeft(new Date(join.endsAt), new Date(now)) })}
-            </Body>
-          </View>
-        }
+        // Шапки нет: время и число людей показаны в центре орбиты
+        top={null}
         bottom={
           <View style={styles.bottom}>
             {/* При голосовании единственная primary-кнопка экрана — «Поддержать» */}
@@ -304,8 +285,6 @@ function Room({ slotId }: { slotId: string }) {
               micBlocked={micBlocked}
               micNote={micNote}
               onToggleMic={call.toggleMic}
-              handRaised={handRaised}
-              onToggleHand={toggleHand}
               // Выход ведёт на экран «Хотите пообщаться ещё?», а не сразу к расписанию
               onLeave={() => leave(false)}
             />
@@ -330,8 +309,7 @@ function Room({ slotId }: { slotId: string }) {
           roomId={join.roomId}
           token={token}
           voteActive={vote !== null}
-          handRaised={handRaised}
-          raisedHands={state?.raisedHands}
+          endsAt={join.endsAt}
           onChanged={refresh}
           onUnauthorized={onUnauthorized}
         />
@@ -350,7 +328,7 @@ function RoomFrame({ top, bottom, children }: { top: ReactNode; bottom: ReactNod
         <ScrollView style={styles.fill} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           <View style={[styles.column, styles.middle]}>{children}</View>
         </ScrollView>
-        <View style={[styles.column, styles.controls, { borderTopColor: colors.border }]}>{bottom}</View>
+        <View style={[styles.column, styles.controls]}>{bottom}</View>
       </SafeAreaView>
     </View>
   );
@@ -371,8 +349,8 @@ const styles = StyleSheet.create({
   top: { paddingTop: 20, paddingBottom: 12 },
   header: { gap: 4 },
   scroll: { flexGrow: 1 },
-  middle: { gap: 16, paddingTop: 12, paddingBottom: 24 },
-  controls: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12, paddingBottom: 12 },
+  middle: { flexGrow: 1, justifyContent: 'center', gap: 16, paddingTop: 12, paddingBottom: 24 },
+  controls: { paddingTop: 12, paddingBottom: 20 },
   bottom: { gap: 10 },
   connecting: { alignItems: 'center', gap: 12 },
 });

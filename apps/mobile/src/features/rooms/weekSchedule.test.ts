@@ -11,6 +11,7 @@ const slot = (id: string, startsAt: Date, state: Slot['state'] = 'upcoming'): Sl
   durationMinutes: 60,
   state,
   joinable: state === 'live',
+  online: 0,
 });
 
 describe('dayLabel', () => {
