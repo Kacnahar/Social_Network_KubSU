@@ -148,7 +148,8 @@ export function EventSheet({ event, canAttend, onClose, onChanged, remindLabel, 
               accessibilityRole="button"
               onPress={() => {
                 onClose();
-                router.push('/map');
+                // Сразу вид «Сверху»; номер события и метка места — чтобы карта потом показала точное место
+                router.navigate({ pathname: '/map', params: { mode: 'top', eventId: item.eventId, ...(item.mapPlaceId ? { place: item.mapPlaceId } : {}), at: String(Date.now()) } });
               }}
               style={({ pressed }) => [styles.small, { backgroundColor: colors.fill, opacity: pressed ? 0.7 : 1 }]}
             >

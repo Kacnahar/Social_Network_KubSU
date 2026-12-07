@@ -167,6 +167,7 @@
       "event_reminder": "are reminding you about an event"
     },
     "andMore_one": "and {{count}} other",
-    "andMore_other": "and {{count}} others"
+    "andMore_other": "and {{count}} others",
+    "afisha": "Events"
   }
 }

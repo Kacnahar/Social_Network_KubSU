@@ -62,6 +62,8 @@ const trimPreview = (text: string | null | undefined): string | null => {
 // Можно ли вообще сообщать: не себе, нет блокировки в любую сторону, конфиденциальность получателя
 export async function mayNotify(db: DbOrTx, input: NotifyInput): Promise<boolean> {
   if (!isNotificationConnected(input.type)) return false;
+  // Напоминание (Афиша) человек «присылает» себе сам: других проверок для него нет
+  if (SELF_TYPES.includes(input.type)) return input.recipientProfileId === input.actorProfileId;
   if (input.recipientProfileId === input.actorProfileId) return false;
   if (await isBlockedEitherWay(db, input.actorProfileId, input.recipientProfileId)) return false;
   // Отметить можно только того, кто это разрешил («Кто может отмечать меня»)
@@ -70,6 +72,9 @@ export async function mayNotify(db: DbOrTx, input: NotifyInput): Promise<boolean
   if ((input.type === 'post_comment' || input.type === 'post_like') && !(await canSeeContent(db, input.actorProfileId, input.recipientProfileId))) return false;
   return true;
 }
+
+// Уведомления, которые человек получает по своей же просьбе (не действие другого человека). В списке у них actor = null
+const SELF_TYPES: readonly NotificationType[] = ['event_reminder'];
 
 type Settings = { pushEnabled: boolean; pausedUntil: Date | null; disabledTypes: string[] };
 
@@ -160,6 +165,8 @@ const others = (count: number): string => {
 };
 
 export function pushTexts(type: NotificationType, actorName: string, othersCount: number, preview: string | null) {
+  // Напоминание Афиши: в браузер — название события, на телефон — без него (как и у остальных типов)
+  if (type === 'event_reminder') return { title: TITLES[type], body: preview ? `Скоро: «${preview}»` : 'Скоро событие', nativeBody: 'Скоро событие' };
   const who = `${actorName}${othersCount > 0 ? others(othersCount) : ''}`;
   const action = ACTIONS[type];
   const body = preview ? `${who}: ${action} — «${preview}»` : `${who}: ${action}`;
@@ -344,7 +351,7 @@ export async function listNotifications(db: Db, me: string, before: string | und
   const items: NotificationItem[] = page.map((row) => ({
     notificationId: row.id,
     type: row.type,
-    actor: authors.get(row.actorProfileId) ?? null,
+    actor: SELF_TYPES.includes(row.type) ? null : (authors.get(row.actorProfileId) ?? null),
     othersCount: Math.max(0, row.actorCount - 1),
     // У заявок в друзья открывается профиль того, кто прислал
     targetId: row.type === 'friend_request' || row.type === 'friend_accept' ? row.actorProfileId : row.targetId,

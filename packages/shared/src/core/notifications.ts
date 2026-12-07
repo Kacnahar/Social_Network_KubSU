@@ -18,13 +18,13 @@ export const NOTIFICATION_TYPES = [
   'forum_like', // лайк моей темы или сообщения форума (склеиваются)
   'forum_best_answer', // моё сообщение выбрали лучшим ответом
   'direct_message', // личное сообщение: только push, в списке уведомлений не появляется (у сообщений свой счётчик)
-  'event_reminder', // напоминание из Афиши — не подключено («Напомнить» пока заглушка)
+  'event_reminder', // напоминание из Афиши («Напомнить»); получатель и «кто» — сам человек, в ответе actor = null
 ] as const;
 export const notificationTypeSchema = z.enum(NOTIFICATION_TYPES);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
 
 // Для этих типов функций ещё нет: в настройках они серые с «Скоро», сервер их не создаёт
-export const NOT_CONNECTED_NOTIFICATION_TYPES: readonly NotificationType[] = ['post_mention', 'event_reminder'];
+export const NOT_CONNECTED_NOTIFICATION_TYPES: readonly NotificationType[] = ['post_mention'];
 export const isNotificationConnected = (type: NotificationType): boolean => !NOT_CONNECTED_NOTIFICATION_TYPES.includes(type);
 
 // Группы для экрана настроек
@@ -128,7 +128,12 @@ export function notificationPath(item: Pick<NotificationItem, 'type' | 'targetId
       return sub ? `/catalog/forum-topic?topicId=${id}&replyId=${sub}` : `/catalog/forum-topic?topicId=${id}`;
     case 'direct_message':
       return `/messages/${id}`;
+    case 'event_reminder':
+      return eventPath(targetId);
     default:
       return '/notifications';
   }
 }
+
+// Адрес события внутри приложения: открывает Афишу и окно этого события (тот же адрес в ссылке «Поделиться»)
+export const eventPath = (eventId: string): string => `/catalog/events?eventId=${encodeURIComponent(eventId)}`;

@@ -183,6 +183,27 @@
       "when": 1796581235784,
       "tag": "0025_profile_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796628004957,
+      "tag": "0026_afisha_backend",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796628015409,
+      "tag": "0027_events_drop_cover_url",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796628015877,
+      "tag": "0028_remove_test_events",
+      "breakpoints": true
     }
   ]
 }

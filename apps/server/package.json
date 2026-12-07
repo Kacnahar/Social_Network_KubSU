@@ -9,6 +9,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "db:seed": "tsx src/db/seed.ts",
+    "events:demo": "tsx src/db/demoEvents.ts",
     "db:studio": "rm -rf .data/pglite-view && cp -R .data/pglite .data/pglite-view && drizzle-kit studio --config drizzle.studio.config.ts"
   },
   "dependencies": {

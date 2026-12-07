@@ -13,7 +13,8 @@ import { QuickActions } from './QuickActions';
 import { useWeather } from './weather';
 import { SectionCard } from './SectionCard';
 import { EventRow } from '../events/EventRow';
-import { EVENTS, filterEvents, formatEventDate, formatEventDay, upcoming } from '../events/events';
+import { filterEvents, formatEventDate, formatEventDay, upcoming } from '../events/events';
+import { useEvents, useEventsSearch } from '../events/useEvents';
 import { filterTopics } from '../forum/forum';
 import { useTopics } from '../forum/store';
 import { TopicRow } from '../forum/TopicRow';
@@ -46,7 +47,10 @@ export default function FullCatalogHome() {
 
   const adsFound = useAdsSearch(query);
   const topicsFound = searching ? filterTopics(topics, null, query) : [];
-  const eventsFound = searching ? upcoming(EVENTS, now).filter((event) => `${event.title} ${event.place} ${event.description}`.toLowerCase().includes(query.trim().toLowerCase())) : [];
+  const eventsFound = useEventsSearch(query);
+  // Ближайшие события — с сервера
+  const eventsState = useEvents(null, '').state;
+  const serverEvents = eventsState.status === 'ready' ? eventsState.events : [];
   const nothing = adsFound.length + topicsFound.length + eventsFound.length === 0;
 
   const visibleAds = latest.ads;
@@ -58,8 +62,8 @@ export default function FullCatalogHome() {
     .map((ad) => ({ key: ad.adId, text: `${ad.title} · ${formatAdPrice(ad)}`, onPress: () => openAd(ad) }));
   const topicItems: TickerItem[] = topics.slice(0, 6).map((topic) => ({ key: topic.topicId, text: topic.title, onPress: () => router.push('/catalog/forum') }));
   const topicsToday = topics.filter((topic) => now.getTime() - new Date(topic.createdAt).getTime() < DAY).length;
-  const soon = upcoming(EVENTS, now);
-  const weekCount = filterEvents(EVENTS, 'week', now).length;
+  const soon = upcoming(serverEvents, now);
+  const weekCount = filterEvents(serverEvents, 'week', now).length;
   const nextEvent = soon[0];
   const openAd = (ad: Ad) => router.push({ pathname: '/ad/[adId]', params: { adId: ad.adId } });
 

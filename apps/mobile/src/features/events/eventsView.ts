@@ -85,6 +85,14 @@ export const eventTime = (iso: string): string => {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
+// Время события: «18:00–20:00»; если закончится в другой день — «18:00 – 29 ноя, 02:00»; без конца — «18:00»
+export function eventTimeRange(event: Pick<EventItem, 'startsAt' | 'endsAt'>): string {
+  const start = eventTime(event.startsAt);
+  if (!event.endsAt) return start;
+  const sameDay = new Date(event.startsAt).toDateString() === new Date(event.endsAt).toDateString();
+  return sameDay ? `${start}–${eventTime(event.endsAt)}` : `${start} – ${eventDay(event.endsAt)}, ${eventTime(event.endsAt)}`;
+}
+
 // «28 ноя · 18:00 · Актовый зал»
 export const eventLine = (event: Pick<EventItem, 'startsAt' | 'place'>): string => `${eventDay(event.startsAt)} · ${eventTime(event.startsAt)} · ${event.place}`;
 

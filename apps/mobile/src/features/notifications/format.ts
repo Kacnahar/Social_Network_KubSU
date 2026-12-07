@@ -21,6 +21,8 @@ const ACTIONS: Record<NotificationType, { one: () => string; many: () => string 
 
 // Строка уведомления в две части: «кто» (рисуется жирным) и «что сделал»
 export function notificationParts(item: Pick<NotificationItem, 'type' | 'actor' | 'othersCount'>): { who: string; action: string } {
+  // Напоминание Афиши — не действие другого человека: «Афиша напоминает о событии»
+  if (item.type === 'event_reminder') return { who: t('feed.notifications.afisha'), action: ACTIONS.event_reminder.one() };
   const name = item.actor?.displayName ?? t('feed.notifications.someone');
   const others = Math.max(0, item.othersCount);
   const who = others > 0 ? `${name} ${t('feed.notifications.andMore', { count: others })}` : name;

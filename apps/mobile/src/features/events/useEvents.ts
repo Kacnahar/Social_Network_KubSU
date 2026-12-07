@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSignedIn } from '../../lib/session';
 import { useFail } from '../../lib/useFail';
-import { getEvents } from './api';
+import { getEvent, getEvents } from './api';
 
 export type EventsState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; events: EventItem[] };
 
@@ -48,4 +48,58 @@ export function useEvents(category: EventCategory | null, query: string) {
   }, []);
 
   return { state, replace, retry: () => void load(query) };
+}
+
+// Поиск событий для общего поиска Каталога: спрашивает сервер с паузой 300 мс; пустой запрос — пустой список
+export function useEventsSearch(query: string): EventItem[] {
+  const { token } = useSignedIn();
+  const [found, setFound] = useState<EventItem[]>([]);
+  const words = query.trim();
+  useEffect(() => {
+    if (words === '') {
+      setFound([]);
+      return;
+    }
+    let alive = true;
+    const timer = setTimeout(() => {
+      getEvents(token, { q: words })
+        .then(({ events }) => alive && setFound(events))
+        .catch(() => alive && setFound([]));
+    }, 300);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [token, words]);
+  return found;
+}
+
+// Окно события по ссылке (?eventId=): сначала ищем в загруженном списке, а если там нет (прошедшее или список
+// ещё не тот) — спрашиваем сервер. Событие удалено — «Событие не найдено» и окно не открывается
+export function useOpenedEvent(openId: string | null, state: EventsState, onMissing: (message: string) => void) {
+  const { token } = useSignedIn();
+  const fail = useFail();
+  const [fetched, setFetched] = useState<EventItem | null>(null);
+  const fromList = state.status === 'ready' && openId ? (state.events.find((item) => item.eventId === openId) ?? null) : null;
+  const missingRef = useRef(onMissing);
+  missingRef.current = onMissing;
+
+  useEffect(() => {
+    if (!openId || state.status === 'loading' || fromList || fetched?.eventId === openId) return;
+    let alive = true;
+    getEvent(token, openId)
+      .then(({ event }) => alive && setFetched(event))
+      .catch(async (caught) => {
+        const message = await fail(caught);
+        if (alive && message !== null) missingRef.current(message);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [openId, state.status, fromList, fetched?.eventId, token, fail]);
+
+  const opened = fromList ?? (fetched && fetched.eventId === openId ? fetched : null);
+  // После «Пойду» / «Напомнить» обновляем и копию, взятую по ссылке
+  const update = useCallback((event: EventItem) => setFetched((current) => (current?.eventId === event.eventId ? event : current)), []);
+  return { opened, update };
 }

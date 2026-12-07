@@ -167,6 +167,7 @@
       "event_reminder": "հիշեցնում են միջոցառման մասին"
     },
     "andMore_one": "և ևս {{count}} հոգի",
-    "andMore_other": "և ևս {{count}} հոգի"
+    "andMore_other": "և ևս {{count}} հոգի",
+    "afisha": "Աֆիշա"
   }
 }

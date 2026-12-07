@@ -145,6 +145,10 @@ describe('анонимность', () => {
     await t.app.inject({ method: 'GET', url: `/v1/events/${event!.id}`, headers });
     await t.app.inject({ method: 'POST', url: `/v1/events/${event!.id}/attend`, headers });
     await t.app.inject({ method: 'DELETE', url: `/v1/events/${event!.id}/attend`, headers });
+    await t.app.inject({ method: 'PUT', url: `/v1/events/${event!.id}/reminder`, headers, payload: { preset: '30m' } });
+    await t.app.inject({ method: 'DELETE', url: `/v1/events/${event!.id}/reminder`, headers });
+    await t.app.inject({ method: 'PUT', url: `/v1/events/${event!.id}`, headers, payload: { title: 'y' } });
+    await t.app.inject({ method: 'DELETE', url: `/v1/events/${event!.id}`, headers });
     await t.app.inject({ method: 'POST', url: '/v1/events', headers, payload: { title: 'x' } });
     await t.app.inject({ method: 'GET', url: '/v1/events/not-an-id', headers });
     // Объявления

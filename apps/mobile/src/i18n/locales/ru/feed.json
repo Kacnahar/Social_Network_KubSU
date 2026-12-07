@@ -171,6 +171,7 @@
     "andMore_one": "и ещё {{count}}",
     "andMore_few": "и ещё {{count}}",
     "andMore_many": "и ещё {{count}}",
-    "andMore_other": "и ещё {{count}}"
+    "andMore_other": "и ещё {{count}}",
+    "afisha": "Афиша"
   }
 }

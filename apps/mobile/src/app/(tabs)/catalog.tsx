@@ -7,7 +7,7 @@ import { useAdsSearch } from '../../features/ads/store';
 import { ChatGlyph, TagGlyph, TicketGlyph } from '../../features/catalog/CatalogIcons';
 import { SectionRow } from '../../features/catalog/SectionRow';
 import { EventRow } from '../../features/events/EventRow';
-import { EVENTS, upcoming } from '../../features/events/events';
+import { useEventsSearch } from '../../features/events/useEvents';
 import { filterTopics } from '../../features/forum/forum';
 import { useTopics } from '../../features/forum/store';
 import { TopicRow } from '../../features/forum/TopicRow';
@@ -29,7 +29,8 @@ export default function CatalogScreen() {
   // Объявления ищет сервер (название, описание, компания)
   const adsFound = useAdsSearch(query);
   const topicsFound = searching ? filterTopics(topics, null, query) : [];
-  const eventsFound = searching ? upcoming(EVENTS, now).filter((event) => `${event.title} ${event.place} ${event.description}`.toLowerCase().includes(query.trim().toLowerCase())) : [];
+  // События ищет сервер (название, место, описание, организатор)
+  const eventsFound = useEventsSearch(query);
   const nothing = adsFound.length + topicsFound.length + eventsFound.length === 0;
   const openAd = (ad: Ad) => router.push({ pathname: '/ad/[adId]', params: { adId: ad.adId } });
 
@@ -53,7 +54,7 @@ export default function CatalogScreen() {
             ))}
             {eventsFound.length > 0 ? <Text style={[type.headline, { color: colors.text }]}>{t('catalog.sections.events')}</Text> : null}
             {eventsFound.map((event) => (
-              <EventRow key={event.eventId} event={event} onPress={() => router.push('/catalog/events')} />
+              <EventRow key={event.eventId} event={event} onPress={() => router.push({ pathname: '/catalog/events', params: { eventId: event.eventId } })} />
             ))}
           </View>
         )
