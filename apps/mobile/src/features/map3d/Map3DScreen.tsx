@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -89,6 +90,15 @@ export function Map3DScreen() {
     controls.mode = next;
     setMode(next);
   };
+
+  // Переход из Афиши («На карте»): ?mode=top открывает вид сверху, ?eventId= и ?place= — какое событие и где оно.
+  // Точку мероприятия карта пока не показывает: когда у событий появится метка места, по ним можно будет навести камеру.
+  // at — время нажатия, чтобы повторное «На карте» снова сработало
+  const params = useLocalSearchParams<{ mode?: string; eventId?: string; place?: string; at?: string }>();
+  useEffect(() => {
+    if (params.mode === 'top') changeMode('top');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.mode, params.eventId, params.at]);
 
   // В браузере на компьютере: клавиатура для ходьбы, колесо для приближения, Shift + мышь — поворот и наклон
   useEffect(() => {

@@ -4,7 +4,7 @@ import { EVENT_FILTER_OPTIONS, coverSeed, eventLine, groupEvents, groupKeyOf } f
 
 const now = new Date(2026, 10, 29, 15, 0);
 const at = (days: number, hour: number) => new Date(2026, 10, 29 + days, hour, 0).toISOString();
-const event = (eventId: string, startsAt: string): EventItem => ({ eventId, title: eventId, category: 'study', coverUrl: null, startsAt, place: 'Зал', description: '', organizer: '', attendeeCount: 0, attendees: [], goingByMe: false });
+const event = (eventId: string, startsAt: string): EventItem => ({ eventId, title: eventId, category: 'study', coverUrl: null, startsAt, endsAt: null, place: 'Зал', mapPlaceId: null, description: '', organizer: '', attendeeCount: 0, attendees: [], goingByMe: false, myReminder: null });
 
 describe('афиша: группы по дням', () => {
   it('сегодня, завтра, на неделе, позже', () => {

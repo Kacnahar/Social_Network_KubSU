@@ -37,6 +37,8 @@ export const ERROR_CODES = [
   'internal_error',
   // В закрытую тему форума писать нельзя
   'forum_topic_closed',
+  // Событие Афиши уже прошло (или уже началось — для напоминания)
+  'event_ended',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

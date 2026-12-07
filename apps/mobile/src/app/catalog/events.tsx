@@ -1,11 +1,15 @@
 import { can, type EventCategory, type EventItem } from '@app/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { EventCard } from '../../features/events/EventCard';
 import { EventSheet } from '../../features/events/EventSheet';
-import { EVENT_FILTER_OPTIONS, groupEvents } from '../../features/events/eventsView';
-import { useEvents } from '../../features/events/useEvents';
+import { ReminderSheet } from '../../features/events/ReminderSheet';
+import { EVENT_FILTER_OPTIONS, eventTimeRange, groupEvents } from '../../features/events/eventsView';
+import { canRemind, customTimeProblem, reminderLabel, reminderOptions } from '../../features/events/reminder';
+import { shareEventLink } from '../../features/events/share';
+import { useReminder } from '../../features/events/useReminder';
+import { useEvents, useOpenedEvent } from '../../features/events/useEvents';
 import { t } from '../../i18n';
 import { useSignedIn } from '../../lib/session';
 import { BackButton } from '../../ui/BackButton';
@@ -13,6 +17,7 @@ import { Button, ErrorText, ListScreen, Title } from '../../ui/components';
 import { SlidersIcon } from '../../ui/icons';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
 import { SearchField } from '../../ui/SearchField';
+import { showToast } from '../../ui/toastStore';
 import { type, useColors } from '../../ui/theme';
 
 // Афиша: события университета большими карточками по дням. «+» нет ни у кого: события добавляют только админы.
@@ -23,16 +28,36 @@ export default function EventsScreen() {
   const { account } = useSignedIn();
   const [category, setCategory] = useState<EventCategory | null>(null);
   const [query, setQuery] = useState('');
-  // ?eventId= — открыть окно события сразу (карточка события из личных сообщений)
+  // ?eventId= — открыть окно события сразу (ссылка «Поделиться», уведомление-напоминание, карточка из личных сообщений)
   const { eventId } = useLocalSearchParams<{ eventId?: string }>();
   const [openId, setOpenId] = useState<string | null>(eventId ?? null);
+  useEffect(() => {
+    if (eventId) setOpenId(eventId);
+  }, [eventId]);
   const [filterAt, setFilterAt] = useState<Rect | null>(null);
+  // «Напомнить»: окно события закрывается, открывается окно выбора; после выбора окно события возвращается
+  const [remindFor, setRemindFor] = useState<EventItem | null>(null);
+  const closeRemind = () => {
+    if (remindFor) setOpenId(remindFor.eventId);
+    setRemindFor(null);
+  };
   const [now] = useState(() => new Date());
   const anchor = useAnchor();
   const { state, replace, retry } = useEvents(category, query);
   const events = state.status === 'ready' ? state.events : [];
   const sections = useMemo(() => groupEvents(events, now).map((group) => ({ key: group.key, title: group.label, data: group.events })), [events, now]);
-  const opened = events.find((item) => item.eventId === openId) ?? null;
+  const { opened, update } = useOpenedEvent(openId, state, (message) => {
+    setOpenId(null);
+    showToast(message);
+  });
+  // После «Пойду» / «Напомнить» обновляем событие и в списке, и в копии по ссылке, и в открытом окне выбора
+  const changed = (event: EventItem) => {
+    replace(event);
+    update(event);
+    setRemindFor((current) => (current?.eventId === event.eventId ? event : current));
+  };
+  const reminder = useReminder(changed);
+  const [remindNow, setRemindNow] = useState(() => new Date());
   const filtering = category !== null || query.trim() !== '';
   const back = () => (router.canGoBack() ? router.back() : router.replace('/catalog'));
 
@@ -108,7 +133,57 @@ export default function EventsScreen() {
           />
         ))}
       </Popover>
-      <EventSheet event={opened as EventItem | null} canAttend={can(account.role, 'react')} onClose={() => setOpenId(null)} onChanged={replace} />
+      <EventSheet
+        event={opened}
+        canAttend={can(account.role, 'react')}
+        onClose={() => setOpenId(null)}
+        onChanged={changed}
+        timeText={eventTimeRange}
+        remindLabel={opened?.myReminder ? reminderLabel(opened.myReminder) : undefined}
+        remindActive={Boolean(opened?.myReminder)}
+        onRemind={(event) => {
+          if (!canRemind(event, new Date())) {
+            showToast(t('catalog.events.reminder.tooLate'));
+            return;
+          }
+          setOpenId(null);
+          setRemindNow(new Date());
+          setTimeout(() => setRemindFor(event), 300);
+        }}
+        onShareLink={(event) => {
+          void shareEventLink(event).then((result) => {
+            if (result === 'copied') showToast(t('catalog.events.linkCopied'));
+            else if (result === 'failed') showToast(t('catalog.events.shareFailed'));
+          });
+        }}
+      />
+      {/* «Когда напомнить?»: выбор уходит на сервер; ошибка сервера (например «Это время уже прошло») — уведомлением */}
+      <ReminderSheet
+        visible={remindFor !== null}
+        options={remindFor ? reminderOptions(remindFor, remindNow) : []}
+        selected={remindFor?.myReminder?.preset ?? null}
+        customValue={remindFor?.myReminder?.preset === 'custom' ? new Date(remindFor.myReminder.remindAt) : null}
+        customMin={remindNow}
+        customMax={remindFor ? new Date(remindFor.startsAt) : remindNow}
+        busy={reminder.busy}
+        onPick={(preset) => {
+          if (!remindFor || preset === 'custom') return;
+          void reminder.set(remindFor.eventId, { preset: preset as '30m' | '2h' | '1d' }).then((ok) => ok && closeRemind());
+        }}
+        onPickCustom={(at) => {
+          if (!remindFor) return;
+          const problem = customTimeProblem(remindFor, at, new Date());
+          if (problem) {
+            showToast(problem);
+            return;
+          }
+          void reminder.set(remindFor.eventId, { preset: 'custom', remindAt: at.toISOString() }).then((ok) => ok && closeRemind());
+        }}
+        onRemove={() => {
+          if (remindFor) void reminder.remove(remindFor.eventId).then((ok) => ok && closeRemind());
+        }}
+        onClose={closeRemind}
+      />
     </ListScreen>
   );
 }

@@ -133,13 +133,19 @@
 
 | Запрос | Что делает |
 |---|---|
-| `GET /v1/events?category=&q=` | Ещё не закончившиеся события по возрастанию времени; фильтр по категории (`study`, `sport`, `culture`, `cinema`, `career`, `party`) и поиск по названию, месту, описанию, организатору. Любой вошедший, в том числе гость. В каждом событии: число идущих, до 5 аватарок (открытые профили), `goingByMe` |
-| `GET /v1/events/:eventId` | Одно событие (в том числе прошедшее) |
-| `POST /v1/events/:eventId/attend` | «Пойду»: студент и преподаватель (право `react`), гость — 403; повторный запрос ничего не ломает. В ответе обновлённое событие |
+| `GET /v1/events?category=&q=` | Ещё не закончившиеся события по возрастанию времени (закончилось — после `endsAt`, а без конца — через 3 часа после начала); фильтр по категории (`study`, `sport`, `culture`, `cinema`, `career`, `party`) и поиск по названию, месту, описанию, организатору. Любой вошедший, в том числе гость. В каждом событии: `startsAt`, `endsAt` (или null), `coverUrl` (фото на нашем сервере или null), `mapPlaceId` (метка места на 3D карте, пока null), число идущих, до 5 аватарок (открытые профили), `goingByMe`, `myReminder` (`{ preset, remindAt }` или null; только своё, у гостя всегда null) |
+| `GET /v1/events/:eventId` | Одно событие (в том числе прошедшее — по ссылке). Нет такого — 404 «Событие не найдено» (`events.notFound`) |
+| `POST /v1/events/:eventId/attend` | «Пойду»: студент и преподаватель (право `react`), гость — 403; повторный запрос ничего не ломает; на закончившееся — 409 `event_ended`. В ответе обновлённое событие |
 | `DELETE /v1/events/:eventId/attend` | Отменить «Пойду» |
-| `POST /v1/events`, `PUT /v1/events/:eventId`, `DELETE /v1/events/:eventId` | Создать, изменить, удалить событие — **только админ**, остальным 403 `forbidden` |
+| `PUT /v1/events/:eventId/reminder` | «Напомнить»: `{ preset: '30m' \| '2h' \| '1d' }` или `{ preset: 'custom', remindAt }`; ставит или меняет (одно напоминание на человека и событие). Студент и преподаватель, гость — 403. Время в прошлом — 400 `events.reminderPast` («Это время уже прошло»), позже начала — 400 `events.reminderAfterStart`, событие уже началось — 409 `event_ended` / `events.started` |
+| `DELETE /v1/events/:eventId/reminder` | Отменить напоминание |
+| `POST /v1/events`, `PUT /v1/events/:eventId`, `DELETE /v1/events/:eventId` | Создать, изменить, удалить событие — **только админ**, остальным 403 `forbidden`. Поля: `title`, `category`, `coverMediaId` (фото, загруженное `POST /v1/media?purpose=event`), `startsAt`, `endsAt`, `place`, `mapPlaceId`, `description`, `organizer`. Даты: конец позже начала (`events.endBeforeStart`), не дольше 14 дней (`events.tooLong`), начало не дальше чем через год (`events.tooFar`), событие ещё не закончилось (`events.alreadyOver`). Перенос начала сдвигает напоминания «за N», своё время не трогает. Удаление убирает «Пойду», напоминания и уведомления о событии |
 
-Таблицы: `events` (id, title, category, cover_url, starts_at, place, description, organizer, created_by, created_at) и `event_attendees` (event_id, profile_id, created_at); `created_by` наружу не отдаётся.
+Лимиты: «Пойду» и «Напомнить» вместе — 30 запросов в минуту на человека, изменения событий админом — 20 в минуту (429).
+
+Напоминания отправляет сервер раз в минуту (`sendDueReminders` в фоновой уборке): уведомление типа `event_reminder` в колокольчик (в ответе списка `actor: null`, `preview` — название события, `targetId` — событие) и push (в браузер — «Скоро: «название»», на телефон — «Скоро событие» без названия). Закончившимся событиям не напоминаем; выключенный в настройках тип не создаёт ни строки, ни push. Адрес события в приложении — `/catalog/events?eventId=…` (`eventPath` в общих типах; тот же адрес у ссылки «Поделиться» и у push).
+
+Таблицы: `events` (id, title, category, cover_media_id, starts_at, ends_at, place, map_place_id, description, organizer, created_by, created_at), `event_attendees` (event_id, profile_id, created_at) и `event_reminders` (event_id, profile_id, preset, remind_at, sent_at, created_at); `created_by` наружу не отдаётся. Демо-события для разработки добавляет команда `pnpm events:demo` (от имени `admin@example.com`, обычными запросами); сам сервер событий не добавляет.
 
 В ответах профиля никогда нет `personaId` и ника комнат.
 

@@ -10,6 +10,10 @@ const item = (patch: Partial<NotificationItem>): Pick<NotificationItem, 'type' |
 describe('текст уведомления', () => {
   beforeEach(() => setLanguage('ru'));
 
+  it('напоминание Афиши — от «Афиши», а не от человека', () => {
+    expect(notificationText(item({ type: 'event_reminder', actor: null }))).toBe('Афиша напоминает о событии');
+  });
+
   it('один человек', () => {
     expect(notificationText(item({}))).toBe('Анна Соколова прокомментировал(а) вашу публикацию');
     expect(notificationParts(item({ type: 'friend_request' }))).toEqual({ who: 'Анна Соколова', action: 'хочет добавить вас в друзья' });

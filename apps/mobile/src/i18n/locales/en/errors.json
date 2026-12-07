@@ -65,7 +65,15 @@
     "gifsUnavailable": "GIFs are unavailable right now. Please try again later"
   },
   "events": {
-    "notFound": "Event not found"
+    "notFound": "Event not found",
+    "ended": "This event is already over",
+    "started": "The event has already started — too late for a reminder",
+    "reminderPast": "This time has already passed",
+    "reminderAfterStart": "The reminder must be before the event starts",
+    "endBeforeStart": "The event must end after it starts",
+    "tooLong": "An event can't last longer than two weeks",
+    "tooFar": "An event can be added no more than a year ahead",
+    "alreadyOver": "This event has already ended"
   },
   "forum": {
     "bestAnswerAuthorOnly": "Only the person who asked can mark the best answer",
