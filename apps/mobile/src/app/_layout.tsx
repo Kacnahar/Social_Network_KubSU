@@ -45,6 +45,7 @@ function Navigation() {
         <Stack.Screen name="signup" />
         <Stack.Screen name="login" />
         <Stack.Screen name="verify" />
+        <Stack.Screen name="forgot-password" options={{ animation: 'slide_from_right' }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && !hasProfile}>
         <Stack.Screen name="profile/setup" />

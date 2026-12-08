@@ -59,6 +59,20 @@ export type LoginHistory = z.infer<typeof loginHistorySchema>;
 export const endSessionsResponseSchema = z.object({ ended: z.number().int() });
 export type EndSessionsResponse = z.infer<typeof endSessionsResponseSchema>;
 
+// «Активные сеансы»: мои устройства. place — IP, скрытый наполовину; current — это устройство
+export const accountSessionSchema = z.object({
+  // Метка сеанса (не сам его идентификатор) — для «Завершить»
+  id: z.string(),
+  // null — сеанс начат до того, как сервер стал запоминать устройство
+  device: z.string().nullable(),
+  place: z.string().nullable(),
+  lastActiveAt: z.iso.datetime(),
+  current: z.boolean(),
+});
+export type AccountSession = z.infer<typeof accountSessionSchema>;
+export const accountSessionsResponseSchema = z.object({ sessions: z.array(accountSessionSchema) });
+export type AccountSessionsResponse = z.infer<typeof accountSessionsResponseSchema>;
+
 export const LOGIN_HISTORY_MAX = 50;
 // Сколько минут после последнего действия человек считается «в сети»
 export const ONLINE_MINUTES = 5;

@@ -55,7 +55,11 @@
     "other": "Other",
     "question": "What's wrong with this post?",
     "describeLabel": "Describe the problem",
-    "describePlaceholder": "A few words"
+    "describePlaceholder": "A few words",
+    "question_profile": "What’s wrong with this profile?",
+    "question_ad": "What’s wrong with this listing?",
+    "question_forumTopic": "What’s wrong with this topic?",
+    "question_forumMessage": "What’s wrong with this message?"
   },
   "list": {
     "loadFailed": "Couldn't load the feed",

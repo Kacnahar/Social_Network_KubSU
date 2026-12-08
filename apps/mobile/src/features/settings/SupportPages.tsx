@@ -3,22 +3,44 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { t } from '../../i18n';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Button, Field } from '../../ui/components';
+import { useSignedIn } from '../../lib/session';
+import { useFail } from '../../lib/useFail';
+import { Button, ErrorText, Field } from '../../ui/components';
 import { showToast } from '../../ui/toastStore';
 import { radius, type, useColors } from '../../ui/theme';
 import { PressRemove } from './PressRemove';
 import { Note, PickRow, Section } from './parts';
 import { supportReplyTime, SUPPORT_SUBJECTS } from './settingsContent';
+import { sendSupportRequest } from './supportApi';
 
 const MAX_SHOTS = 3;
 
-// Форма обращения: тема (всплывающее меню), текст, скриншоты, «Отправить». TODO backend: отправка пока только показывает уведомление
+// Форма обращения: тема (всплывающее меню), текст, скриншоты, «Отправить». Обращение сохраняет сервер;
+// «Отправлено» — только после его ответа, ошибка (в том числе «Слишком часто, попробуйте позже») — под кнопкой
 export function SupportForm({ kind }: { kind: 'support' | 'report' }) {
   const router = useRouter();
   const colors = useColors();
   const [subject, setSubject] = useState('account');
   const [text, setText] = useState('');
   const [shots, setShots] = useState<string[]>([]);
+  const { token } = useSignedIn();
+  const fail = useFail();
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const send = async () => {
+    setError(null);
+    setSending(true);
+    try {
+      await sendSupportRequest(token, { kind: kind === 'report' ? 'problem' : 'support', subject, text: text.trim() }, shots);
+      showToast(t('settings.support.sent'));
+      if (router.canGoBack()) router.back();
+      else router.replace('/settings');
+    } catch (caught) {
+      setError(await fail(caught));
+      setSending(false);
+    }
+  };
 
   const attach = async () => {
     if (shots.length >= MAX_SHOTS) return showToast(t('settings.support.maxShots', { max: MAX_SHOTS }));
@@ -51,15 +73,8 @@ export function SupportForm({ kind }: { kind: 'support' | 'report' }) {
         ) : null}
         <Button variant="secondary" size="compact" square title={t('settings.support.attach')} onPress={() => void attach()} />
       </View>
-      <Button
-        title={t('common.send')}
-        disabled={text.trim() === ''}
-        onPress={() => {
-          // TODO backend: здесь будет отправка обращения на сервер
-          showToast(t('settings.support.sent'));
-          router.back();
-        }}
-      />
+      {error ? <ErrorText>{error}</ErrorText> : null}
+      <Button title={t('common.send')} disabled={text.trim() === ''} loading={sending} onPress={() => void send()} />
       <Note>{supportReplyTime()}</Note>
     </View>
   );

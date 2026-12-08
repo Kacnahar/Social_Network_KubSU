@@ -88,6 +88,10 @@ export async function request<T>(path: string, schema: z.ZodType<T>, options: Re
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const parsed = errorResponseSchema.safeParse(json);
+    // Лимит частоты действий (посты, лайки, жалобы…) — свой короткий текст «Слишком часто, попробуйте позже»
+    if (response.status === 429 && parsed.success && parsed.data.error.key === 'common.tooOften') {
+      throw new ApiError('too_many_requests', serverErrorText(parsed.data.error));
+    }
     if (response.status === 429) {
       const minutes = parsed.success ? parsed.data.error.params?.minutes : undefined;
       throw new ApiError(parsed.success ? parsed.data.error.code : 'too_many_requests', rateLimitText(minutes));
@@ -114,6 +118,14 @@ export const authVerify = (email: string, code: string): Promise<string> =>
 // Вход по почте и паролю
 export const authLogin = (email: string, password: string): Promise<string> =>
   request('/auth/login', authVerifyResponseSchema, { method: 'POST', body: { email, password } }).then((response) => response.token);
+
+// «Забыли пароль?»: шаг 1 — код на почту (ответ одинаковый, есть такой аккаунт или нет)
+export const passwordResetStart = (email: string): Promise<AuthStartResponse> =>
+  request('/auth/password/reset/start', authStartResponseSchema, { method: 'POST', body: { email } });
+
+// Шаг 2 — код и новый пароль; все старые сеансы завершаются, в ответ новый сеанс (человек сразу входит)
+export const passwordReset = (email: string, code: string, newPassword: string): Promise<string> =>
+  request('/auth/password/reset', authVerifyResponseSchema, { method: 'POST', body: { email, code, newPassword } }).then((response) => response.token);
 
 // Вход гостем без регистрации: сервер сразу выдаёт токен, смотреть можно, менять нельзя
 export const authGuest = (): Promise<string> =>

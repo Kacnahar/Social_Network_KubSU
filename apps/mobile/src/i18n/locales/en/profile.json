@@ -152,7 +152,6 @@
     "unblockMessage": "This person will be able to see your posts and message you again",
     "shareMessage": "Profile on the student social network: {{name}}",
     "moreActions": "More actions",
-    "reportSoon": "Reporting profiles is coming soon. For now, you can report a post via “…” on the post",
     "notFound": "User not found",
     "loadFailed": "Couldn't load"
   },

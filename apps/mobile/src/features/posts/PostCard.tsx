@@ -73,7 +73,9 @@ export function PostCard({ post, now, expanded = false, onChanged, onDeleted }: 
       const result = await (next ? likePost(token, post.postId) : unlikePost(token, post.postId));
       onChanged({ ...post, likeCount: result.likeCount, likedByMe: result.likedByMe });
     } catch (caught) {
-      setError(await fail(caught));
+      // Ошибку лайка (например, «Слишком часто, попробуйте позже») — коротким уведомлением
+      const message = await fail(caught);
+      if (message !== null) showToast(message);
     } finally {
       setLiking(null);
     }

@@ -25,10 +25,11 @@ export const reportText = (reason: ReportReason, details: string): string => {
   return reason === OTHER && details.trim() ? `${label}: ${details.trim()}` : label;
 };
 
-type Props = { visible: boolean; loading?: boolean; error?: string | null; onSend: (reason: string) => void; onCancel: () => void };
+// onSend: текст одной строкой («Другое: текст») и отдельно причина (по-русски, для админов) и свой текст
+type Props = { visible: boolean; question?: string; loading?: boolean; error?: string | null; onSend: (reason: string, parts: { reason: string; details: string }) => void; onCancel: () => void };
 
 // Компактное окно жалобы: выбрать причину; у «Другое» появляется поле для текста
-export function ReportDialog({ visible, loading = false, error = null, onSend, onCancel }: Props) {
+export function ReportDialog({ visible, question, loading = false, error = null, onSend, onCancel }: Props) {
   const colors = useColors();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState('');
@@ -48,7 +49,7 @@ export function ReportDialog({ visible, loading = false, error = null, onSend, o
           <Text accessibilityRole="header" style={[type.title, styles.center, { color: colors.text }]}>
             {t('common.report')}
           </Text>
-          <Text style={[type.subhead, styles.center, { color: colors.muted }]}>{t('feed.report.question')}</Text>
+          <Text style={[type.subhead, styles.center, { color: colors.muted }]}>{question ?? t('feed.report.question')}</Text>
           <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
             {REPORT_REASONS.map((item, index) => (
               <Pressable
@@ -86,7 +87,7 @@ export function ReportDialog({ visible, loading = false, error = null, onSend, o
               <Button square variant="secondary" title={t('common.cancel')} onPress={onCancel} disabled={loading} />
             </View>
             <View style={styles.button}>
-              <Button square title={t('common.send')} onPress={() => reason && onSend(reportText(reason, details))} disabled={!ready} loading={loading} />
+              <Button square title={t('common.send')} onPress={() => reason && onSend(reportText(reason, details), { reason: t(REASON_KEY[reason], { lng: 'ru' }), details: reason === OTHER ? details.trim() : '' })} disabled={!ready} loading={loading} />
             </View>
           </View>
         </View>

@@ -43,10 +43,12 @@ type Props = {
   // ❤️ — настоящий лайк сообщения
   onLike: (reply: Reply) => void;
   onDelete: (reply: Reply) => void;
+  // «Пожаловаться»: окно причин и отправка на сервер — у экрана темы
+  onReport: (reply: Reply) => void;
 };
 
 // Сообщение чата: пузырь (мои справа, чужие слева), цитата, реакции; свайп вправо или долгое нажатие — «Ответить» и другое
-export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, canMark, appear, highlighted, onReply, onJump, onMarkBest, onInvite, onOpenFile, onLike, onDelete }: Props) {
+export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, canMark, appear, highlighted, onReply, onJump, onMarkBest, onInvite, onOpenFile, onLike, onDelete, onReport }: Props) {
   const colors = useColors();
   const reduceMotion = useReduceMotion();
   const text = reply.text.trim();
@@ -59,7 +61,6 @@ export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, 
   const react = (emoji: string) => (emoji === LIKE_REACTION ? onLike(reply) : toggleReaction(reply.replyId, emoji));
   const anchor = useAnchor();
   const [menuAt, setMenuAt] = useState<Rect | null>(null);
-  const [reported, setReported] = useState(false);
 
   const bubbleColor = mine ? colors.primary : colors.surfaceSecondary;
   const textColor = mine ? colors.onPrimary : colors.textPrimary;
@@ -269,15 +270,14 @@ export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, 
             }}
           />
         ) : null}
-        {!mine && !reported ? (
+        {!mine ? (
           <PopoverItem
             compact
             title={t('common.report')}
             icon={<FlagIcon color={colors.textPrimary} />}
             onPress={() => {
               close();
-              if (canReact) setReported(true);
-              else onInvite();
+              onReport(reply);
             }}
           />
         ) : null}

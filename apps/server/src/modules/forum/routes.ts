@@ -2,6 +2,8 @@
 // создавать темы — подтверждённый студент, преподаватель и админ. Работают только с открытым профилем;
 // ника комнат и personaId здесь не бывает.
 
+import { contentReportRequestSchema } from '@app/shared';
+import { hitLimit } from '../../core/limits';
 import {
   API_PREFIX,
   FORUM_FILE_MAX_BYTES,
@@ -41,6 +43,8 @@ import {
   listTopics,
   readForumFile,
   setBestMessage,
+  reportMessage,
+  reportTopic,
   setMessageLike,
   setTopicLike,
   topicAuthorFor,
@@ -90,6 +94,7 @@ export function registerForumRoutes(app: FastifyInstance, { db, config, media, b
     const accountId = await accountOf(request);
     const me = await requireProfile(db, accountId, 'publish', 'new');
     if (!(await canCreateTopic(accountId))) throw new ApiError(403, 'forbidden', 'Темы создают подтверждённые студенты и преподаватели', 'forum.createVerifiedOnly');
+    hitLimit('forumTopic', accountId);
     return createTopic(db, me, accountId, createForumTopicRequestSchema.parse(request.body), allowDevLifetime);
   });
 
@@ -175,6 +180,25 @@ export function registerForumRoutes(app: FastifyInstance, { db, config, media, b
       .send(file.data);
   });
 
+  // Жалобы на тему и сообщение: студент и преподаватель (гость только смотрит). Повторная не дублируется
+  app.post<{ Params: { topicId: string } }>(`${FORUM}/topics/:topicId/report`, async (request): Promise<OkResponse> => {
+    const accountId = await accountOf(request);
+    const me = await requireProfile(db, accountId, 'react');
+    const input = contentReportRequestSchema.parse(request.body ?? {});
+    hitLimit('report', accountId);
+    await reportTopic(db, me, idParam.parse(request.params.topicId), input);
+    return { ok: true };
+  });
+
+  app.post<{ Params: { messageId: string } }>(`${FORUM}/messages/:messageId/report`, async (request): Promise<OkResponse> => {
+    const accountId = await accountOf(request);
+    const me = await requireProfile(db, accountId, 'react');
+    const input = contentReportRequestSchema.parse(request.body ?? {});
+    hitLimit('report', accountId);
+    await reportMessage(db, me, idParam.parse(request.params.messageId), input);
+    return { ok: true };
+  });
+
   // Лайки темы и сообщения. Снять свой лайк можно и при бане, поставить новый — нельзя
   for (const [method, liked] of [
     ['PUT', true],
@@ -184,7 +208,9 @@ export function registerForumRoutes(app: FastifyInstance, { db, config, media, b
       method,
       url: `${FORUM}/topics/:topicId/like`,
       handler: async (request): Promise<LikeResponse> => {
-        const me = await requireProfile(db, await accountOf(request), 'react', liked ? 'new' : undefined);
+        const accountId = await accountOf(request);
+        const me = await requireProfile(db, accountId, 'react', liked ? 'new' : undefined);
+        hitLimit('like', accountId);
         return setTopicLike(db, me, idParam.parse(request.params.topicId), liked);
       },
     });
@@ -192,7 +218,9 @@ export function registerForumRoutes(app: FastifyInstance, { db, config, media, b
       method,
       url: `${FORUM}/messages/:messageId/like`,
       handler: async (request): Promise<LikeResponse> => {
-        const me = await requireProfile(db, await accountOf(request), 'react', liked ? 'new' : undefined);
+        const accountId = await accountOf(request);
+        const me = await requireProfile(db, accountId, 'react', liked ? 'new' : undefined);
+        hitLimit('like', accountId);
         return setMessageLike(db, me, idParam.parse(request.params.messageId), liked);
       },
     });

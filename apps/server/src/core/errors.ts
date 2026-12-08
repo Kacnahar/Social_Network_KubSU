@@ -26,6 +26,8 @@ export const FILE_TOO_LARGE: ErrorText = { key: 'common.fileTooLarge', message: 
 export const PAYLOAD_TOO_LARGE: ErrorText = { key: 'common.payloadTooLarge', message: 'Слишком большой запрос' };
 export const FILE_TYPE: ErrorText = { key: 'common.fileTypeUnsupported', message: 'Такой тип файла не подходит' };
 export const TOO_MANY_REQUESTS: ErrorText = { key: 'common.tooManyRequests', message: 'Слишком много запросов. Подождите минуту' };
+// Лимиты частоты действий (core/limits.ts): посты, комментарии, лайки, жалобы и т. п.
+export const TOO_OFTEN: ErrorText = { key: 'common.tooOften', message: 'Слишком часто, попробуйте позже' };
 export const INTERNAL: ErrorText = { key: 'common.internalError', message: 'Что-то пошло не так. Попробуйте позже' };
 export const UNAUTHORIZED: ErrorText = { key: 'common.unauthorized', message: 'Нужно войти заново' };
 export const ROUTE_NOT_FOUND: ErrorText = { key: 'common.routeNotFound', message: 'Такого адреса нет' };

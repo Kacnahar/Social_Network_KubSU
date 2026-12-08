@@ -12,6 +12,7 @@ export * from './core/push';
 export * from './core/notifications';
 export * from './core/search';
 export * from './core/roles';
+export * from './core/reports';
 
 // Модуль «Голосовые комнаты»
 export * from './rooms/moderation';

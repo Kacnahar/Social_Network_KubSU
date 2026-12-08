@@ -143,11 +143,22 @@ function connect(): void {
     if (socket === ws) socket = null;
     connected.set(false);
     // 4001 — сеанс закончился, 4003 — роли недоступно: переподключаться бессмысленно
+    if (token && event.code === 4001) sessionEndedHandlers.forEach((handler) => handler());
     if (!token || event.code === 4001 || event.code === 4003) return;
     retryTimer = setTimeout(connect, backoff);
     backoff = Math.min(backoff * 2, MAX_BACKOFF_MS);
   };
   ws.onerror = () => ws.close();
+}
+
+// Сервер закрыл соединение «нужно войти заново» (сеанс завершили на другом устройстве, сменили пароль) —
+// приложение проверяет это обычным запросом и выходит (MessagesLive)
+const sessionEndedHandlers = new Set<() => void>();
+export function onSessionEnded(handler: () => void): () => void {
+  sessionEndedHandlers.add(handler);
+  return () => {
+    sessionEndedHandlers.delete(handler);
+  };
 }
 
 export function startMessagesLive(nextToken: string): void {

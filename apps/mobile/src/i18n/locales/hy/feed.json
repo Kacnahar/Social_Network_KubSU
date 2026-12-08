@@ -55,7 +55,11 @@
     "other": "Այլ",
     "question": "Ի՞նչ խնդիր կա այս գրառման հետ",
     "describeLabel": "Նկարագրեք խնդիրը",
-    "describePlaceholder": "Համառոտ նկարագրեք"
+    "describePlaceholder": "Համառոտ նկարագրեք",
+    "question_profile": "Ի՞նչն է սխալ այս պրոֆիլում",
+    "question_ad": "Ի՞նչն է սխալ այս հայտարարության մեջ",
+    "question_forumTopic": "Ի՞նչն է սխալ այս թեմայում",
+    "question_forumMessage": "Ի՞նչն է սխալ այս հաղորդագրության մեջ"
   },
   "list": {
     "loadFailed": "Չհաջողվեց բեռնել լրահոսը",

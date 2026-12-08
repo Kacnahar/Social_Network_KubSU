@@ -62,7 +62,8 @@
     "vote_cooldown": "You can't vote against this person yet",
     "vote_in_progress": "A vote is already in progress in this room",
     "vote_not_possible": "Voting isn't possible right now",
-    "gifsUnavailable": "GIFs are unavailable right now. Please try again later"
+    "gifsUnavailable": "GIFs are unavailable right now. Please try again later",
+    "tooOften": "Too often, please try again later"
   },
   "events": {
     "notFound": "Event not found",
@@ -166,7 +167,9 @@
     "sameMail": "This is your current email",
     "codeExpired": "The code has expired. Request a new one",
     "passwordAlreadySet": "A password is already set — use “Change password”",
-    "registeredOnly": "Available only after signing up"
+    "registeredOnly": "Available only after signing up",
+    "endCurrentSession": "This is your current device — to log out, tap “Log out”",
+    "sessionNotFound": "Session not found"
   },
   "messages": {
     "notFound": "This chat doesn't exist",
@@ -189,5 +192,11 @@
     "editOnlyOwn": "You can only edit your own listing",
     "deleteOnlyOwn": "You can only delete your own listing",
     "typeLocked": "The listing type can't be changed"
+  },
+  "reports": {
+    "self": "You can't report yourself"
+  },
+  "support": {
+    "shotNotFound": "Screenshot not found. Please attach it again"
   }
 }

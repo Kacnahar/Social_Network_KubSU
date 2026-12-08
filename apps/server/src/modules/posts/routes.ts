@@ -1,6 +1,7 @@
 // Запросы МОДУЛЯ «Посты»: посты, лайки, комментарии, жалобы.
 // Работают только с открытым профилем; ника комнат и personaId здесь не бывает.
 
+import { hitLimit } from '../../core/limits';
 import {
   API_PREFIX,
   createCommentRequestSchema,
@@ -56,6 +57,7 @@ export function registerPostsRoutes(app: FastifyInstance, { db, media, bus }: Po
   app.post(POSTS, async (request): Promise<Post> => {
     const accountId = await accountOf(request);
     const me = await requireProfile(db, accountId, 'publish', 'new');
+    hitLimit('post', accountId);
     const input = createPostRequestSchema.parse(request.body);
     return createPost(db, me, accountId, input);
   });
@@ -98,7 +100,9 @@ export function registerPostsRoutes(app: FastifyInstance, { db, media, bus }: Po
       url: `${POSTS}/:postId/like`,
       handler: async (request): Promise<LikeResponse> => {
         // Снять свой лайк можно и при бане, поставить новый — нельзя
-        const me = await requireProfile(db, await accountOf(request), 'react', liked ? 'new' : undefined);
+        const accountId = await accountOf(request);
+        const me = await requireProfile(db, accountId, 'react', liked ? 'new' : undefined);
+        hitLimit('like', accountId);
         return setLike(db, me, idParam.parse(request.params.postId), liked);
       },
     });
@@ -123,7 +127,9 @@ export function registerPostsRoutes(app: FastifyInstance, { db, media, bus }: Po
   );
 
   app.post<{ Params: { postId: string } }>(`${POSTS}/:postId/comments`, async (request): Promise<Comment> => {
-    const me = await requireProfile(db, await accountOf(request), 'react', 'new');
+    const accountId = await accountOf(request);
+    const me = await requireProfile(db, accountId, 'react', 'new');
+    hitLimit('comment', accountId);
     const postId = idParam.parse(request.params.postId);
     const { comment, postAuthorId } = await addComment(db, me, postId, createCommentRequestSchema.parse(request.body));
     // Всем, у кого открыт этот пост
@@ -147,7 +153,9 @@ export function registerPostsRoutes(app: FastifyInstance, { db, media, bus }: Po
       method,
       url: `${POSTS}/comments/:commentId/like`,
       handler: async (request): Promise<LikeResponse> => {
-        const me = await requireProfile(db, await accountOf(request), 'react', liked ? 'new' : undefined);
+        const accountId = await accountOf(request);
+        const me = await requireProfile(db, accountId, 'react', liked ? 'new' : undefined);
+        hitLimit('like', accountId);
         return setCommentLike(db, me, idParam.parse(request.params.commentId), liked);
       },
     });
@@ -156,14 +164,18 @@ export function registerPostsRoutes(app: FastifyInstance, { db, media, bus }: Po
   // ---------- Жалобы: может любой вошедший, включая гостя ----------
 
   app.post<{ Params: { postId: string } }>(`${POSTS}/:postId/report`, async (request): Promise<OkResponse> => {
-    const reporter = await viewerOf(request);
+    const accountId = await accountOf(request);
+    const reporter = await findProfileId(db, accountId);
+    hitLimit('report', accountId);
     const { reason } = reportRequestSchema.parse(request.body ?? {});
     await report(db, reporter, { type: 'post', id: idParam.parse(request.params.postId) }, reason);
     return { ok: true };
   });
 
   app.post<{ Params: { commentId: string } }>(`${POSTS}/comments/:commentId/report`, async (request): Promise<OkResponse> => {
-    const reporter = await viewerOf(request);
+    const accountId = await accountOf(request);
+    const reporter = await findProfileId(db, accountId);
+    hitLimit('report', accountId);
     const { reason } = reportRequestSchema.parse(request.body ?? {});
     await report(db, reporter, { type: 'comment', id: idParam.parse(request.params.commentId) }, reason);
     return { ok: true };

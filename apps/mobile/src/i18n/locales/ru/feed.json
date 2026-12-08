@@ -57,7 +57,11 @@
     "other": "Другое",
     "question": "Что не так с этим постом?",
     "describeLabel": "Опишите, что не так",
-    "describePlaceholder": "Опишите коротко"
+    "describePlaceholder": "Опишите коротко",
+    "question_profile": "Что не так с этим профилем?",
+    "question_ad": "Что не так с этим объявлением?",
+    "question_forumTopic": "Что не так с этой темой?",
+    "question_forumMessage": "Что не так с этим сообщением?"
   },
   "list": {
     "loadFailed": "Не получилось загрузить ленту",

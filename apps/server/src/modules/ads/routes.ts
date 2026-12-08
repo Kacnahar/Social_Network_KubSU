@@ -1,6 +1,8 @@
 // Запросы МОДУЛЯ «Объявления». Смотреть может любой вошедший, в том числе гость; публиковать — студент
 // и преподаватель (право publish); менять и удалять — автор или админ. Ника комнат и personaId здесь не бывает.
 
+import { contentReportRequestSchema } from '@app/shared';
+import { hitLimit } from '../../core/limits';
 import { AD_PAGE_SIZE, AD_SORT_IDS, AD_STATS_PERIODS, API_PREFIX, adFiltersSchema, saveAdRequestSchema, type AdData, type AdStats, type AdStatsPeriod, type AdsPage, type MyAdsPage, type OkResponse } from '@app/shared';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -13,7 +15,7 @@ import type { MediaStorage } from '../../core/media/storage';
 import { findProfileId, requireProfile } from '../../core/profile/service';
 import { perMinuteLimit } from '../../core/rateLimit';
 import type { Db } from '../../db/client';
-import { AD_LIST_LIMIT_MAX, adStats, createAd, deleteAd, getAd, listAds, listFavorites, listMyAds, renewAd, setFavorite, updateAd, type Viewer } from './service';
+import { AD_LIST_LIMIT_MAX, adStats, createAd, deleteAd, getAd, listAds, listFavorites, listMyAds, renewAd, reportAd, setFavorite, updateAd, type Viewer } from './service';
 
 const idParam = z.uuid();
 const pageQuerySchema = z.object({ offset: z.coerce.number().int().min(0).max(5000).default(0) });
@@ -98,6 +100,16 @@ export function registerAdsRoutes(app: FastifyInstance, { db, config, media }: {
     const me = await requireProfile(db, accountId, 'react');
     favoriteLimit(accountId);
     await setFavorite(db, { ...(await viewerOf(accountId)), profileId: me.profileId }, idParam.parse(request.params.adId), false);
+    return { ok: true };
+  });
+
+  // Жалоба на объявление: студент и преподаватель (гость только смотрит). Повторная не дублируется
+  app.post<{ Params: { adId: string } }>(`${ADS}/:adId/report`, async (request): Promise<OkResponse> => {
+    const accountId = await accountOf(request);
+    const me = await requireProfile(db, accountId, 'react');
+    const input = contentReportRequestSchema.parse(request.body ?? {});
+    hitLimit('report', accountId);
+    await reportAd(db, { ...(await viewerOf(accountId)), profileId: me.profileId }, idParam.parse(request.params.adId), input);
     return { ok: true };
   });
 
