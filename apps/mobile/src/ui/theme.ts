@@ -71,6 +71,7 @@ const palette = {
     live: base.light.primary,
     danger: special.error,
     dangerTint: 'rgba(239,68,68,0.10)',
+    onDanger: '#FFFFFF',
     // Светлая тема: мягкие тени
     shadow: 'rgba(17,17,17,0.10)',
     scrim: 'rgba(17,17,17,0.40)',
@@ -96,6 +97,7 @@ const palette = {
     live: base.dark.primary,
     danger: special.error,
     dangerTint: 'rgba(239,68,68,0.18)',
+    onDanger: '#FFFFFF',
     // Тёмная тема: вместо теней — тонкие границы
     shadow: 'transparent',
     scrim: 'rgba(0,0,0,0.60)',
@@ -137,6 +139,8 @@ export const type = {
   footnote: { fontSize: 13, lineHeight: 18, fontWeight: '400', letterSpacing: 0 },
   // Самый мелкий текст: подписи под вкладками нижнего меню
   caption: { fontSize: 10, lineHeight: 13, fontWeight: '500', letterSpacing: -0.1 },
+  // Число в кружке-счётчике непрочитанного
+  badge: { fontSize: 11, lineHeight: 14, fontWeight: '700', letterSpacing: 0 },
 } satisfies Record<string, TextStyle>;
 
 // control — аккуратно скруглённые маленькие кнопки и бейджи (тонкие кнопки профиля, бейдж роли)

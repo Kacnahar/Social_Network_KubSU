@@ -102,7 +102,7 @@ export default function FriendsOfScreen() {
         ) : state.status === 'error' ? (
           <View style={styles.center}>
             <Text style={[type.body, styles.centerText, { color: colors.textSecondary }]}>{state.message || t('profile.friendsOf.loadFailed')}</Text>
-            <Button title={t('common.retry')} variant="secondary" onPress={() => { setState({ status: 'loading' }); void load(); }} />
+            <Button variant="secondary" size="compact" square title={t('common.retry')} onPress={() => { setState({ status: 'loading' }); void load(); }} />
           </View>
         ) : state.status === 'private' ? (
           <View style={styles.center}>

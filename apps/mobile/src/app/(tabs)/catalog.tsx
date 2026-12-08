@@ -13,6 +13,7 @@ import { useTopics } from '../../features/forum/store';
 import { TopicRow } from '../../features/forum/TopicRow';
 import { t } from '../../i18n';
 import { Screen, Title } from '../../ui/components';
+import { EmptyState } from '../../ui/EmptyState';
 import { SearchField } from '../../ui/SearchField';
 import { type, useColors } from '../../ui/theme';
 
@@ -41,18 +42,18 @@ export default function CatalogScreen() {
 
       {searching ? (
         nothing ? (
-          <Text style={[type.body, styles.empty, { color: colors.muted }]}>{t('catalog.nothingFound')}</Text>
+          <EmptyState title={t('catalog.nothingFound')} />
         ) : (
           <View style={styles.results}>
             {adsFound.length > 0 ? <Text style={[type.headline, { color: colors.text }]}>{t('catalog.sections.ads')}</Text> : null}
             {adsFound.map((ad) => (
               <AdRow key={ad.adId} ad={ad} now={now} showSection onPress={() => openAd(ad)} />
             ))}
-            {topicsFound.length > 0 ? <Text style={[type.headline, { color: colors.text }]}>{t('catalog.sections.forum')}</Text> : null}
+            {topicsFound.length > 0 ? <Text style={[type.headline, adsFound.length > 0 && styles.groupGap, { color: colors.text }]}>{t('catalog.sections.forum')}</Text> : null}
             {topicsFound.map((topic) => (
               <TopicRow key={topic.topicId} topic={topic} now={now} onPress={() => router.push('/catalog/forum')} />
             ))}
-            {eventsFound.length > 0 ? <Text style={[type.headline, { color: colors.text }]}>{t('catalog.sections.events')}</Text> : null}
+            {eventsFound.length > 0 ? <Text style={[type.headline, adsFound.length + topicsFound.length > 0 && styles.groupGap, { color: colors.text }]}>{t('catalog.sections.events')}</Text> : null}
             {eventsFound.map((event) => (
               <EventRow key={event.eventId} event={event} onPress={() => router.push({ pathname: '/catalog/events', params: { eventId: event.eventId } })} />
             ))}
@@ -72,5 +73,5 @@ export default function CatalogScreen() {
 const styles = StyleSheet.create({
   cards: { gap: 12 },
   results: { gap: 4 },
-  empty: { textAlign: 'center', paddingVertical: 36 },
+  groupGap: { marginTop: 16 },
 });

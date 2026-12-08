@@ -154,30 +154,30 @@ export function ChatComposer({ replyTo, editing, peerName, onCancelReply, onCanc
         <View style={styles.quote}>
           <View style={[styles.quoteBar, { backgroundColor: colors.primary }]} />
           <View style={styles.quoteText}>
-            <Text numberOfLines={1} style={[type.footnote, { color: colors.textPrimary, fontWeight: '700' }]}>
+            <Text numberOfLines={1} style={[type.footnote, { color: colors.text, fontWeight: '700' }]}>
               {t('messages.composer.editing')}
             </Text>
-            <Text numberOfLines={1} style={[type.footnote, { color: colors.textSecondary }]}>
+            <Text numberOfLines={1} style={[type.footnote, { color: colors.muted }]}>
               {editing.text}
             </Text>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={t('messages.composer.cancelEdit')} hitSlop={16} onPress={onCancelEdit} style={styles.quoteClose}>
-            <CloseIcon color={colors.textSecondary} size={12} />
+            <CloseIcon color={colors.muted} size={12} />
           </Pressable>
         </View>
       ) : replyTo ? (
         <View style={styles.quote}>
           <View style={[styles.quoteBar, { backgroundColor: colors.primary }]} />
           <View style={styles.quoteText}>
-            <Text numberOfLines={1} style={[type.footnote, { color: colors.textPrimary, fontWeight: '700' }]}>
+            <Text numberOfLines={1} style={[type.footnote, { color: colors.text, fontWeight: '700' }]}>
               {t('messages.composer.replyTo', { name: replyTo.mine ? t('messages.composer.replyToSelf') : peerName })}
             </Text>
-            <Text numberOfLines={1} style={[type.footnote, { color: colors.textSecondary }]}>
+            <Text numberOfLines={1} style={[type.footnote, { color: colors.muted }]}>
               {previewOf(replyTo)}
             </Text>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={t('messages.composer.cancelReply')} hitSlop={16} onPress={onCancelReply} style={styles.quoteClose}>
-            <CloseIcon color={colors.textSecondary} size={12} />
+            <CloseIcon color={colors.muted} size={12} />
           </Pressable>
         </View>
       ) : null}
@@ -186,19 +186,19 @@ export function ChatComposer({ replyTo, editing, peerName, onCancelReply, onCanc
         <View style={styles.gif}>
           <GifPreview gif={gif} width={120} />
           <Pressable accessibilityRole="button" accessibilityLabel={t('messages.composer.removeGif')} hitSlop={12} onPress={() => setGif(null)} style={[styles.gifClose, { backgroundColor: colors.card }]}>
-            <CloseIcon color={colors.textPrimary} size={10} />
+            <CloseIcon color={colors.text} size={10} />
           </Pressable>
         </View>
       ) : null}
       <View style={[styles.box, { backgroundColor: colors.fill }]}>
         {editing ? (
           <View style={styles.side}>
-            <PencilIcon color={colors.textSecondary} size={18} />
+            <PencilIcon color={colors.muted} size={18} />
           </View>
         ) : (
           <View ref={anchor.ref} collapsable={false}>
             <Pressable accessibilityRole="button" accessibilityLabel={t('messages.composer.attach')} hitSlop={SLOP} onPress={() => anchor.measure(setMenuAt)} style={({ pressed }) => [styles.side, { opacity: pressed ? 0.5 : 1 }]}>
-              <PaperclipIcon color={colors.textSecondary} />
+              <PaperclipIcon color={colors.muted} />
             </Pressable>
           </View>
         )}
@@ -223,7 +223,7 @@ export function ChatComposer({ replyTo, editing, peerName, onCancelReply, onCanc
         </View>
         {!editing ? (
           <Pressable accessibilityRole="button" accessibilityLabel="GIF" hitSlop={SLOP} onPress={() => setGifOpen(true)} style={({ pressed }) => [styles.side, { opacity: gif ? 0.4 : pressed ? 0.5 : 1 }]}>
-            <Text style={[type.footnote, { color: colors.textSecondary, fontWeight: '900', letterSpacing: 0.3 }]}>GIF</Text>
+            <Text style={[type.footnote, { color: colors.muted, fontWeight: '900', letterSpacing: 0.3 }]}>GIF</Text>
           </Pressable>
         ) : null}
         {canSend || editing ? (
@@ -232,15 +232,15 @@ export function ChatComposer({ replyTo, editing, peerName, onCancelReply, onCanc
           </Pressable>
         ) : (
           <Pressable accessibilityRole="button" accessibilityLabel={t('messages.composer.voice')} hitSlop={SLOP} onPress={() => showToast(t('messages.composer.voiceSoon'))} style={({ pressed }) => [styles.send, { opacity: pressed ? 0.5 : 1 }]}>
-            <MicIcon color={colors.textSecondary} />
+            <MicIcon color={colors.muted} />
           </Pressable>
         )}
       </View>
 
       <Popover visible={menuAt !== null} anchor={menuAt} onClose={closeMenu}>
-        <PopoverItem compact first title={t('messages.composer.photo')} icon={<GalleryIcon color={colors.textPrimary} />} onPress={() => { closeMenu(); void pickPhotos(false); }} />
-        <PopoverItem compact title={t('messages.composer.camera')} icon={<CameraIcon color={colors.textPrimary} />} onPress={() => { closeMenu(); void pickPhotos(true); }} />
-        <PopoverItem compact title={t('messages.composer.file')} icon={<PaperclipIcon color={colors.textPrimary} size={20} />} onPress={() => { closeMenu(); void pickFiles(); }} />
+        <PopoverItem compact first title={t('messages.composer.photo')} icon={<GalleryIcon color={colors.text} />} onPress={() => { closeMenu(); void pickPhotos(false); }} />
+        <PopoverItem compact title={t('messages.composer.camera')} icon={<CameraIcon color={colors.text} />} onPress={() => { closeMenu(); void pickPhotos(true); }} />
+        <PopoverItem compact title={t('messages.composer.file')} icon={<PaperclipIcon color={colors.text} size={20} />} onPress={() => { closeMenu(); void pickFiles(); }} />
       </Popover>
       <GifSheet
         visible={gifOpen}

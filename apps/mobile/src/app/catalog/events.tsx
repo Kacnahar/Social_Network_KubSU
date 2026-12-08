@@ -109,7 +109,7 @@ export default function EventsScreen() {
           ) : state.status === 'error' ? (
             <View style={styles.empty}>
               <ErrorText>{state.message}</ErrorText>
-              <Button variant="secondary" title={t('common.retry')} onPress={retry} />
+              <Button variant="secondary" size="compact" square title={t('common.retry')} onPress={retry} />
             </View>
           ) : (
             <Text style={[type.body, styles.emptyText, { color: colors.muted }]}>{filtering ? t('common.nothingFound') : t('catalog.events.empty')}</Text>

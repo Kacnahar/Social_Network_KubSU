@@ -113,7 +113,7 @@ export default function SearchScreen() {
         ) : state.status === 'error' ? (
           <View style={styles.empty}>
             <Text style={[type.body, styles.centerText, { color: colors.textSecondary }]}>{state.message}</Text>
-            <Button title={t('common.retry')} variant="secondary" onPress={() => void load()} />
+            <Button variant="secondary" size="compact" square title={t('common.retry')} onPress={() => void load()} />
           </View>
         ) : (
           <FlatList

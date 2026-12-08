@@ -43,7 +43,7 @@ export default function StoriesScreen() {
       <StatusBar style="auto" />
       <Title>{state.status === 'error' ? t('stories.profile.loadFailed') : t('stories.profile.empty')}</Title>
       {state.status === 'error' ? <Body muted>{state.message}</Body> : null}
-      {state.status === 'error' ? <Button title={t('common.retry')} onPress={() => void load()} /> : null}
+      {state.status === 'error' ? <Button variant="secondary" size="compact" square title={t('common.retry')} onPress={() => void load()} /> : null}
       <Button variant={state.status === 'error' ? 'plain' : 'primary'} title={t('common.close')} onPress={close} />
     </Screen>
   );

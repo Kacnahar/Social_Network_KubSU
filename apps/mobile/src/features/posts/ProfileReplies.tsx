@@ -80,7 +80,7 @@ export function ProfileReplies({ profileId, isMine }: { profileId: string; isMin
       <View style={styles.notice}>
         <Text style={[type.headline, styles.center, { color: colors.text }]}>{t('profile.repliesList.loadFailed')}</Text>
         <ErrorText>{state.message}</ErrorText>
-        <Button variant="secondary" title={t('common.retry')} onPress={retry} />
+        <Button variant="secondary" size="compact" square title={t('common.retry')} onPress={retry} />
       </View>
     );
   }

@@ -134,7 +134,7 @@ export function NotificationsScreen() {
 
   const right = hasUnread ? (
     <Pressable accessibilityRole="button" onPress={() => void readAll()} hitSlop={8} style={({ pressed }) => [styles.readAll, { opacity: pressed ? 0.4 : 1 }]}>
-      <Text numberOfLines={2} style={[type.subhead, styles.readAllText, { color: colors.text }]}>
+      <Text numberOfLines={1} style={[type.subhead, styles.readAllText, { color: colors.text }]}>
         {t('feed.notifications.readAll')}
       </Text>
     </Pressable>
@@ -175,7 +175,7 @@ export function NotificationsScreen() {
 }
 
 const styles = StyleSheet.create({
-  readAll: { minHeight: 44, maxWidth: 120, justifyContent: 'center', alignItems: 'flex-end' },
+  readAll: { minHeight: 44, maxWidth: 120, flexShrink: 0, justifyContent: 'center', alignItems: 'flex-end' },
   readAllText: { textAlign: 'right', fontWeight: '600' },
   list: { flex: 1 },
   content: { paddingBottom: 28 },

@@ -363,7 +363,7 @@ export function CommentList({ comments, now, canReact, onReply, postAuthorId, hi
       {state.status === 'error' ? (
         <View style={styles.notice}>
           <ErrorText>{state.message}</ErrorText>
-          <Button variant="secondary" title={t('common.retry')} onPress={() => void comments.load()} />
+          <Button variant="secondary" size="compact" square title={t('common.retry')} onPress={() => void comments.load()} />
         </View>
       ) : null}
       {state.status === 'ready' && tree.length === 0 ? (

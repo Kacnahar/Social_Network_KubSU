@@ -1,8 +1,8 @@
 import type { CannotWriteReason, Conversation, DirectMessage, MessageAttachment, SendMessageRequest } from '@app/shared';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openProfile, openStories, RingAvatar, useStoryRings } from './people';
 import { uploadMedia } from '../../lib/api';
 import { checkPhoto, readPhoto } from '../../lib/photo';
@@ -63,6 +63,14 @@ export function ChatScreen() {
   const { chatId, adId } = useLocalSearchParams<{ chatId: string; adId?: string }>();
   const router = useRouter();
   const colors = useColors();
+  const insets = useSafeAreaInsets();
+  // Пока клавиатура открыта, нижний отступ жеста не нужен: полосу закрывает она
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboardOpen(true));
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardOpen(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
   const fail = useFail();
   const { token } = useSignedIn();
   const rings = useStoryRings();
@@ -363,7 +371,7 @@ export function ChatScreen() {
   if (load.status === 'loading' && !conversation) {
     return (
       <View style={[styles.fill, styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator color={colors.textSecondary} />
+        <ActivityIndicator color={colors.muted} />
       </View>
     );
   }
@@ -373,8 +381,8 @@ export function ChatScreen() {
         <SafeAreaView style={styles.fill} edges={['top']}>
           <BackButton onPress={back} />
           <View style={styles.errorBox}>
-            <Text style={[type.subhead, styles.centerText, { color: colors.textSecondary }]}>{load.status === 'error' ? load.message : t('errors.messages.notFound')}</Text>
-            <Button title={t('common.retry')} variant="secondary" onPress={() => void loadAll(false)} />
+            <Text style={[type.subhead, styles.centerText, { color: colors.muted }]}>{load.status === 'error' ? load.message : t('errors.messages.notFound')}</Text>
+            <Button variant="secondary" size="compact" square title={t('common.retry')} onPress={() => void loadAll(false)} />
           </View>
         </SafeAreaView>
       </View>
@@ -390,18 +398,18 @@ export function ChatScreen() {
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
-      <SafeAreaView style={styles.fill} edges={['top', 'bottom']}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.fill}>
+      <SafeAreaView style={styles.fill} edges={['top']}>
+        <KeyboardAvoidingView behavior="padding" style={[styles.fill, { paddingBottom: keyboardOpen ? 0 : insets.bottom }]}>
           <View style={[styles.header, { borderBottomColor: colors.border }]}>
             <BackButton inline onPress={back} />
             <RingAvatar avatarUrl={peer.avatarUrl} name={peer.displayName} size={34} story={story} onPress={openHeaderAvatar} />
             <Pressable accessibilityRole="link" accessibilityLabel={t('messages.chat.profile', { title: peer.displayName })} onPress={openHeaderTitle} style={({ pressed }) => [styles.titleCol, { opacity: pressed ? 0.6 : 1 }]}>
               <View style={styles.nameLine}>
-                <Text numberOfLines={1} style={[type.headline, styles.name, { color: colors.textPrimary }]}>
+                <Text numberOfLines={1} style={[type.headline, styles.name, { color: colors.text }]}>
                   {peer.displayName}
                 </Text>
                 {peer.role === 'teacher' ? <RoleLabel role={peer.role} displayName={peer.displayName} /> : null}
-                {conversation.muted ? <MuteIcon color={colors.textSecondary} size={14} /> : null}
+                {conversation.muted ? <MuteIcon color={colors.muted} size={14} /> : null}
               </View>
               {typing ? (
                 // «печатает…» только здесь, под именем, вместо «в сети»; три точки бегут
@@ -419,7 +427,7 @@ export function ChatScreen() {
             </Pressable>
             <View ref={menu.ref} collapsable={false}>
               <Pressable accessibilityRole="button" accessibilityLabel={t('messages.chat.menu')} onPress={() => menu.measure(setMenuAt)} style={({ pressed }) => [styles.more, { opacity: pressed ? 0.4 : 1 }]}>
-                <DotsIcon color={colors.textPrimary} />
+                <DotsIcon color={colors.text} />
               </Pressable>
             </View>
           </View>
@@ -437,13 +445,13 @@ export function ChatScreen() {
             }}
             scrollEventThrottle={100}
             onScrollToIndexFailed={() => undefined}
-            ListHeaderComponent={loadingOlder ? <ActivityIndicator style={styles.older} color={colors.textSecondary} /> : undefined}
-            ListEmptyComponent={<Text style={[type.subhead, styles.centerText, { color: colors.textSecondary }]}>{t('messages.chat.empty')}</Text>}
+            ListHeaderComponent={loadingOlder ? <ActivityIndicator style={styles.older} color={colors.muted} /> : undefined}
+            ListEmptyComponent={<Text style={[type.subhead, styles.centerText, { color: colors.muted }]}>{t('messages.chat.empty')}</Text>}
             renderItem={({ item }) =>
               item.kind === 'day' ? (
                 <View style={styles.day}>
                   <View style={[styles.dayPill, { backgroundColor: colors.surfaceSecondary }]}>
-                    <Text style={[type.caption, { color: colors.textSecondary }]}>{item.label}</Text>
+                    <Text style={[type.caption, { color: colors.muted }]}>{item.label}</Text>
                   </View>
                 </View>
               ) : (
@@ -487,17 +495,17 @@ export function ChatScreen() {
             />
           ) : (
             <View style={[styles.cannot, { borderTopColor: colors.border }]}>
-              <Text style={[type.subhead, styles.centerText, { color: colors.textSecondary }]}>{t(CANNOT_WRITE_TEXT[conversation.cannotWriteReason ?? 'blocked'])}</Text>
+              <Text style={[type.subhead, styles.centerText, { color: colors.muted }]}>{t(CANNOT_WRITE_TEXT[conversation.cannotWriteReason ?? 'blocked'])}</Text>
             </View>
           )}
         </KeyboardAvoidingView>
       </SafeAreaView>
 
       <Popover visible={menuAt !== null} anchor={menuAt} onClose={() => setMenuAt(null)}>
-        <PopoverItem first title={t('messages.chat.media')} icon={<GalleryIcon color={colors.textPrimary} />} onPress={() => { setMenuAt(null); router.push({ pathname: '/messages/media', params: { chatId: conversation.conversationId } }); }} />
-        <PopoverItem title={t('messages.chat.search')} icon={<SearchIcon color={colors.textPrimary} />} onPress={() => { setMenuAt(null); showToast(t('messages.list.soon')); }} />
-        <PopoverItem title={conversation.muted ? t('messages.list.unmute') : t('messages.list.muted')} icon={<MuteIcon color={colors.textPrimary} size={20} />} onPress={() => { setMenuAt(null); void toggleMute(); }} />
-        <PopoverItem title={t('messages.chat.clear')} icon={<TrashIcon color={colors.textPrimary} />} onPress={() => { setMenuAt(null); setClearing(true); }} />
+        <PopoverItem first title={t('messages.chat.media')} icon={<GalleryIcon color={colors.text} />} onPress={() => { setMenuAt(null); router.push({ pathname: '/messages/media', params: { chatId: conversation.conversationId } }); }} />
+        <PopoverItem title={t('messages.chat.search')} icon={<SearchIcon color={colors.text} />} onPress={() => { setMenuAt(null); showToast(t('messages.list.soon')); }} />
+        <PopoverItem title={conversation.muted ? t('messages.list.unmute') : t('messages.list.muted')} icon={<MuteIcon color={colors.text} size={20} />} onPress={() => { setMenuAt(null); void toggleMute(); }} />
+        <PopoverItem title={t('messages.chat.clear')} icon={<TrashIcon color={colors.text} />} onPress={() => { setMenuAt(null); setClearing(true); }} />
         <PopoverItem danger title={t('messages.chat.block')} icon={<BlockIcon color={colors.danger} />} onPress={() => { setMenuAt(null); block.ask({ profileId: peer.profileId, displayName: peer.displayName }); }} />
       </Popover>
 

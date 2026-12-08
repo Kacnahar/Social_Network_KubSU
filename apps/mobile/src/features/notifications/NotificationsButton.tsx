@@ -1,10 +1,11 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect } from 'react';
-import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Pressable, StyleSheet } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { t } from '../../i18n';
 import { useSignedIn } from '../../lib/session';
-import { type, useColors } from '../../ui/theme';
+import { CountBadge } from '../../ui/CountBadge';
+import { useColors } from '../../ui/theme';
 import { getUnreadCount } from './api';
 import { setUnreadCount, useUnreadCount } from './unreadStore';
 
@@ -53,18 +54,12 @@ export function NotificationsButton({ onPress }: { onPress: () => void }) {
       onPress={onPress}
       style={({ pressed }) => [styles.button, { opacity: pressed ? 0.4 : 1 }]}
     >
-      <BellLine color={colors.textPrimary} />
-      {unread > 0 ? (
-        <View style={[styles.badge, { backgroundColor: colors.primary, borderColor: colors.background }]}>
-          <Text style={[type.caption, styles.badgeText, { color: colors.onPrimary }]}>{unread > 99 ? '99+' : unread}</Text>
-        </View>
-      ) : null}
+      <BellLine color={colors.text} />
+      <CountBadge count={unread} size="icon" />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   button: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', top: 5, right: 1, minWidth: 18, height: 18, borderRadius: 9, borderWidth: 2, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { fontSize: 10, lineHeight: 12, fontWeight: '700' },
 });

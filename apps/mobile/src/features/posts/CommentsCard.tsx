@@ -101,7 +101,7 @@ export function CommentsCard({ postId, now, onCountChange }: CommentsCardProps) 
       {state.status === 'error' ? (
         <>
           <ErrorText>{state.message}</ErrorText>
-          <Button variant="secondary" title={t('common.retry')} onPress={() => void load()} />
+          <Button variant="secondary" size="compact" square title={t('common.retry')} onPress={() => void load()} />
         </>
       ) : null}
       {state.status === 'ready' && state.comments.length === 0 ? <Body muted>{t('feed.comments.none')}</Body> : null}

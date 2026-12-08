@@ -231,7 +231,7 @@ export default function FriendsScreen() {
           ) : status === 'error' ? (
             <View style={styles.center}>
               <Text style={[type.body, { color: colors.textSecondary, textAlign: 'center' }]}>{errorText || t('profile.friends.loadFailed')}</Text>
-              <Button title={t('common.retry')} variant="secondary" onPress={retry} />
+              <Button variant="secondary" size="compact" square title={t('common.retry')} onPress={retry} />
             </View>
           ) : size.width > 0 ? (
             <Animated.ScrollView

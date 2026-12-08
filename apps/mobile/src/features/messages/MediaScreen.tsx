@@ -164,7 +164,7 @@ export function MediaScreen() {
           ) : current.status === 'error' ? (
             <View style={styles.errorBox}>
               <Text style={[type.subhead, styles.errorText, { color: colors.textSecondary }]}>{current.message}</Text>
-              <Button title={t('common.retry')} variant="secondary" onPress={() => tab !== 'voices' && void load(tab)} />
+              <Button variant="secondary" size="compact" square title={t('common.retry')} onPress={() => tab !== 'voices' && void load(tab)} />
             </View>
           ) : items.length === 0 ? (
             empty

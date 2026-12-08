@@ -19,6 +19,7 @@ import { MuteIcon, NewMessageIcon } from './MessageIcons';
 import { openNewMessage } from './sharePicker';
 import { listTime, previewOf } from './thread';
 import { t } from '../../i18n';
+import { CountBadge } from '../../ui/CountBadge';
 
 const native = Platform.OS !== 'web';
 const ACTIONS = 150; // ширина «Без звука» и «Удалить» за свайпом
@@ -143,25 +144,25 @@ export function ChatListScreen() {
       <SafeAreaView style={styles.fill} edges={['top']}>
         <View style={styles.bar}>
           <BackButton inline onPress={back} />
-          <Text accessibilityRole="header" style={[type.headline, styles.title, { color: colors.textPrimary }]}>
+          <Text accessibilityRole="header" style={[type.headline, styles.title, { color: colors.text }]}>
             {t('messages.list.title')}
           </Text>
           <Pressable accessibilityRole="button" accessibilityLabel={t('messages.list.new')} onPress={openNewMessage} style={({ pressed }) => [styles.new, { opacity: pressed ? 0.4 : 1 }]}>
-            <NewMessageIcon color={colors.textPrimary} />
+            <NewMessageIcon color={colors.text} />
           </Pressable>
         </View>
 
         <View style={[styles.search, { backgroundColor: colors.fill }]}>
-          <SearchIcon color={colors.textSecondary} />
+          <SearchIcon color={colors.muted} />
           <TextInput accessibilityLabel={t('messages.list.searchLabel')} value={query} onChangeText={setQuery} placeholder={t('common.search')} placeholderTextColor={colors.muted} style={[type.body, styles.searchInput, noOutline, { color: colors.text }]} />
         </View>
 
         {state.status === 'loading' ? (
-          <ActivityIndicator style={styles.empty} color={colors.textSecondary} />
+          <ActivityIndicator style={styles.empty} color={colors.muted} />
         ) : state.status === 'error' ? (
           <View style={styles.errorBox}>
-            <Text style={[type.subhead, styles.errorText, { color: colors.textSecondary }]}>{state.message}</Text>
-            <Button title={t('common.retry')} variant="secondary" onPress={() => void load(false)} />
+            <Text style={[type.subhead, styles.errorText, { color: colors.muted }]}>{state.message}</Text>
+            <Button variant="secondary" size="compact" square title={t('common.retry')} onPress={() => void load(false)} />
           </View>
         ) : (
           <FlatList
@@ -181,8 +182,8 @@ export function ChatListScreen() {
               />
             )}
             ItemSeparatorComponent={() => <View style={[styles.separator, { backgroundColor: colors.border }]} />}
-            ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.more} color={colors.textSecondary} /> : undefined}
-            ListEmptyComponent={<Text style={[type.subhead, styles.empty, { color: colors.textSecondary }]}>{query.trim() ? t('common.nothingFound') : t('messages.list.empty')}</Text>}
+            ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.more} color={colors.muted} /> : undefined}
+            ListEmptyComponent={<Text style={[type.subhead, styles.empty, { color: colors.muted }]}>{query.trim() ? t('common.nothingFound') : t('messages.list.empty')}</Text>}
           />
         )}
       </SafeAreaView>
@@ -232,11 +233,11 @@ function ChatRow({ chat, now, story, onOpen, onMute, onDelete }: { chat: Convers
     <View>
       <View style={styles.actions}>
         <Pressable accessibilityRole="button" accessibilityLabel={chat.muted ? t('messages.list.unmute') : t('messages.list.muted')} onPress={() => { close(); onMute(); }} style={[styles.action, { backgroundColor: colors.surfaceSecondary }]}>
-          <MuteIcon color={colors.textPrimary} />
-          <Text style={[type.caption, { color: colors.textPrimary }]}>{chat.muted ? t('messages.list.unmute') : t('messages.list.muted')}</Text>
+          <MuteIcon color={colors.text} />
+          <Text style={[type.caption, { color: colors.text }]}>{chat.muted ? t('messages.list.unmute') : t('messages.list.muted')}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={t('common.delete')} onPress={() => { close(); onDelete(); }} style={[styles.action, { backgroundColor: colors.danger }]}>
-          <Text style={[type.subhead, { color: '#FFFFFF', fontWeight: '700' }]}>{t('common.delete')}</Text>
+          <Text style={[type.subhead, { color: colors.onDanger, fontWeight: '700' }]}>{t('common.delete')}</Text>
         </Pressable>
       </View>
       <Animated.View {...pan.panHandlers} style={{ backgroundColor: colors.background, transform: [{ translateX: x }] }}>
@@ -249,23 +250,19 @@ function ChatRow({ chat, now, story, onOpen, onMute, onDelete }: { chat: Convers
           </View>
           <View style={styles.body}>
             <View style={styles.line}>
-              <Text numberOfLines={1} style={[type.headline, styles.name, { color: colors.textPrimary }]}>
+              <Text numberOfLines={1} style={[type.headline, styles.name, { color: colors.text }]}>
                 {peer.displayName}
               </Text>
               {peer.role === 'teacher' ? <RoleLabel role={peer.role} displayName={peer.displayName} /> : null}
               <View style={styles.spacer} />
-              <Text style={[type.caption, { color: chat.unread > 0 && !chat.muted ? colors.textPrimary : colors.textSecondary }]}>{last ? listTime(last.createdAt, now) : ''}</Text>
+              <Text style={[type.caption, { color: chat.unread > 0 && !chat.muted ? colors.text : colors.muted }]}>{last ? listTime(last.createdAt, now) : ''}</Text>
             </View>
             <View style={styles.line}>
-              <Text numberOfLines={1} style={[type.subhead, styles.preview, { color: colors.textSecondary }]}>
+              <Text numberOfLines={1} style={[type.subhead, styles.preview, { color: colors.muted }]}>
                 {typing ? t('messages.list.typing') : `${author}${last ? previewOf(last) : ''}`}
               </Text>
-              {chat.muted ? <MuteIcon color={colors.textSecondary} size={16} /> : null}
-              {chat.unread > 0 ? (
-                <View style={[styles.badge, { backgroundColor: chat.muted ? colors.muted : colors.primary }]}>
-                  <Text style={[type.caption, styles.badgeText, { color: colors.onPrimary }]}>{chat.unread > 99 ? '99+' : chat.unread}</Text>
-                </View>
-              ) : null}
+              {chat.muted ? <MuteIcon color={colors.muted} size={16} /> : null}
+              <CountBadge count={chat.unread} muted={chat.muted} />
             </View>
           </View>
         </Pressable>
@@ -289,8 +286,6 @@ const styles = StyleSheet.create({
   name: { flexShrink: 1 },
   spacer: { flex: 1 },
   preview: { flex: 1 },
-  badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { fontSize: 11, lineHeight: 14, fontWeight: '700' },
   separator: { height: StyleSheet.hairlineWidth, marginLeft: 80 },
   empty: { textAlign: 'center', marginTop: 48 },
   more: { paddingVertical: 16 },

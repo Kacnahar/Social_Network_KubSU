@@ -44,7 +44,7 @@ export function FeedList({ header }: FeedListProps) {
         <View style={styles.notice}>
           <Text style={[type.headline, styles.center, { color: colors.text }]}>{t('feed.list.loadFailed')}</Text>
           <ErrorText>{state.message}</ErrorText>
-          <Button variant="secondary" title={t('common.retry')} onPress={feed.retry} />
+          <Button variant="secondary" size="compact" square title={t('common.retry')} onPress={feed.retry} />
         </View>
       ) : null}
 
@@ -60,7 +60,7 @@ export function FeedList({ header }: FeedListProps) {
       {feed.moreError ? (
         <Fragment>
           <ErrorText>{feed.moreError}</ErrorText>
-          <Button variant="secondary" title={t('common.retry')} onPress={feed.loadMore} />
+          <Button variant="secondary" size="compact" square title={t('common.retry')} onPress={feed.loadMore} />
         </Fragment>
       ) : feed.loadingMore ? (
         <ActivityIndicator color={colors.muted} />
