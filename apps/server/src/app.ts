@@ -23,11 +23,12 @@ import { registerAdsRoutes } from './modules/ads/routes';
 import { registerForumRoutes } from './modules/forum/routes';
 import { registerLikesRoutes } from './modules/likes/routes';
 import { registerMessagesRoutes } from './modules/messages/routes';
-import { sendStoryReply } from './modules/messages/service';
+import { provideStoryCards, sendStoryReply } from './modules/messages/service';
 import { createMemoryBus, type RealtimeBus } from './core/realtime/bus';
 import { registerCommentsLiveRoute, registerPostsRoutes } from './modules/posts/routes';
 import { registerRoomsRoutes } from './modules/rooms/routes';
 import { registerStoriesRoutes } from './modules/stories/routes';
+import { storyCardsFor } from './modules/stories/service';
 import type { VoiceGateway } from './modules/rooms/voice/gateway';
 
 export type AppDeps = {
@@ -122,6 +123,8 @@ export async function buildApp({ config, db, mailer, push, voice, media, gifs, b
   registerEventsRoutes(app, { db, config });
   registerAdsRoutes(app, { db, config, media });
   registerLikesRoutes(app, { db });
+  // Карточки «ответ на историю» в переписке: что видно смотрящему, решает модуль историй
+  provideStoryCards(storyCardsFor);
   registerMessagesRoutes(app, { db, media, bus });
   // Форум после сообщений: там подключается WebSocket, им пользуется и живая тема форума
   registerForumRoutes(app, { db, config, media, bus });

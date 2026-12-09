@@ -299,6 +299,11 @@ export async function removeNotificationsFor(db: DbOrTx, ids: string[]): Promise
   await db.delete(notifications).where(or(inArray(notifications.targetId, ids), inArray(notifications.subId, ids)));
 }
 
+// Сообщение, о котором уведомление (например, ответ на историю), исправили — в списке показываем новый текст
+export async function updateNotificationPreview(db: DbOrTx, subId: string, preview: string | null): Promise<void> {
+  await db.update(notifications).set({ preview: trimPreview(preview) }).where(eq(notifications.subId, subId));
+}
+
 // Заявку в друзья отозвали или отклонили — уведомление о ней убираем
 export async function removeFriendRequestNotification(db: DbOrTx, from: string, to: string): Promise<void> {
   await db

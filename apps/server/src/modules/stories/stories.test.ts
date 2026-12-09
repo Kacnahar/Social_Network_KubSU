@@ -352,6 +352,10 @@ describe('истории', () => {
     // Ответ удалили «у всех» — уведомление о нём исчезает
     const replyNotes = async () => notificationsPageSchema.parse((await call('GET', '/v1/notifications', anya.token)).json()).notifications.filter((note) => note.type === 'story_reply');
     expect(await replyNotes()).toMatchObject([{ targetId: chat.conversationId, subId: chat.messages[0]!.messageId }]);
+    // Ответ исправили — в уведомлении новый текст, а не прежний
+    const edited = await call('PUT', `/v1/messages/messages/${chat.messages[0]!.messageId}`, boris.token, { text: 'Поздравляю с сессией!' });
+    expect(edited.statusCode, edited.body).toBe(200);
+    expect(await replyNotes()).toMatchObject([{ preview: 'Поздравляю с сессией!' }]);
     const gone = await call('DELETE', `/v1/messages/messages/${chat.messages[0]!.messageId}`, boris.token, { forAll: true });
     expect(gone.statusCode, gone.body).toBe(200);
     expect(await replyNotes()).toHaveLength(0);

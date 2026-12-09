@@ -78,8 +78,15 @@ export function registerMessagesRoutes(app: FastifyInstance, { db, media, bus }:
     getConversation(deps, await me(request), idParam.parse(request.params.conversationId)),
   );
 
-  app.get<{ Params: { conversationId: string }; Querystring: { before?: string; until?: string } }>(`${BASE}/conversations/:conversationId/messages`, async (request): Promise<MessagesPage> =>
-    listMessages(db, await me(request), idParam.parse(request.params.conversationId), request.query.before, request.query.until === undefined ? undefined : idParam.parse(request.query.until)),
+  app.get<{ Params: { conversationId: string }; Querystring: { before?: string; until?: string } }>(`${BASE}/conversations/:conversationId/messages`, async (request): Promise<MessagesPage> => {
+    const accountId = await accountOf(request);
+    const profileId = (await requireProfile(db, accountId, 'message')).profileId;
+    const conversationId = idParam.parse(request.params.conversationId);
+    const until = request.query.until === undefined ? undefined : idParam.parse(request.query.until);
+    // Догрузка «до сообщения» (переход к найденному в поиске) отдаёт много сразу — тот же лимит, что у поиска
+    if (until !== undefined) hitLimit('chatSearch', accountId);
+    return listMessages(db, profileId, conversationId, request.query.before, until);
+  },
   );
 
   // Поиск по тексту сообщений переписки: только участнику, без учёта регистра, по части слова

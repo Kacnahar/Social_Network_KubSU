@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { serverEventSchema, type Role } from '@app/shared';
 import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
@@ -392,6 +393,10 @@ describe('личные сообщения', () => {
       for (let i = 0; i < 31; i += 1) codes.push((await limited.app.inject({ method: 'GET', url: `/v1/messages/conversations/${conversationId}/search?q=a${i}`, headers: limited.authed(token) })).statusCode);
       expect(codes.slice(0, 30).every((code) => code === 200)).toBe(true);
       expect(codes[30]).toBe(429);
+      // Догрузка «до сообщения» (переход к найденному) — под тем же лимитом; обычная подгрузка — нет
+      const list = (query: string) => limited.app.inject({ method: 'GET', url: `/v1/messages/conversations/${conversationId}/messages${query}`, headers: limited.authed(token) });
+      expect((await list(`?until=${randomUUID()}`)).statusCode).toBe(429);
+      expect((await list('')).statusCode).toBe(200);
     } finally {
       await limited.close();
     }

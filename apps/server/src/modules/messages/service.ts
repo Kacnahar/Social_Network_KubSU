@@ -63,11 +63,20 @@ import { ApiError, FILE_TOO_LARGE, unauthorized, validationError } from '../../c
 import { areFriends, canSeeContent, friendshipOf, lastSeenFor } from '../../core/friends/service';
 import type { MediaStorage } from '../../core/media/storage';
 import { cleanFileName, matchesType, nameForType } from '../../core/media/files';
-import { notifySafely, removeNotificationsFor } from '../../core/notifications/service';
+import { notifySafely, removeNotificationsFor, updateNotificationPreview } from '../../core/notifications/service';
 import type { ProfileRef } from '../../core/profile/service';
 import { perMinuteLimit } from '../../core/rateLimit';
 import type { RealtimeBus } from '../../core/realtime/bus';
-import { storyCardsFor } from '../stories/service';
+
+// Карточка «ответ на историю»: правила видимости истории знает только модуль историй.
+// Он подключается в app.ts через provideStoryCards — сами модули друг о друге не знают
+type StoryShareCard = Extract<ShareCard, { type: 'story' }>;
+export type StoryCardInfo = { [K in 'authorProfileId' | 'mediaType' | 'photoUrl' | 'textBg' | 'text']: K extends 'authorProfileId' | 'mediaType' ? NonNullable<StoryShareCard[K]> : StoryShareCard[K] };
+export type StoryCardsProvider = (db: DbOrTx, viewerProfileId: string, storyIds: string[], now: Date) => Promise<Map<string, StoryCardInfo>>;
+let storyCardsFor: StoryCardsProvider = async () => new Map();
+export function provideStoryCards(provider: StoryCardsProvider): void {
+  storyCardsFor = provider;
+}
 
 export type MessagesDeps = { db: Db; media: MediaStorage; bus: RealtimeBus; onError?: (error: unknown) => void };
 
@@ -829,6 +838,8 @@ export async function editMessage(deps: MessagesDeps, me: string, messageId: str
   if (await isBlockedEitherWay(db, me, opened.peerId)) throw cannotWrite('blocked');
   const [saved] = await db.update(dmMessages).set({ text: text.trim(), editedAt: new Date() }).where(eq(dmMessages.id, messageId)).returning();
   await emitMessage(deps, 'message_updated', saved!, me, opened.peerId);
+  // Уведомление об этом сообщении («ответил(а) на вашу историю» с началом текста) — с новым текстом
+  await updateNotificationPreview(db, messageId, saved!.text);
   const peer = await peerParticipant(db, row.conversationId, opened.peerId);
   return (await viewMessages(db, me, [saved!], peer?.lastReadAt ?? null))[0]!;
 }
