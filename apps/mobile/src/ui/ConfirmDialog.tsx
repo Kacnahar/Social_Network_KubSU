@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from './components';
-import { radius, type, useColors } from './theme';
+import { rounded, type, useColors } from './theme';
 import { t } from '../i18n';
 
 type ConfirmDialogProps = {
@@ -48,7 +48,7 @@ export function ConfirmDialog({ visible, title, message, confirmTitle, cancelTit
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  dialog: { width: '100%', maxWidth: 340, borderRadius: radius.field, borderCurve: 'continuous', padding: 22, gap: 10 },
+  dialog: { width: '100%', maxWidth: 340, ...rounded('xl'), padding: 22, gap: 10 },
   center: { textAlign: 'center' },
   buttons: { flexDirection: 'row', gap: 10, paddingTop: 12 },
   button: { flex: 1 },

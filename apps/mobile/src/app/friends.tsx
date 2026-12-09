@@ -18,7 +18,7 @@ import { useNickname } from '../ui/nicknameStore';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../ui/Popover';
 import { t } from '../i18n';
 import { SearchField } from '../ui/SearchField';
-import { radius, type, useColors, useReduceMotion } from '../ui/theme';
+import { rounded, type, useColors, useReduceMotion, circle, bar } from '../ui/theme';
 import { showToast } from '../ui/toastStore';
 
 // «Друзья»: шапка с вашим @никнеймом, вкладки «Друзья» и «Заявки» (листаются и свайпом), поиск и сортировка, строки без карточек.
@@ -374,11 +374,11 @@ const styles = StyleSheet.create({
   headerTitle: { flex: 1, textAlign: 'center', fontWeight: '700' },
   tabs: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 12 },
-  line: { position: 'absolute', left: 0, bottom: -StyleSheet.hairlineWidth, height: 2, borderRadius: 1 },
+  line: { position: 'absolute', left: 0, bottom: -StyleSheet.hairlineWidth, height: 2, ...bar(2) },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6 },
   searchField: { flex: 1 },
-  sortButton: { width: 44, height: 44, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
-  sortDot: { position: 'absolute', top: 7, right: 7, width: 9, height: 9, borderRadius: 4.5, borderWidth: 1.5 },
+  sortButton: { width: 44, height: 44, ...rounded('md'), alignItems: 'center', justifyContent: 'center' },
+  sortDot: { position: 'absolute', top: 7, right: 7, ...circle(9), borderWidth: 1.5 },
   list: { flexGrow: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, paddingHorizontal: 32 },
   empty: { alignItems: 'center', gap: 16, paddingTop: 70, paddingHorizontal: 32 },

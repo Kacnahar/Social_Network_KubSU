@@ -14,7 +14,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { noOutline } from '../../ui/components';
 import { CloseIcon, SendIcon, ShareIcon, TrashIcon } from '../../ui/icons';
 import { showToast } from '../../ui/toastStore';
-import { darkColors, radius, type, useReduceMotion } from '../../ui/theme';
+import { darkColors, type, useReduceMotion, rounded, radius, bar } from '../../ui/theme';
 import type { Gif } from '../gif/gifs';
 import { GifSheet } from '../gif/GifPicker';
 import { deleteStory, getStoryViewers, markStoryViewed, replyToStory } from './api';
@@ -360,22 +360,22 @@ export function StoryViewer({ group, onClose }: { group: StoryGroup; onClose: ()
 }
 
 const styles = StyleSheet.create({
-  textStory: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, borderRadius: 12, borderCurve: 'continuous' },
+  textStory: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, ...rounded('lg') },
   textStoryText: { textAlign: 'center' },
   root: { flex: 1, backgroundColor: VIEWER_BG },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: 8 },
-  frame: { overflow: 'hidden', backgroundColor: VIEWER_BG, borderRadius: 12, borderCurve: 'continuous' },
+  frame: { overflow: 'hidden', backgroundColor: VIEWER_BG, ...rounded('lg') },
   zones: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, flexDirection: 'row' },
   left: { flex: 1 },
   right: { flex: 1 },
   top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 12, gap: 10 },
   bars: { flexDirection: 'row', gap: 4 },
-  track: { flex: 1, height: 3, borderRadius: 2, overflow: 'hidden' },
+  track: { flex: 1, height: 3, ...bar(3), overflow: 'hidden' },
   fill: { height: 3 },
   author: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   authorText: { flex: 1 },
-  caption: { position: 'absolute', left: 12, right: 12, bottom: 12, borderRadius: 14, borderCurve: 'continuous', paddingHorizontal: 14, paddingVertical: 10 },
-  viewersSheet: { position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '60%', borderTopLeftRadius: 14, borderTopRightRadius: 14 },
+  caption: { position: 'absolute', left: 12, right: 12, bottom: 12, ...rounded('xl'), paddingHorizontal: 14, paddingVertical: 10 },
+  viewersSheet: { position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '60%', borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderCurve: 'continuous' },
   viewersContent: { gap: 12, padding: 16 },
   viewer: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   viewerText: { flex: 1, minWidth: 0 },
@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
   views: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
   visIcon: { marginLeft: 4 },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  inputBox: { flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', borderRadius: 10, borderCurve: 'continuous', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', paddingHorizontal: 12 },
+  inputBox: { flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', ...rounded('lg'), borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', paddingHorizontal: 12 },
   input: { flex: 1, minHeight: 44, paddingVertical: 8 },
   sendInside: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
 });

@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
-import { type, useColors, useReduceMotion, useScheme } from '../../ui/theme';
+import { type, useColors, useReduceMotion, useScheme, circle } from '../../ui/theme';
 
 const native = Platform.OS !== 'web';
 
@@ -46,6 +46,6 @@ export function QuickActions({ actions }: { actions: readonly QuickAction[] }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-around' },
   item: { alignItems: 'center', gap: 6, minWidth: 88 },
-  circle: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  circle: { ...circle(56), alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 12, lineHeight: 16, fontWeight: '500', textAlign: 'center' },
 });

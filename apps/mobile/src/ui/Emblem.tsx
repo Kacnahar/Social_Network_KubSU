@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useDerivedValue, useFrameCallback, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { OrbitIcon, type OrbitIconName } from '../features/auth/OrbitIcons';
-import { useColors, useReduceMotion } from './theme';
+import { useColors, useReduceMotion, circle } from './theme';
 import { t } from '../i18n';
 
 // Иллюстрация стартового экрана: человек в центре и кружки с иконками разделов на трёх наклонных орбитах (как кольца планеты).
@@ -143,7 +143,7 @@ export function Emblem({ size = 260 }: { size?: number }) {
         {/* Линии орбит: короткие отрезки между соседними точками orbitPoint. Дальняя часть бледнее и под человеком, ближняя ярче и над ним */}
         {ORBITS.flatMap((_orbit, orbit) => Array.from({ length: SEGMENTS }, (_, segment) => <OrbitSegment key={`${orbit}-${segment}`} orbit={orbit} segment={segment} params={params} size={size} color={colors.textSecondary} />))}
 
-        <Animated.View style={[styles.core, core, { width: coreSize, height: coreSize, borderRadius: coreSize / 2, left: (size - coreSize) / 2, top: (size - coreSize) / 2, backgroundColor: colors.primary, zIndex: 5 }]}>
+        <Animated.View style={[styles.core, core, { ...circle(coreSize), left: (size - coreSize) / 2, top: (size - coreSize) / 2, backgroundColor: colors.primary, zIndex: 5 }]}>
           {/* Простой силуэт человека: голова и плечи */}
           <View style={{ width: coreSize * 0.26, height: coreSize * 0.26, borderRadius: coreSize * 0.13, backgroundColor: colors.onPrimary, marginBottom: 3 }} />
           <View style={{ width: coreSize * 0.5, height: coreSize * 0.24, borderTopLeftRadius: coreSize * 0.25, borderTopRightRadius: coreSize * 0.25, backgroundColor: colors.onPrimary }} />
@@ -203,7 +203,7 @@ function OrbitDot({ dot, size, time, params, reduceMotion, color, icon }: OrbitD
   });
 
   return (
-    <Animated.View style={[styles.dot, style, { width: diameter, height: diameter, borderRadius: diameter / 2, left: size / 2 - diameter / 2, top: size / 2 - diameter / 2, backgroundColor: color }]}>
+    <Animated.View style={[styles.dot, style, { ...circle(diameter), left: size / 2 - diameter / 2, top: size / 2 - diameter / 2, backgroundColor: color }]}>
       {icon}
     </Animated.View>
   );

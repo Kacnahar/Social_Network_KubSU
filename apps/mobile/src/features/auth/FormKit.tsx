@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { BackButton } from '../../ui/BackButton';
 import { noOutline } from '../../ui/components';
-import { type, useColors } from '../../ui/theme';
+import { rounded, type, useColors, bar } from '../../ui/theme';
 import { BirthDatePicker, type Ymd } from './BirthDatePicker';
 import { t } from '../../i18n';
 
@@ -16,7 +16,6 @@ import { t } from '../../i18n';
 export type InputHandle = ComponentRef<typeof TextInput>;
 
 const FIELD_H = 50;
-const RADIUS = 10;
 
 // ———— Каркас экрана ————
 export function AuthFormScreen({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
@@ -252,7 +251,7 @@ const styles = StyleSheet.create({
   fields: { gap: 14 },
   field: { gap: 6 },
   label: { fontSize: 13, lineHeight: 18 },
-  box: { minHeight: FIELD_H, borderRadius: RADIUS, borderCurve: 'continuous', flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 6 },
+  box: { minHeight: FIELD_H, ...rounded('lg'), flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 6 },
   input: { flex: 1, minWidth: 0, minHeight: FIELD_H - 2, fontSize: 16, paddingVertical: 0, paddingRight: 8 },
   dateText: { textAlignVertical: 'center', lineHeight: FIELD_H - 2 },
   eye: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
@@ -260,11 +259,11 @@ const styles = StyleSheet.create({
   hint: { fontSize: 13, lineHeight: 18 },
   strength: { gap: 6 },
   segments: { flexDirection: 'row', gap: 4 },
-  segment: { flex: 1, height: 4, borderRadius: 2 },
+  segment: { flex: 1, height: 4, ...bar(4) },
   genderRow: { flexDirection: 'row', gap: 10 },
-  gender: { flex: 1, height: 46, borderRadius: RADIUS, borderCurve: 'continuous', borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  gender: { flex: 1, height: 46, ...rounded('lg'), borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 32 },
-  check: { width: 20, height: 20, borderRadius: 4, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  submit: { minHeight: 50, borderRadius: RADIUS, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  check: { width: 20, height: 20, ...rounded('xs'), borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  submit: { minHeight: 50, ...rounded('lg'), alignItems: 'center', justifyContent: 'center' },
   submitText: { fontSize: 16, fontWeight: '600' },
 });

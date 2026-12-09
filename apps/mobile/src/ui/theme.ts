@@ -143,8 +143,37 @@ export const type = {
   badge: { fontSize: 11, lineHeight: 14, fontWeight: '700', letterSpacing: 0 },
 } satisfies Record<string, TextStyle>;
 
-// control — аккуратно скруглённые маленькие кнопки и бейджи (тонкие кнопки профиля, бейдж роли)
-export const radius = { card: 26, field: 14, control: 9, pill: 999 };
+// СКРУГЛЕНИЯ (2026-12-08): одна шкала на всё приложение, стиль Apple 6–14 px, «таблеток» нет.
+//   xs 6  — крошечные метки, счётчики, чекбоксы, миниатюры до 40 px
+//   sm 8  — бейджи, ярлыки, мелкие плитки и миниатюры
+//   md 10 — тонкие и маленькие кнопки, сегменты, чипы внутри рамки
+//   lg 12 — кнопки, поля, чипы, фото в ленте, уведомления
+//   xl 14 — карточки, окна, всплывающие меню, нижние окна, крупные плитки
+// Прямоугольники скругляем через rounded('lg') — он сразу ставит плавный угол Apple (borderCurve: 'continuous';
+// на Android и в вебе плавного угла нет, там остаётся обычный borderRadius). Круги — circle(size): только аватарки,
+// кольца историй, точки «в сети», круглые кнопки со значком, ползунки и микрофон Войса.
+// Вложенный угол: innerRadius(внешний, отступ) — внешний минус отступ, но не меньше 4.
+export const radius = { xs: 6, sm: 8, md: 10, lg: 12, xl: 14 } as const;
+export type RadiusName = keyof typeof radius;
+
+export function rounded(name: RadiusName) {
+  return { borderRadius: radius[name], borderCurve: 'continuous' as const };
+}
+
+export function innerRadius(outer: number, inset: number): number {
+  return Math.max(4, outer - inset);
+}
+
+export function circle(size: number) {
+  return { width: size, height: size, borderRadius: size / 2 };
+}
+// Тонкая линия, полоска прогресса или дорожка ползунка: скруглённые концы по толщине
+export function bar(thickness: number) {
+  return { borderRadius: thickness / 2 };
+}
+
+// Капсула — только плавающая стеклянная панель нижнего меню (решение управляющего 2026-12-08 — её не трогать)
+export const capsule = { borderRadius: 999 } as const;
 
 function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(false);

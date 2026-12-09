@@ -17,7 +17,7 @@ import { Body, Button, ErrorText, Screen, Title, noOutline } from '../ui/compone
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { CameraIcon, CloseIcon, GalleryIcon, GifIcon, PollIcon } from '../ui/icons';
 import { showToast } from '../ui/toastStore';
-import { radius, type, useColors, useReduceMotion } from '../ui/theme';
+import { rounded, type, useColors, useReduceMotion, circle } from '../ui/theme';
 import { t } from '../i18n';
 
 // Свой предел короче серверного: пост — короткая заметка. Счётчик появляется ближе к пределу
@@ -376,14 +376,12 @@ const styles = StyleSheet.create({
   bottom: { gap: 6 },
   counter: { alignSelf: 'flex-end' },
   photos: { gap: 10, paddingTop: 8, paddingRight: 8 },
-  photo: { width: 120, height: 150, borderRadius: radius.field, borderCurve: 'continuous' },
+  photo: { width: 120, height: 150, ...rounded('lg') },
   remove: {
     position: 'absolute',
     right: -6,
     top: -6,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    ...circle(26),
     alignItems: 'center',
     justifyContent: 'center',
     shadowOffset: { width: 0, height: 2 },

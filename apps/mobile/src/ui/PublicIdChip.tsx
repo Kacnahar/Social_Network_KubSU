@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { Copy } from 'lucide-react-native';
 import { Platform, Pressable, StyleSheet, Text } from 'react-native';
 import { t } from '../i18n';
-import { useColors } from './theme';
+import { rounded, useColors } from './theme';
 import { showToast } from './toastStore';
 
 // Чип с публичным ID пользователя рядом с ролью: «# 48271953» и значок копирования. Тап копирует ID
@@ -38,6 +38,6 @@ export function PublicIdChip({ publicId }: { publicId: string }) {
 }
 
 const styles = StyleSheet.create({
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderRadius: 8, borderCurve: 'continuous', paddingVertical: 2, paddingHorizontal: 8 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, ...rounded('sm'), paddingVertical: 2, paddingHorizontal: 8 },
   text: { fontSize: 12, lineHeight: 16, letterSpacing: 1, fontVariant: ['tabular-nums'] },
 });

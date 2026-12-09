@@ -6,7 +6,7 @@ import { useSession, useSignedIn } from '../../lib/session';
 import { Button, ErrorText } from '../../ui/components';
 import { IconButton } from '../../ui/IconButton';
 import { GearIcon } from '../../ui/icons';
-import { radius, type, useColors } from '../../ui/theme';
+import { type, useColors, rounded, circle } from '../../ui/theme';
 import { describeRooms } from './roomStatus';
 import { formatSlotStart, formatTimeUntil } from './slotTime';
 import { usePersona } from './usePersona';
@@ -154,12 +154,12 @@ const styles = StyleSheet.create({
   wrap: { gap: 6 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   topActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  pill: { minHeight: 40, paddingHorizontal: 14, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  pill: { minHeight: 40, paddingHorizontal: 14, ...rounded('lg'), alignItems: 'center', justifyContent: 'center' },
   pillText: { fontWeight: '600' },
   subtitle: { marginBottom: 10 },
-  card: { borderRadius: radius.card, borderCurve: 'continuous', padding: 20, gap: 6 },
+  card: { ...rounded('xl'), padding: 20, gap: 6 },
   whenRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  liveDot: { width: 8, height: 8, borderRadius: 4 },
+  liveDot: { ...circle(8)},
   when: { fontWeight: '600' },
   roomTitle: { fontSize: 26, lineHeight: 32 },
   cardButton: { paddingTop: 12 },

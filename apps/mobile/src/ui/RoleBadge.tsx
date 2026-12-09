@@ -2,7 +2,7 @@ import type { Role } from '@app/shared';
 import { t } from '../i18n';
 import { StyleSheet, Text, View } from 'react-native';
 import { RoleIcon } from '../features/auth/RoleIcon';
-import { type, useColors } from './theme';
+import { rounded, type, useColors } from './theme';
 
 // Название роли на языке интерфейса (подписи роли — в common.roles)
 export function roleName(role: Role): string {
@@ -38,7 +38,7 @@ export function RoleBadge({ role }: { role: Role }) {
 }
 
 const styles = StyleSheet.create({
-  badge: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, borderCurve: 'continuous' },
+  badge: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 4, ...rounded('sm') },
   icon: { width: 12, height: 12, alignItems: 'center', justifyContent: 'center' },
   // Иконка нарисована на сетке 30×30; сжимаем до 12 px (0,4)
   scale: { width: 30, height: 30, transform: [{ scale: 0.4 }] },

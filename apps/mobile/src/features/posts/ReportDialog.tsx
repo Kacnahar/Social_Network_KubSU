@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Button, noOutline } from '../../ui/components';
 import { CheckIcon } from '../../ui/icons';
-import { radius, type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { t } from '../../i18n';
 
 // Причины хранятся ключами; на сервер уходит русский текст (его читают админы), поэтому он берётся с lng: 'ru'
@@ -98,12 +98,12 @@ export function ReportDialog({ visible, question, loading = false, error = null,
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  dialog: { width: '100%', maxWidth: 360, maxHeight: '86%', borderRadius: radius.field, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, padding: 20, gap: 10 },
+  dialog: { width: '100%', maxWidth: 360, maxHeight: '86%', ...rounded('xl'), borderWidth: StyleSheet.hairlineWidth, padding: 20, gap: 10 },
   center: { textAlign: 'center' },
   list: { flexGrow: 0 },
   reason: { flexDirection: 'row', alignItems: 'center', minHeight: 48, gap: 10 },
   reasonText: { flex: 1 },
-  input: { minHeight: 84, borderRadius: radius.control, padding: 12, marginTop: 6 },
+  input: { minHeight: 84, ...rounded('md'), padding: 12, marginTop: 6 },
   buttons: { flexDirection: 'row', gap: 10, paddingTop: 4 },
   button: { flex: 1 },
 });

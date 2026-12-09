@@ -8,7 +8,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { ErrorText, ListScreen, noOutline } from '../../ui/components';
 import { CameraIcon, ChevronRightIcon, CloseIcon, GalleryIcon } from '../../ui/icons';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
-import { radius, type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { AvatarCropper } from '../profile/AvatarCropper';
 import { FIELD_HEIGHT } from './FloatingField';
 import { PhotoRow, photoTouch } from './PhotoRow';
@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
   inlineStart: { justifyContent: 'flex-start' },
   inlineButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6, minHeight: 44 },
   descGroup: { gap: 8 },
-  descBox: { borderRadius: radius.field, borderCurve: 'continuous', paddingHorizontal: 14, paddingVertical: 12 },
+  descBox: { ...rounded('lg'), paddingHorizontal: 14, paddingVertical: 12 },
   desc: { padding: 0 },
   counter: { textAlign: 'right' },
 });

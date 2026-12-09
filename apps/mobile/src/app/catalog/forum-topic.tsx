@@ -23,7 +23,7 @@ import { MoreButton } from '../../ui/MoreButton';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
 import { showToast } from '../../ui/toastStore';
 import { BackIcon, FlagIcon, TrashIcon } from '../../ui/icons';
-import { type, useColors, useReduceMotion } from '../../ui/theme';
+import { rounded, type, useColors, useReduceMotion, circle } from '../../ui/theme';
 
 type Scroller = { scrollTo: (options: { y: number; animated?: boolean }) => void; scrollToEnd: (options?: { animated?: boolean }) => void };
 
@@ -425,14 +425,14 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1, paddingBottom: 12 },
   empty: { textAlign: 'center', paddingVertical: 32 },
   day: { alignItems: 'center', paddingTop: 16, paddingBottom: 4 },
-  dayPill: { paddingHorizontal: 12, paddingVertical: 3, borderRadius: 10 },
+  dayPill: { paddingHorizontal: 12, paddingVertical: 3, ...rounded('md') },
   sticky: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center' },
   stickyBar: { width: '100%', maxWidth: 480, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, borderBottomWidth: StyleSheet.hairlineWidth },
   stickyTitle: { flex: 1, fontWeight: '600' },
   chevron: { transform: [{ rotate: '-90deg' }] },
-  fab: { position: 'absolute', right: 16, bottom: 12, width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 10, elevation: 4 },
+  fab: { position: 'absolute', right: 16, bottom: 12, ...circle(44), borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 10, elevation: 4 },
   fabArrow: { transform: [{ rotate: '-90deg' }] },
-  fabBadge: { position: 'absolute', top: -6, right: -4, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  fabBadge: { position: 'absolute', top: -6, right: -4, minWidth: 18, height: 18, paddingHorizontal: 4, ...rounded('sm'), alignItems: 'center', justifyContent: 'center' },
   guest: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 12 },
   closedBox: { alignItems: 'center', gap: 2, paddingVertical: 14 },
   timer: { alignItems: 'center', justifyContent: 'center', minHeight: 30, paddingHorizontal: 20, borderBottomWidth: StyleSheet.hairlineWidth },

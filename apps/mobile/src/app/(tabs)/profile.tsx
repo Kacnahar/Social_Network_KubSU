@@ -13,7 +13,7 @@ import { Emblem } from '../../ui/Emblem';
 import { Popover, PopoverItem, type Rect } from '../../ui/Popover';
 import { CameraIcon, GalleryIcon, ShareIcon, SlidersIcon, StoryIcon, TrashIcon } from '../../ui/icons';
 import { ProfileBody } from '../../ui/ProfileBody';
-import { radius, type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 
 // Свой профиль. Выход и удаление аккаунта — в настройках (шестерёнка)
 export default function MyProfileScreen() {
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   actionsWrap: { gap: 8 },
   actions: { flexDirection: 'row', gap: 10 },
   action: { flex: 1 },
-  shareSquare: { width: 38, height: 38, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
+  shareSquare: { width: 38, height: 38, ...rounded('md'), alignItems: 'center', justifyContent: 'center' },
   // Как на стартовом экране: знак и текст по центру, действия — внизу, над панелью вкладок
   guest: { flex: 1, paddingTop: 20 },
   guestHero: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },

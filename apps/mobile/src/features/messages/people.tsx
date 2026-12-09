@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSignedIn } from '../../lib/session';
 import { Avatar } from '../../ui/Avatar';
-import { useColors } from '../../ui/theme';
+import { useColors, circle } from '../../ui/theme';
 import { getStories } from '../stories/api';
 import { t } from '../../i18n';
 
@@ -41,7 +41,7 @@ export function RingAvatar({ avatarUrl, name, size, story, onPress, label }: { a
   const colors = useColors();
   const outer = story ? size + 8 : size;
   const body = (
-    <View style={[styles.ring, { width: outer, height: outer, borderRadius: outer / 2 }, story && { borderWidth: 2, borderColor: story === 'unseen' ? colors.primary : colors.border }]}>
+    <View style={[styles.ring, { ...circle(outer)}, story && { borderWidth: 2, borderColor: story === 'unseen' ? colors.primary : colors.border }]}>
       <Avatar avatarUrl={avatarUrl} name={name} size={size} />
     </View>
   );

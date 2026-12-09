@@ -5,7 +5,7 @@ import { t } from '../../i18n';
 import { AdsIcon, ChevronRightIcon, FeedIcon, LockIcon, MessageIcon, ProfileIcon, VoiceIcon } from '../../ui/icons';
 import { SearchField } from '../../ui/SearchField';
 import { showToast } from '../../ui/toastStore';
-import { radius, type, useColors, useReduceMotion } from '../../ui/theme';
+import { rounded, type, useColors, useReduceMotion } from '../../ui/theme';
 import { Collapsible } from '../ads/Collapsible';
 import { EmptyState, NavRow, Note, Section } from './parts';
 import { FAQ, HELP_TOPICS, SUPPORT_EMAIL, supportReplyTime, SUPPORT_TELEGRAM, SUPPORT_TELEGRAM_NAME, type HelpTopic } from './settingsContent';
@@ -109,6 +109,6 @@ const styles = StyleSheet.create({
   faqQ: { flex: 1, fontWeight: '600' },
   faqA: { paddingHorizontal: 20, paddingBottom: 14, lineHeight: 21 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 20 },
-  tile: { width: '48%', flexGrow: 1, minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, borderRadius: radius.field, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth },
+  tile: { width: '48%', flexGrow: 1, minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, ...rounded('xl'), borderWidth: StyleSheet.hairlineWidth },
   tileText: { flex: 1, fontWeight: '600' },
 });

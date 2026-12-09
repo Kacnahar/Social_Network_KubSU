@@ -1,4 +1,5 @@
 import { StyleSheet, View } from 'react-native';
+import { circle } from '../../ui/theme';
 
 // Одноцветные иконки ролей, нарисованные из простых фигур: цвет задаётся снаружи и следует теме
 export function RoleIcon({ role, color }: { role: 'student' | 'teacher'; color: string }) {
@@ -41,7 +42,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 7,
   },
   tassel: { position: 'absolute', top: 11, right: 2, width: 2, height: 10, borderRadius: 1 },
-  tasselEnd: { position: 'absolute', top: 20, right: 0.5, width: 5, height: 5, borderRadius: 2.5 },
+  tasselEnd: { position: 'absolute', top: 20, right: 0.5, ...circle(5)},
 
   board: { position: 'absolute', top: 3, width: 26, height: 17, borderWidth: 2, borderRadius: 4, justifyContent: 'center', paddingLeft: 4, gap: 3 },
   line: { height: 2, borderRadius: 1 },

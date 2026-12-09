@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
 import { Animated, Easing, Image, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, Vibration, View, type ViewStyle } from 'react-native';
 import { CloseIcon, PencilIcon, PlusIcon } from '../../ui/icons';
-import { darkColors, radius, type, useColors, useReduceMotion } from '../../ui/theme';
+import { darkColors, rounded, type, useColors, useReduceMotion, circle } from '../../ui/theme';
 import { movePhoto } from './sell';
 import { t } from '../../i18n';
 
@@ -232,12 +232,12 @@ const webGrab = Platform.OS === 'web' ? ({ cursor: 'grab' } as unknown as ViewSt
 
 const styles = StyleSheet.create({
   row: { gap: GAP, paddingVertical: 8, paddingRight: 6, alignItems: 'center' },
-  thumbBox: { width: SIZE, height: SIZE, borderRadius: 10, borderCurve: 'continuous', shadowOffset: { width: 0, height: 6 }, shadowRadius: 10, userSelect: 'none' },
-  thumb: { width: SIZE, height: SIZE, borderRadius: 10, borderCurve: 'continuous' },
-  add: { width: SIZE, height: SIZE, borderRadius: 10, borderCurve: 'continuous', borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
-  cover: { position: 'absolute', left: 4, bottom: 4, paddingHorizontal: 5, paddingVertical: 1, borderRadius: radius.control - 4 },
+  thumbBox: { width: SIZE, height: SIZE, ...rounded('md'), shadowOffset: { width: 0, height: 6 }, shadowRadius: 10, userSelect: 'none' },
+  thumb: { width: SIZE, height: SIZE, ...rounded('md') },
+  add: { width: SIZE, height: SIZE, ...rounded('md'), borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
+  cover: { position: 'absolute', left: 4, bottom: 4, paddingHorizontal: 5, paddingVertical: 1, ...rounded('xs') },
   // «✕» удаления — в левом верхнем углу внутри фото; карандаш — в правом верхнем
-  remove: { position: 'absolute', left: 4, top: 4, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  remove: { position: 'absolute', left: 4, top: 4, ...circle(20), alignItems: 'center', justifyContent: 'center' },
   pencilBox: { position: 'absolute', right: 4, top: 4 },
-  pencil: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  pencil: { ...circle(28), alignItems: 'center', justifyContent: 'center' },
 });

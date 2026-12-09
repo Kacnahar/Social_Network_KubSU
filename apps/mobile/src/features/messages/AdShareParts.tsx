@@ -1,6 +1,6 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BagIcon, CloseIcon } from '../../ui/icons';
-import { type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { t } from '../../i18n';
 
 // Объявление в переписке: карточка в пузыре и плашка «По объявлению» над полем ввода.
@@ -66,11 +66,11 @@ export function AdContextBanner({ photoUrl, title, price, onClose }: { photoUrl:
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: 10, padding: 8, maxWidth: 250 },
+  card: { borderWidth: 1, ...rounded('md'), padding: 8, maxWidth: 250 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   text: { flexShrink: 1, flexGrow: 1, minWidth: 0 },
   bold: { fontWeight: '700' },
-  thumb: { borderRadius: 8, borderCurve: 'continuous' },
+  thumb: { ...rounded('sm') },
   thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4, minHeight: 44 },
   close: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },

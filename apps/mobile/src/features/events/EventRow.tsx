@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { radius, type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { formatEventDate, type UniEvent } from './events';
 import { monthShort } from './months';
 
@@ -33,6 +33,6 @@ export function EventRow({ event, onPress }: { event: UniEvent; onPress: () => v
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 14, paddingVertical: 14, paddingHorizontal: 20, marginHorizontal: -20, borderBottomWidth: StyleSheet.hairlineWidth },
-  cover: { width: 72, height: 72, borderRadius: radius.field, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  cover: { width: 72, height: 72, ...rounded('lg'), alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, gap: 3, justifyContent: 'center' },
 });

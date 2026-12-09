@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../../i18n';
 import { BackIcon, PencilIcon } from '../../ui/icons';
 import { showToast } from '../../ui/toastStore';
-import { darkColors, type } from '../../ui/theme';
+import { darkColors, type, rounded } from '../../ui/theme';
 import type { Gif } from '../gif/gifs';
 import { GifSheet } from '../gif/GifPicker';
 import { CHROME_ICON, ChromeButton, EdgeScrim, chromeText } from './StoryChrome';
@@ -339,10 +339,10 @@ const styles = StyleSheet.create({
   topRow: { position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingHorizontal: 12 },
   tools: { alignItems: 'center', gap: 10 },
   brushes: { flexDirection: 'row', gap: 8 },
-  doneButton: { minHeight: 44, paddingHorizontal: 16, borderRadius: 10, backgroundColor: CHROME_ICON, alignItems: 'center', justifyContent: 'center' },
+  doneButton: { minHeight: 44, paddingHorizontal: 16, ...rounded('lg'), backgroundColor: CHROME_ICON, alignItems: 'center', justifyContent: 'center' },
   leftSlider: { position: 'absolute', left: 4 },
   bottomRow: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'flex-end', paddingHorizontal: 0 },
   publishRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 14 },
   visButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
-  publish: { minHeight: 48, paddingHorizontal: 22, marginRight: 16, borderRadius: 10, backgroundColor: CHROME_ICON, alignItems: 'center', justifyContent: 'center' },
+  publish: { minHeight: 48, paddingHorizontal: 22, marginRight: 16, ...rounded('lg'), backgroundColor: CHROME_ICON, alignItems: 'center', justifyContent: 'center' },
 });

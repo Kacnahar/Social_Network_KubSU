@@ -4,7 +4,7 @@ import { Image, Platform, StyleSheet, Text, View, type TextStyle } from 'react-n
 import Svg, { Path } from 'react-native-svg';
 import { t } from '../../i18n';
 import { mediaUrl } from '../../lib/api';
-import { type } from '../../ui/theme';
+import { type, rounded } from '../../ui/theme';
 import { scaledFont, textBackground } from './storyOverlay';
 
 // Показ объектов редактора поверх фото (текст, рисунок, GIF, отметки, трек, сдвиг фото). Один и тот же код рисует и редактор, и просмотр:
@@ -52,7 +52,7 @@ export function OverlayItemBody({ item, width }: { item: OverlayObject; width: n
     const w = width * 0.5;
     const h = (w * item.height) / item.width;
     return item.gifUrl ? (
-      <Image source={{ uri: item.gifUrl }} accessibilityLabel={`GIF: ${item.title}`} style={{ width: w, height: h, borderRadius: 10 }} />
+      <Image source={{ uri: item.gifUrl }} accessibilityLabel={`GIF: ${item.title}`} style={{ width: w, height: h, ...rounded('md') }} />
     ) : (
       // У тестовых GIF картинки нет — рисуем плитку с названием
       <View style={[styles.gifTile, { width: w, height: h }]}>
@@ -66,7 +66,7 @@ export function OverlayItemBody({ item, width }: { item: OverlayObject; width: n
     const w = width * 0.62;
     const h = (w * item.height) / item.width;
     const src = (item as { uri?: string }).uri ?? mediaUrl(mediaPath(item.mediaId));
-    return src ? <Image source={{ uri: src }} accessibilityLabel={t('stories.overlay.photo')} style={{ width: w, height: h, borderRadius: 8 }} /> : null;
+    return src ? <Image source={{ uri: src }} accessibilityLabel={t('stories.overlay.photo')} style={{ width: w, height: h, ...rounded('sm') }} /> : null;
   }
   if (item.type === 'tag') {
     return (
@@ -149,8 +149,8 @@ export function OverlayCanvas({ photoUri, photoSize, overlay, width, height }: {
 
 const styles = StyleSheet.create({
   layer: { position: 'absolute', left: 0, top: 0, alignItems: 'center', justifyContent: 'center' },
-  textBox: { borderRadius: 8, alignItems: 'center' },
-  gifTile: { borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', gap: 2 },
-  pill: { backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5, maxWidth: 280 },
+  textBox: { ...rounded('sm'), alignItems: 'center' },
+  gifTile: { ...rounded('md'), backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  pill: { backgroundColor: 'rgba(255,255,255,0.92)', ...rounded('sm'), paddingHorizontal: 10, paddingVertical: 5, maxWidth: 280 },
   pillText: { color: '#111111', fontWeight: '700' },
 });

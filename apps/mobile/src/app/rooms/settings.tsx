@@ -11,7 +11,7 @@ import { useSession, useSignedIn } from '../../lib/session';
 import { Screen, Title } from '../../ui/components';
 import { BackButton } from '../../ui/BackButton';
 import { IOSSwitch } from '../../ui/IOSSwitch';
-import { type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { showToast } from '../../ui/toastStore';
 import { checkVoiceNick } from '../../mocks/voice';
 import type { InputHandle } from '../../features/auth/FormKit';
@@ -122,7 +122,7 @@ export default function VoiceSettingsScreen() {
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', marginBottom: -4 },
   section: { gap: 10 },
-  save: { minHeight: 46, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  save: { minHeight: 46, ...rounded('lg'), alignItems: 'center', justifyContent: 'center' },
   saveText: { fontSize: 16, fontWeight: '600' },
   list: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },

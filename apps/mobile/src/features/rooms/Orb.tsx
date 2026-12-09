@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useRef, type ElementType } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { useColors, useReduceMotion, useScheme } from '../../ui/theme';
+import { useColors, useReduceMotion, useScheme, circle } from '../../ui/theme';
 
 const DEFAULT_SIZE = 188;
 const nativeDriver = Platform.OS !== 'web';
@@ -170,20 +170,16 @@ function createStyles(size: number) {
   const halo = size * 1.34;
   return StyleSheet.create({
     frame: { width: halo, height: halo, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
-    halo: { position: 'absolute', width: halo, height: halo, borderRadius: halo / 2 },
+    halo: { position: 'absolute', ...circle(halo)},
     orb: {
-      width: size,
-      height: size,
-      borderRadius: size / 2,
+      ...circle(size),
       shadowOffset: { width: 0, height: 14 * k },
       shadowRadius: 36 * k,
       elevation: Math.max(2, Math.round(10 * k)),
     },
     resting: { opacity: 0.92 },
     clip: {
-      width: size,
-      height: size,
-      borderRadius: size / 2,
+      ...circle(size),
       overflow: 'hidden',
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',
@@ -191,9 +187,9 @@ function createStyles(size: number) {
     layer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
     // Размытие превращает пятна с чёткой границей в облака
     cloud: { position: 'absolute', filter: `blur(${11 * k}px)` },
-    cloudDark: { width: size * 0.78, height: size * 0.78, borderRadius: size, top: -size * 0.16, left: -size * 0.22 },
-    cloudLight: { width: size * 0.74, height: size * 0.74, borderRadius: size, bottom: -size * 0.12, right: -size * 0.2 },
-    cloudMid: { width: size * 0.56, height: size * 0.56, borderRadius: size, top: size * 0.3, left: size * 0.38 },
+    cloudDark: { ...circle(size * 0.78), top: -size * 0.16, left: -size * 0.22 },
+    cloudLight: { ...circle(size * 0.74), bottom: -size * 0.12, right: -size * 0.2 },
+    cloudMid: { ...circle(size * 0.56), top: size * 0.3, left: size * 0.38 },
     gloss: { position: 'absolute', top: 0, left: 0, right: 0, height: size * 0.6 },
   });
 }

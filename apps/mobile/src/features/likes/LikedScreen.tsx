@@ -12,7 +12,7 @@ import { useFail } from '../../lib/useFail';
 import { Avatar } from '../../ui/Avatar';
 import { Button, ErrorText, ListScreen } from '../../ui/components';
 import { ScreenBar } from '../../ui/ScreenBar';
-import { radius, type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { showToast } from '../../ui/toastStore';
 import { getMyLike, getMyLikes } from './api';
 import { likedContext, likedHref } from './links';
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
   // Короткие подписи растягиваются на всю ширину, длинные (армянский) — ряд прокручивается вбок
   segmentsScroll: { flexGrow: 0, marginHorizontal: -20 },
   segments: { flexGrow: 1, flexDirection: 'row', gap: 6, paddingTop: 4, paddingBottom: 8, paddingHorizontal: 20 },
-  segment: { flexGrow: 1, minHeight: 34, borderRadius: radius.control, borderCurve: 'continuous', paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  segment: { flexGrow: 1, minHeight: 34, ...rounded('md'), borderCurve: 'continuous', paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
   segmentText: { fontWeight: '600' },
   list: { flex: 1 },
   content: { paddingBottom: 28 },
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
   meta: { flexDirection: 'row', alignItems: 'center' },
   context: { flexShrink: 1, minWidth: 0 },
   date: { flexShrink: 0, marginLeft: 4 },
-  preview: { width: 56, height: 56, borderRadius: 8, borderCurve: 'continuous' },
+  preview: { width: 56, height: 56, ...rounded('sm') },
   spinner: { paddingVertical: 28 },
   empty: { alignItems: 'center', gap: 14, paddingTop: 72, paddingHorizontal: 24 },
   emptyText: { textAlign: 'center' },

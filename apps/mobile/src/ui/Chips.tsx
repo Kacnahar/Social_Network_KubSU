@@ -1,5 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { radius, type, useColors } from './theme';
+import { rounded, type, useColors } from './theme';
 
 type ChipsProps<T extends string> = {
   options: readonly { value: T; label: string }[];
@@ -56,7 +56,7 @@ export function Chips<T extends string>({ options, value, onChange, allowNone = 
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 6 },
-  chip: { flex: 1, minHeight: 36, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  chip: { flex: 1, minHeight: 36, ...rounded('lg'), alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   chipScroll: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', paddingHorizontal: 14 },
   scrollRow: { gap: 6, paddingRight: 20 },
   scroller: { flexGrow: 0, marginHorizontal: -20, paddingLeft: 20 },

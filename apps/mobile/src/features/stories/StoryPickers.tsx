@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../../i18n';
 import { Avatar } from '../../ui/Avatar';
 import { SearchField } from '../../ui/SearchField';
-import { ForceScheme, darkColors, type } from '../../ui/theme';
+import { ForceScheme, darkColors, type, rounded } from '../../ui/theme';
 import { useSignedIn } from '../../lib/session';
 import { getMentionable } from '../friends/api';
 import type { Person } from '../friends/testData';
@@ -146,5 +146,5 @@ const styles = StyleSheet.create({
   empty: { color: D.textSecondary, textAlign: 'center', paddingVertical: 40 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingHorizontal: 20, paddingVertical: 8 },
   rowText: { flex: 1, minWidth: 0, gap: 1 },
-  note2: { width: 44, height: 44, borderRadius: 10, backgroundColor: D.surface, alignItems: 'center', justifyContent: 'center' },
+  note2: { width: 44, height: 44, ...rounded('md'), backgroundColor: D.surface, alignItems: 'center', justifyContent: 'center' },
 });

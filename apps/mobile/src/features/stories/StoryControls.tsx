@@ -4,7 +4,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { runOnJS } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { t } from '../../i18n';
-import { type } from '../../ui/theme';
+import { type, rounded, radius, circle, bar } from '../../ui/theme';
 import { CHROME_DIM, CHROME_ICON } from './StoryChrome';
 import { INK_PALETTE, hexToHsv, hsvToHex } from './storyOverlay';
 
@@ -133,19 +133,19 @@ export function ColorRow({ value, onChange }: { value: string; onChange: (color:
 
 const styles = StyleSheet.create({
   vTrack: { width: 44, alignItems: 'center', justifyContent: 'center' },
-  vLine: { width: 4, height: '100%', borderRadius: 2 },
-  thumb: { position: 'absolute', width: 24, height: 24, borderRadius: 12, backgroundColor: CHROME_ICON, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 3 },
+  vLine: { width: 4, height: '100%', ...bar(4) },
+  thumb: { position: 'absolute', ...circle(24), backgroundColor: CHROME_ICON, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 3 },
   hTrack: { height: 36, justifyContent: 'center' },
-  strip: { flexDirection: 'row', height: 14, borderRadius: 7, overflow: 'hidden' },
-  hThumb: { position: 'absolute', width: 24, height: 24, marginLeft: -12, borderRadius: 12, backgroundColor: CHROME_ICON, borderWidth: 2, borderColor: 'rgba(0,0,0,0.35)' },
+  strip: { flexDirection: 'row', height: 14, ...bar(14), overflow: 'hidden' },
+  hThumb: { position: 'absolute', ...circle(24), marginLeft: -12, backgroundColor: CHROME_ICON, borderWidth: 2, borderColor: 'rgba(0,0,0,0.35)' },
   modalBack: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#1C1F26', borderTopLeftRadius: 14, borderTopRightRadius: 14, padding: 20, gap: 6, paddingBottom: 32 },
+  sheet: { backgroundColor: '#1C1F26', borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderCurve: 'continuous', padding: 20, gap: 6, paddingBottom: 32 },
   preview: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
-  swatch: { width: 44, height: 44, borderRadius: 10, borderWidth: 2, borderColor: CHROME_ICON },
+  swatch: { width: 44, height: 44, ...rounded('md'), borderWidth: 2, borderColor: CHROME_ICON },
   sliderLabel: { color: 'rgba(255,255,255,0.7)', marginTop: 6 },
-  pickButton: { marginTop: 14, minHeight: 48, borderRadius: 10, backgroundColor: CHROME_ICON, alignItems: 'center', justifyContent: 'center' },
+  pickButton: { marginTop: 14, minHeight: 48, ...rounded('lg'), backgroundColor: CHROME_ICON, alignItems: 'center', justifyContent: 'center' },
   colorRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 },
   chips: { gap: 10, alignItems: 'center', paddingRight: 6 },
-  chip: { width: 30, height: 30, borderRadius: 15 },
-  paletteButton: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: CHROME_DIM },
+  chip: { ...circle(30)},
+  paletteButton: { ...circle(38), alignItems: 'center', justifyContent: 'center', backgroundColor: CHROME_DIM },
 });

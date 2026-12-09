@@ -12,7 +12,7 @@ import { BackIcon, DotsIcon, FlagIcon, PencilIcon, ShareIcon, TrashIcon, BlockIc
 import { ConfirmDialog } from '../../../ui/ConfirmDialog';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../../ui/Popover';
 import { showToast } from '../../../ui/toastStore';
-import { darkColors, radius, type, useColors } from '../../../ui/theme';
+import { darkColors, rounded, type, useColors } from '../../../ui/theme';
 import { adsCountText, buildAdView, sinceText } from '../adDetail';
 import type { Ad } from '../ads';
 import { toggleFavorite, useIsFavorite } from '../favorites';
@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
   price: { fontWeight: '800' },
   // Длинная зарплата («30 000–45 000 ₽ / мес.») чуть мельче, чтобы не переноситься
   priceLong: { fontSize: type.title.fontSize, lineHeight: type.title.lineHeight },
-  tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.control - 1, borderCurve: 'continuous' },
+  tag: { paddingHorizontal: 8, paddingVertical: 3, ...rounded('md') },
   title: { fontWeight: '600' },
   company: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   companyName: { flex: 1 },

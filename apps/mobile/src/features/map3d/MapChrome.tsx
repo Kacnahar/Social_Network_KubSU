@@ -6,14 +6,14 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { usePref } from '../settings/prefs';
 import { noOutline } from '../../ui/components';
 import { SearchIcon } from '../../ui/icons';
-import { type, useColors, useReduceMotion } from '../../ui/theme';
+import { radius, rounded, type, useColors, useReduceMotion } from '../../ui/theme';
 import type { MapMode } from './controls';
 import { QUICK_PLACES, buildSpots, searchSpots, type Spot, type Where } from './searchIndex';
 
 // Интерфейс поверх 3D-карты: сверху поиск и кнопка режима, под ними одна строка мест с прокруткой, плашка «где я» и подсказка.
 // Сцена, камеры и логика переходов — в Map3DScreen и не меняются; здесь только кнопки.
 const BAR_H = 44;
-const RADIUS = 10;
+const RADIUS = radius.md;
 // Кнопки мест 32 px: зону нажатия добираем до 44 по высоте
 const CHIP_SLOP = { top: 6, bottom: 6, left: 0, right: 0 };
 
@@ -193,8 +193,8 @@ export function MapChrome({ mode, onMode, onGo, here, loading, note, top }: Prop
             const active = lit === place.title;
             return (
               <Pressable key={place.title} accessibilityRole="button" accessibilityLabel={`Перейти: ${place.title}`} hitSlop={CHIP_SLOP} onPress={() => goQuick(place.title, place.where)}>
-                <Glass radius={8} style={styles.chip}>
-                  {active ? <View style={[StyleSheet.absoluteFill, { borderRadius: 8, borderCurve: 'continuous', backgroundColor: colors.primary }]} /> : null}
+                <Glass radius={radius.sm} style={styles.chip}>
+                  {active ? <View style={[StyleSheet.absoluteFill, { ...rounded('sm'), backgroundColor: colors.primary }]} /> : null}
                   <Text style={[styles.chipText, { color: active ? colors.onPrimary : colors.text }]}>{place.title}</Text>
                 </Glass>
               </Pressable>
@@ -208,7 +208,7 @@ export function MapChrome({ mode, onMode, onGo, here, loading, note, top }: Prop
       {/* Плашка «где я» слева под строкой мест */}
       {here && mode === 'walk' ? (
         <View pointerEvents="none" style={styles.hereRow}>
-          <Glass radius={8}>
+          <Glass radius={radius.sm}>
             <Text accessibilityLabel={`Вы здесь: ${here}`} style={[styles.hereText, { color: colors.text }]}>{here}</Text>
           </Glass>
         </View>

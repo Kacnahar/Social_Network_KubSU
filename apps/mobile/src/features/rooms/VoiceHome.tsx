@@ -10,7 +10,7 @@ import { useSession, useSignedIn } from '../../lib/session';
 import { useTabBarSpace } from '../../ui/components';
 import { SlidersHorizontal } from 'lucide-react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { type, useColors } from '../../ui/theme';
+import { type, useColors, rounded } from '../../ui/theme';
 import { showToast } from '../../ui/toastStore';
 import { checkVoiceNick, formatClock, formatCountdown, formatRemaining } from '../../mocks/voice';
 import { setNickname } from './api';
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
   only: { textAlign: 'center' },
   bottom: { fontSize: 13, lineHeight: 18, textAlign: 'center', paddingHorizontal: 24 },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', paddingHorizontal: 20 },
-  sheet: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, padding: 20, gap: 12, width: '100%', maxWidth: 420, alignSelf: 'center' },
-  save: { minHeight: 50, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  sheet: { ...rounded('xl'), borderWidth: StyleSheet.hairlineWidth, padding: 20, gap: 12, width: '100%', maxWidth: 420, alignSelf: 'center' },
+  save: { minHeight: 50, ...rounded('lg'), alignItems: 'center', justifyContent: 'center' },
   saveText: { fontSize: 16, fontWeight: '600' },
 });

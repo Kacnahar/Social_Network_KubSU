@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
 import { t } from '../../i18n';
-import { type, useColors, useReduceMotion } from '../../ui/theme';
+import { type, useColors, useReduceMotion, circle } from '../../ui/theme';
 
 const native = Platform.OS !== 'web';
 
@@ -33,5 +33,5 @@ export function TypingIndicator({ name }: { name: string }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 38, paddingTop: 8, minHeight: 28 },
   dots: { flexDirection: 'row', gap: 3, paddingTop: 3 },
-  dot: { width: 4, height: 4, borderRadius: 2 },
+  dot: { ...circle(4)},
 });

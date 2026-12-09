@@ -4,7 +4,7 @@ import { Avatar } from '../../../ui/Avatar';
 import { showToast } from '../../../ui/toastStore';
 import { AmenityIcon, ChevronRightIcon, MessengerIcon, PhoneIcon } from '../../../ui/icons';
 import { MESSENGERS, messengerLink, phoneDigitsOf, tel, type Messenger } from '../contact';
-import { radius, type, useColors, useReduceMotion } from '../../../ui/theme';
+import { rounded, type, useColors, useReduceMotion } from '../../../ui/theme';
 import type { Ad } from '../ads';
 import type { Spec } from '../adDetail';
 import { t } from '../../../i18n';
@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
   specValue: { flex: 1, textAlign: 'right' },
   noContact: { flex: 1, textAlign: 'center' },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  badge: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.control, borderCurve: 'continuous' },
+  badge: { paddingHorizontal: 12, paddingVertical: 7, ...rounded('md') },
   amenities: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16 },
   amenity: { width: '33.33%', gap: 6, paddingRight: 8 },
   amenityText: { lineHeight: 16 },
@@ -245,8 +245,8 @@ const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10, alignItems: 'center' },
   barInner: { width: '100%', maxWidth: 480, flexDirection: 'row', gap: 10, paddingHorizontal: 20 },
   action: { flex: 1 },
-  actionButton: { minHeight: 48, borderRadius: 12, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  actionButton: { minHeight: 48, ...rounded('lg'), alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   messenger: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center' },
-  call: { width: 48, height: 48, borderRadius: 12, borderCurve: 'continuous', borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  call: { width: 48, height: 48, ...rounded('lg'), borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   block: { gap: 12 },
 });

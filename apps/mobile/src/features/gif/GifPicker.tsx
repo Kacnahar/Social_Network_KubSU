@@ -3,7 +3,7 @@ import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressa
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { SearchField } from '../../ui/SearchField';
-import { radius, type, useColors, useReduceMotion, useScheme } from '../../ui/theme';
+import { rounded, type, useColors, useReduceMotion, useScheme } from '../../ui/theme';
 import { ApiError } from '../../lib/api';
 import { useSignedIn } from '../../lib/session';
 import { useFail } from '../../lib/useFail';
@@ -193,7 +193,7 @@ export function GifPreview({ gif, width, onFill = false, full = false }: { gif: 
   const height = Math.round((width * gif.height) / gif.width);
   const label = gif.title ? `GIF: ${gif.title}` : 'GIF';
   const uri = full ? (gif.url ?? gif.previewUrl) : gif.previewUrl;
-  if (uri) return <Image source={{ uri }} accessibilityLabel={label} style={{ width, height, borderRadius: radius.control, backgroundColor: colors.fill }} />;
+  if (uri) return <Image source={{ uri }} accessibilityLabel={label} style={{ width, height, ...rounded('md'), backgroundColor: colors.fill }} />;
   return (
     <View accessibilityLabel={label} style={[styles.test, { width, height, backgroundColor: onFill ? colors.card : colors.fill, borderWidth: scheme === 'light' ? 1 : 0, borderColor: colors.border }]}>
       <Text style={[type.headline, { color: colors.textPrimary }]}>GIF</Text>
@@ -235,5 +235,5 @@ const styles = StyleSheet.create({
   more: { paddingVertical: 12 },
   moreText: { textAlign: 'center' },
   powered: { textAlign: 'center', paddingVertical: 8 },
-  test: { borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  test: { ...rounded('md'), alignItems: 'center', justifyContent: 'center', gap: 2 },
 });

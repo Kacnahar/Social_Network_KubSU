@@ -2,7 +2,7 @@ import type { PostPhoto } from '@app/shared';
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { mediaUrl } from '../../lib/api';
-import { radius, type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { t } from '../../i18n';
 
 const MAX_HEIGHT = 480;
@@ -20,7 +20,7 @@ export function PostPhotos({ photos }: { photos: PostPhoto[] }) {
 
   const total = photos.length;
   const height = width > 0 ? heightFor(first, width) : 0;
-  const frame = { width, height, borderRadius: radius.field, borderCurve: 'continuous' as const };
+  const frame = { width, height, ...rounded('lg') };
 
   return (
     <View style={styles.wrap} onLayout={(event) => setWidth(Math.floor(event.nativeEvent.layout.width))}>
