@@ -23,6 +23,7 @@ import { registerAdsRoutes } from './modules/ads/routes';
 import { registerForumRoutes } from './modules/forum/routes';
 import { registerLikesRoutes } from './modules/likes/routes';
 import { registerMessagesRoutes } from './modules/messages/routes';
+import { sendStoryReply } from './modules/messages/service';
 import { createMemoryBus, type RealtimeBus } from './core/realtime/bus';
 import { registerCommentsLiveRoute, registerPostsRoutes } from './modules/posts/routes';
 import { registerRoomsRoutes } from './modules/rooms/routes';
@@ -116,7 +117,8 @@ export async function buildApp({ config, db, mailer, push, voice, media, gifs, b
   registerRoomsRoutes(app, { db, voice });
   registerPostsRoutes(app, { db, media, bus });
   registerFeedRoutes(app, { db });
-  registerStoriesRoutes(app, { db, media });
+  // Ответ на историю уходит в личную переписку: историям доставку даёт модуль сообщений (сами модули друг о друге не знают)
+  registerStoriesRoutes(app, { db, media, deliverReply: (reply) => sendStoryReply({ db, media, bus }, reply) });
   registerEventsRoutes(app, { db, config });
   registerAdsRoutes(app, { db, config, media });
   registerLikesRoutes(app, { db });

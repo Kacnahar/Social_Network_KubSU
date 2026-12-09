@@ -24,6 +24,7 @@ const TYPE_LABEL: Record<NotificationType, () => string> = {
   friend_accept: () => t('settings.notifications.types.friend_accept'),
   story_mention: () => t('settings.notifications.types.story_mention'),
   story_reply: () => t('settings.notifications.types.story_reply'),
+  story_like: () => t('settings.notifications.types.story_like'),
   forum_reply: () => t('settings.notifications.types.forum_reply'),
   forum_like: () => t('settings.notifications.types.forum_like'),
   forum_best_answer: () => t('settings.notifications.types.forum_best_answer'),

@@ -8,6 +8,7 @@ import {
   createStoryRequestSchema,
   type OkResponse,
   type StoriesResponse,
+  type StoryLikeResponse,
   type StoryViewersResponse,
 } from '@app/shared';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -18,11 +19,11 @@ import type { MediaStorage } from '../../core/media/storage';
 import { findProfileId, requireProfile } from '../../core/profile/service';
 import type { Db } from '../../db/client';
 import { accounts } from '../../db/schema';
-import { createStory, deleteStory, listStories, listViewers, markViewed, replyToStory } from './service';
+import { createStory, deleteStory, likeStory, listStories, listViewers, markViewed, replyToStory, unlikeStory, type StoryReplyDelivery } from './service';
 
 const idParam = z.uuid();
 
-export function registerStoriesRoutes(app: FastifyInstance, { db, media }: { db: Db; media: MediaStorage }): void {
+export function registerStoriesRoutes(app: FastifyInstance, { db, media, deliverReply }: { db: Db; media: MediaStorage; deliverReply: StoryReplyDelivery }): void {
   const STORIES = `${API_PREFIX}/stories`;
   const accountOf = async (request: FastifyRequest) => (await authenticate(db, request.headers.authorization)).accountId;
 
@@ -59,12 +60,30 @@ export function registerStoriesRoutes(app: FastifyInstance, { db, media }: { db:
     });
   }
 
-  // Ответ на историю: текст и/или GIF; студент и преподаватель (как лайк), гость — 403
+  // Ответ на историю: текст и/или GIF, уходит в личную переписку с автором. Студент и преподаватель (право писать сообщения), гость — 403
   app.post<{ Params: { storyId: string } }>(`${STORIES}/:storyId/replies`, async (request): Promise<OkResponse> => {
-    const me = await requireProfile(db, await accountOf(request), 'react', 'new');
+    const accountId = await accountOf(request);
+    const me = await requireProfile(db, accountId, 'message', 'new');
     const input = createStoryReplyRequestSchema.parse(request.body);
-    await replyToStory(db, me, idParam.parse(request.params.storyId), input, new Date());
+    hitLimit('storyReply', accountId);
+    await replyToStory(db, deliverReply, me, accountId, idParam.parse(request.params.storyId), input, new Date());
     return { ok: true };
+  });
+
+  // Лайк истории: один от человека; гость — 403. Тот же лимит частоты, что у остальных лайков
+  app.put<{ Params: { storyId: string } }>(`${STORIES}/:storyId/like`, async (request): Promise<StoryLikeResponse> => {
+    const accountId = await accountOf(request);
+    // Забаненный в соцсети лайк поставить не может (снять — может)
+    const me = await requireProfile(db, accountId, 'react', 'new');
+    hitLimit('like', accountId);
+    return likeStory(db, me, idParam.parse(request.params.storyId), new Date());
+  });
+
+  app.delete<{ Params: { storyId: string } }>(`${STORIES}/:storyId/like`, async (request): Promise<StoryLikeResponse> => {
+    const accountId = await accountOf(request);
+    const me = await requireProfile(db, accountId, 'react');
+    hitLimit('like', accountId);
+    return unlikeStory(db, me, idParam.parse(request.params.storyId));
   });
 
   app.delete<{ Params: { storyId: string } }>(`${STORIES}/:storyId`, async (request): Promise<OkResponse> => {

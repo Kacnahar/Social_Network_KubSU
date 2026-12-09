@@ -36,6 +36,8 @@ type Props = {
   onSend: (draft: Draft) => void;
   onSaveEdit: (text: string) => void;
   onTyping: () => void;
+  // Открыт или закрыт выбор GIF — чтобы собеседник видел «выбирает GIF…»
+  onGifPicking?: (open: boolean) => void;
   // Плашка над полем (например, «По объявлению»): уходит вместе с первым сообщением
   context?: ReactNode;
 };
@@ -55,13 +57,16 @@ const guessMime = (name: string, mime: string | null | undefined) => mime || ext
 
 // Строка ввода одним блоком: скрепка (фото, камера, файл), поле (растёт до ~5 строк), GIF; справа микрофон, а когда есть что отправить — «Отправить».
 // В режиме правки сверху плашка «Редактирование», «Отправить» сохраняет текст
-export function ChatComposer({ replyTo, editing, peerName, onCancelReply, onCancelEdit, onSend, onSaveEdit, onTyping, context = null }: Props) {
+export function ChatComposer({ replyTo, editing, peerName, onCancelReply, onCancelEdit, onSend, onSaveEdit, onTyping, onGifPicking, context = null }: Props) {
   const colors = useColors();
   const [draft, setDraft] = useState('');
   const [height, setHeight] = useState(MIN_H);
   const [attachments, setAttachments] = useState<DraftAttachment[]>([]);
   const [gif, setGif] = useState<Gif | null>(null);
   const [gifOpen, setGifOpen] = useState(false);
+  useEffect(() => {
+    onGifPicking?.(gifOpen);
+  }, [gifOpen, onGifPicking]);
   const anchor = useAnchor();
   const [menuAt, setMenuAt] = useState<Rect | null>(null);
   const input = useRef<ComponentRef<typeof TextInput>>(null);

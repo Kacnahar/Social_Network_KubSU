@@ -38,7 +38,10 @@
     "replyLabel": "Ответить на историю",
     "replyPlaceholder": "Ответить…",
     "sendReply": "Отправить ответ",
-    "replyGif": "Ответить GIF"
+    "replyGif": "Ответить GIF",
+    "like": "Нравится",
+    "unlike": "Убрать лайк",
+    "liked": "Понравилось"
   },
   "camera": {
     "modeText": "ТЕКСТ",

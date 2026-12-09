@@ -6,27 +6,47 @@ import {
   type StoryVisibility,
   type StoriesResponse,
   type Story,
-  type CreateStoryReplyRequest,
+  type CreateStoryReplyInput,
+  type StoryLikeResponse,
   type StoryGroup,
   type StoryOverlay,
   type StoryTextBg,
   type StoryViewersResponse,
 } from '@app/shared';
-import { and, asc, desc, eq, gt, inArray, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, lte, or, sql } from 'drizzle-orm';
 import { ApiError } from '../../core/errors';
 import { notifySafely, removeNotificationsFor } from '../../core/notifications/service';
 import { deleteMedia, type MediaDeps } from '../../core/media/service';
-import { blockedIdsOf, notBlockedWith } from '../../core/blocks/service';
+import { blockedIdsOf, notBlockedWith, onBlock } from '../../core/blocks/service';
 import { canMention, friendIdsOf } from '../../core/friends/service';
 import type { ProfileRef } from '../../core/profile/service';
-import type { Db } from '../../db/client';
+import type { Db, DbOrTx, Tx } from '../../db/client';
 import { z } from 'zod';
-import { accounts, mediaFiles, profiles, stories, storyLayerMedia, storyReplies, storyViews } from '../../db/schema';
+import { accounts, mediaFiles, profiles, stories, storyLayerMedia, storyLikes, storyViews } from '../../db/schema';
 
 const TTL_MS = STORY_TTL_HOURS * 60 * 60 * 1000;
 const storyNotFound = () => new ApiError(404, 'not_found', 'Такой истории нет', 'stories.notFound');
 
 type StoryRow = typeof stories.$inferSelect;
+
+// При блокировке убираем лайки человека на историях другого (ядро вызывает для обеих сторон)
+onBlock(async (tx: Tx, liker: string, author: string) => {
+  await tx.delete(storyLikes).where(and(eq(storyLikes.profileId, liker), inArray(storyLikes.storyId, tx.select({ id: stories.id }).from(stories).where(eq(stories.authorProfileId, author)))));
+});
+
+// Историю удалили между проверкой и записью (ошибка внешнего ключа) — для человека это «такой истории нет»
+const isMissingReference = (error: unknown): boolean => {
+  const code = (value: unknown) => (typeof value === 'object' && value !== null && 'code' in value ? value.code : undefined);
+  return code(error) === '23503' || code((error as { cause?: unknown })?.cause) === '23503';
+};
+async function orStoryGone<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    if (isMissingReference(error)) throw storyNotFound();
+    throw error;
+  }
+}
 
 // Фото с подписью или текст на фоне
 export type CreateStoryInput =
@@ -93,7 +113,7 @@ export async function listStories(db: Db, viewer: StoryViewer, now: Date): Promi
   if (rows.length === 0) return { groups: [] };
   const ids = rows.map((row) => row.id);
 
-  const [authors, photos, seen, counts] = await Promise.all([
+  const [authors, photos, seen, counts, likes] = await Promise.all([
     loadAuthors(db, rows.map((row) => row.authorProfileId)),
     db
       .select({ id: mediaFiles.id, width: mediaFiles.width, height: mediaFiles.height })
@@ -111,7 +131,24 @@ export async function listStories(db: Db, viewer: StoryViewer, now: Date): Promi
       // Просмотры людей, с которыми у автора блокировка, не считаем (их нет и в списке зрителей)
       .where(and(inArray(storyViews.storyId, ids), notBlockedWith(storyViews.viewerProfileId, viewerProfileId)))
       .groupBy(storyViews.storyId),
+    viewerProfileId
+      ? db
+          .select({ storyId: storyLikes.storyId, profileId: storyLikes.profileId })
+          .from(storyLikes)
+          // Только мои лайки чужих историй и лайки моих историй (без тех, с кем у меня блокировка)
+          .where(
+            and(
+              inArray(storyLikes.storyId, ids),
+              eq(storyLikes.active, true),
+              or(eq(storyLikes.profileId, viewerProfileId), inArray(storyLikes.storyId, [...rows.filter((row) => row.authorProfileId === viewerProfileId).map((row) => row.id), viewerProfileId])),
+              notBlockedWith(storyLikes.profileId, viewerProfileId),
+            ),
+          )
+      : Promise.resolve([]),
   ]);
+  const likedByMe = new Set(likes.filter((row) => row.profileId === viewerProfileId).map((row) => row.storyId));
+  const likeCountById = new Map<string, number>();
+  for (const row of likes) likeCountById.set(row.storyId, (likeCountById.get(row.storyId) ?? 0) + 1);
   const photoById = new Map(photos.map((photo) => [photo.id, photo]));
   const seenIds = new Set(seen.map((row) => row.storyId));
   const countById = new Map(counts.map((row) => [row.storyId, row.count]));
@@ -133,6 +170,8 @@ export async function listStories(db: Db, viewer: StoryViewer, now: Date): Promi
       // Свою историю считаем просмотренной
       viewedByMe: mine || seenIds.has(row.id),
       viewCount: mine ? (countById.get(row.id) ?? 0) : null,
+      likedByMe: likedByMe.has(row.id),
+      likeCount: mine ? (likeCountById.get(row.id) ?? 0) : null,
       canDelete: mine,
     };
     const group = groups.get(row.authorProfileId) ?? {
@@ -268,35 +307,108 @@ export async function listViewers(db: Db, me: ProfileRef, storyId: string, now: 
   const blocked = await blockedIdsOf(db, me.profileId);
   const visible = rows.filter((row) => !blocked.has(row.viewerProfileId));
   const viewers = await loadAuthors(db, visible.map((row) => row.viewerProfileId));
-  // Ответы здесь не показываем: они сохраняются в story_replies и позже перейдут в личные сообщения
+  const liked = await db.select({ profileId: storyLikes.profileId }).from(storyLikes).where(and(eq(storyLikes.storyId, storyId), eq(storyLikes.active, true)));
+  const likedIds = new Set(liked.map((row) => row.profileId));
+  // Ответы здесь не показываем: они приходят автору в личные сообщения
   return {
-    viewers: visible.map((row) => ({ viewer: viewers.get(row.viewerProfileId)!, viewedAt: row.viewedAt.toISOString() })),
+    viewers: visible.map((row) => ({ viewer: viewers.get(row.viewerProfileId)!, viewedAt: row.viewedAt.toISOString(), liked: likedIds.has(row.viewerProfileId) })),
   };
 }
 
-// Ответ на чужую историю: текст и/или GIF. Свою историю ответом не комментируют; зритель при этом считается посмотревшим
-export async function replyToStory(db: Db, me: ProfileRef, storyId: string, input: CreateStoryReplyRequest, now: Date): Promise<void> {
+// Куда уходит ответ на историю: в личную переписку с автором. Модуль историй о сообщениях не знает —
+// доставку подключает app.ts (её делает модуль сообщений)
+export type StoryReplyDelivery = (reply: {
+  me: ProfileRef;
+  accountId: string;
+  authorProfileId: string;
+  storyId: string;
+  text: string | null;
+  gif: NonNullable<CreateStoryReplyInput['gif']> | null;
+}) => Promise<{ conversationId: string; messageId: string; notify: boolean }>;
+
+// Ответ на чужую историю: текст и/или GIF. Свою историю ответом не комментируют; зритель при этом считается посмотревшим.
+// Ответ появляется в переписке с автором как «Ответ на историю»; нельзя писать автору (блокировка, «Кто может писать мне») —
+// ошибка модуля сообщений, и ничего не сохраняется
+export async function replyToStory(db: Db, deliver: StoryReplyDelivery, me: ProfileRef, accountId: string, storyId: string, input: CreateStoryReplyInput, now: Date): Promise<void> {
   const story = await loadActive(db, storyId, now);
   if (!canSee(story, await seeing(db, me, [story.authorProfileId]))) throw storyNotFound();
   if (story.authorProfileId === me.profileId) throw new ApiError(400, 'validation_error', 'На свою историю отвечать не нужно', 'stories.replyToOwn');
-  await db.insert(storyViews).values({ storyId, viewerProfileId: me.profileId, viewedAt: now }).onConflictDoNothing();
-  await db.insert(storyReplies).values({
-    storyId,
-    authorProfileId: me.profileId,
-    text: input.text && input.text !== '' ? input.text : null,
-    gifUrl: input.gif?.url ?? null,
-    gifTitle: input.gif?.title ?? null,
-    createdAt: now,
-  });
+  const text = input.text && input.text !== '' ? input.text : null;
+  const delivered = await deliver({ me, accountId, authorProfileId: story.authorProfileId, storyId, text, gif: input.gif ?? null });
+  // Историю могли удалить, пока шла доставка: сообщение остаётся (с «История недоступна»), просмотр не нужен
+  await db.insert(storyViews).values({ storyId, viewerProfileId: me.profileId, viewedAt: now }).onConflictDoNothing().catch(() => undefined);
+  // Автор заглушил переписку или она у него открыта — уведомления нет (как и push об обычном сообщении)
+  if (!delivered.notify) return;
   await notifySafely(db, {
     type: 'story_reply',
+    recipientProfileId: story.authorProfileId,
+    actorProfileId: me.profileId,
+    // Открывается переписка с ответом; subId — само сообщение: удалили его у всех — уведомление исчезает
+    targetId: delivered.conversationId,
+    subId: delivered.messageId,
+    preview: text ?? 'GIF',
+  });
+}
+
+// ---------- Лайки ----------
+
+// Поставить лайк чужой истории. Зритель при этом считается посмотревшим (автор видит его в списке с сердечком).
+// Уведомление автору — только за первый лайк этого человека: снял и поставил снова — второго не будет
+export async function likeStory(db: Db, me: ProfileRef, storyId: string, now: Date): Promise<StoryLikeResponse> {
+  const story = await loadActive(db, storyId, now);
+  if (!canSee(story, await seeing(db, me, [story.authorProfileId]))) throw storyNotFound();
+  if (story.authorProfileId === me.profileId) throw new ApiError(400, 'validation_error', 'Свою историю оценить нельзя', 'stories.likeOwn');
+  const fresh = await orStoryGone(async () => {
+    await db.insert(storyViews).values({ storyId, viewerProfileId: me.profileId, viewedAt: now }).onConflictDoNothing();
+    return db.insert(storyLikes).values({ storyId, profileId: me.profileId, active: true, createdAt: now }).onConflictDoNothing().returning({ storyId: storyLikes.storyId });
+  });
+  if (fresh.length === 0) {
+    await db.update(storyLikes).set({ active: true }).where(and(eq(storyLikes.storyId, storyId), eq(storyLikes.profileId, me.profileId)));
+    return { liked: true };
+  }
+  await notifySafely(db, {
+    type: 'story_like',
     recipientProfileId: story.authorProfileId,
     actorProfileId: me.profileId,
     // Открывается своя история (её автор — получатель)
     targetId: story.authorProfileId,
     subId: storyId,
-    preview: input.text && input.text !== '' ? input.text : 'GIF',
   });
+  return { liked: true };
+}
+
+// Снять свой лайк можно всегда, даже если историю мне больше не показывают (убрали из друзей): иначе лайк остался бы у автора.
+// Ответ один и тот же для любой истории — существует она или нет, по нему не узнать
+export async function unlikeStory(db: Db, me: ProfileRef, storyId: string): Promise<StoryLikeResponse> {
+  await db.update(storyLikes).set({ active: false }).where(and(eq(storyLikes.storyId, storyId), eq(storyLikes.profileId, me.profileId)));
+  return { liked: false };
+}
+
+// ---------- Превью для «Ответа на историю» в личных сообщениях ----------
+
+export type StoryCard = { authorProfileId: string; mediaType: StoryRow['mediaType']; photoUrl: string | null; textBg: StoryRow['textBg']; text: string | null };
+
+// Какие из этих историй смотрящий видит прямо сейчас (действуют и не скрыты от него) — с данными для маленького превью.
+// Остальные (удалены, истекли, скрыты) в ответ не попадают: в переписке для них «История недоступна»
+export async function storyCardsFor(db: DbOrTx, viewerProfileId: string, storyIds: string[], now: Date): Promise<Map<string, StoryCard>> {
+  const cards = new Map<string, StoryCard>();
+  if (storyIds.length === 0) return cards;
+  const rows = await db.select().from(stories).where(and(inArray(stories.id, storyIds), isActive(now)));
+  if (rows.length === 0) return cards;
+  const [viewer] = await db.select({ role: accounts.role }).from(profiles).innerJoin(accounts, eq(accounts.id, profiles.accountId)).where(eq(profiles.id, viewerProfileId));
+  if (!viewer) return cards;
+  const sees = await seeing(db as Db, { profileId: viewerProfileId, role: viewer.role }, rows.map((row) => row.authorProfileId));
+  for (const row of rows) {
+    if (!canSee(row, sees)) continue;
+    cards.set(row.id, {
+      authorProfileId: row.authorProfileId,
+      mediaType: row.mediaType,
+      photoUrl: row.mediaId ? mediaPath(row.mediaId) : null,
+      textBg: row.textBg,
+      text: row.mediaType === 'text' ? row.caption.slice(0, 120) : null,
+    });
+  }
+  return cards;
 }
 
 export async function deleteStory(deps: MediaDeps, me: ProfileRef, storyId: string, now: Date): Promise<void> {

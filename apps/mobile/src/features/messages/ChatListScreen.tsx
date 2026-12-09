@@ -259,7 +259,7 @@ function ChatRow({ chat, now, story, onOpen, onMute, onDelete }: { chat: Convers
             </View>
             <View style={styles.line}>
               <Text numberOfLines={1} style={[type.subhead, styles.preview, { color: colors.muted }]}>
-                {typing ? t('messages.list.typing') : `${author}${last ? previewOf(last) : ''}`}
+                {typing === 'gif' ? t('messages.list.typingGif') : typing ? t('messages.list.typing') : `${author}${last ? previewOf(last) : ''}`}
               </Text>
               {chat.muted ? <MuteIcon color={colors.muted} size={16} /> : null}
               <CountBadge count={chat.unread} muted={chat.muted} />

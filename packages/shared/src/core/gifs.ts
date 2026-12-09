@@ -9,17 +9,16 @@ export const GIF_QUERY_MAX = 50;
 const GIFS_RU_MEDIA_HOST = /^((media|cdn)\d{0,3}\.gifs\.ru|gifs\.obs\.ru-moscow-1\.hc\.sbercloud\.ru)$/;
 
 // Картинки берём только с серверов gifs.ru: чужой адрес в пост или комментарий подставить нельзя
-const gifUrlSchema = z
-  .string()
-  .max(600)
-  .refine((value) => {
-    try {
-      const url = new URL(value);
-      return url.protocol === 'https:' && GIFS_RU_MEDIA_HOST.test(url.hostname);
-    } catch {
-      return false;
-    }
-  }, 'Адрес GIF должен вести на gifs.ru');
+export function isGifMediaUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && GIFS_RU_MEDIA_HOST.test(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
+const gifUrlSchema = z.string().max(600).refine(isGifMediaUrl, 'Адрес GIF должен вести на gifs.ru');
 
 export const gifSchema = z.object({
   // Идентификатор GIF в gifs.ru

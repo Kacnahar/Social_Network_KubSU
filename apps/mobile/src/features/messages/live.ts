@@ -1,4 +1,4 @@
-import { serverEventSchema, TYPING_TTL_MS, type LastSeen, type ServerEvent } from '@app/shared';
+import { serverEventSchema, TYPING_REPEAT_MS, TYPING_TTL_MS, type LastSeen, type ServerEvent, type TypingKind } from '@app/shared';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { getUnread, socketUrl } from './api';
 
@@ -39,24 +39,25 @@ function store<T>(initial: T) {
 }
 
 const unread = store(0);
-const typing = store<ReadonlyMap<string, number>>(new Map());
+const typing = store<ReadonlyMap<string, { until: number; kind: TypingKind }>>(new Map());
 const presence = store<ReadonlyMap<string, LastSeen>>(new Map());
 const connected = store(false);
 
 export const useMessagesUnread = (): number => useSyncExternalStore(unread.subscribe, unread.get, unread.get);
 export const useLiveConnected = (): boolean => useSyncExternalStore(connected.subscribe, connected.get, connected.get);
 
-// «Печатает…» в этой переписке — гаснет само через несколько секунд
-export function useTyping(conversationId: string | null): boolean {
+// «Печатает…» или «выбирает GIF…» в этой переписке ('text' | 'gif'; null — ничего) — гаснет само через несколько секунд
+export function useTyping(conversationId: string | null): TypingKind | null {
   const map = useSyncExternalStore(typing.subscribe, typing.get, typing.get);
-  const until = conversationId ? (map.get(conversationId) ?? 0) : 0;
+  const entry = conversationId ? map.get(conversationId) : undefined;
+  const until = entry?.until ?? 0;
   const [, tick] = useState(0);
   useEffect(() => {
     if (until <= Date.now()) return;
     const timer = setTimeout(() => tick((n) => n + 1), until - Date.now() + 20);
     return () => clearTimeout(timer);
   }, [until]);
-  return until > Date.now();
+  return entry && until > Date.now() ? entry.kind : null;
 }
 
 // Свежий статус собеседника из живого соединения; пока его нет — тот, что пришёл с сервера в ответе
@@ -84,7 +85,11 @@ const clearTyping = (conversationId: string) => {
 
 function handle(event: ServerEvent): void {
   if (event.type === 'unread') void refreshUnread();
-  if (event.type === 'typing') typing.set(new Map(typing.get()).set(event.conversationId, Date.now() + TYPING_TTL_MS));
+  if (event.type === 'typing') {
+    // «Перестал» (закрыл выбор GIF) — надпись гаснет сразу
+    if (event.stop) clearTyping(event.conversationId);
+    else typing.set(new Map(typing.get()).set(event.conversationId, { until: Date.now() + TYPING_TTL_MS, kind: event.kind }));
+  }
   if (event.type === 'message' && !event.message.mine) clearTyping(event.message.conversationId);
   if (event.type === 'presence') presence.set(new Map(presence.get()).set(event.profileId, event.lastSeen));
   listeners.forEach((listener) => listener(event));
@@ -108,8 +113,22 @@ export function setOpenConversation(conversationId: string | null): void {
   sendFrame({ type: 'open', conversationId });
 }
 
-export function sendTyping(conversationId: string): void {
-  sendFrame({ type: 'typing', conversationId });
+export function sendTyping(conversationId: string, kind: TypingKind = 'text', stop = false): void {
+  sendFrame({ type: 'typing', conversationId, kind, ...(stop ? { stop: true } : {}) });
+}
+
+// Пока открыт выбор GIF, собеседник видит «выбирает GIF…»: сигнал повторяется, а при закрытии выбора
+// (или уходе с экрана) уходит «перестал». Пропала связь — надпись у собеседника погаснет сама
+export function useGifPicking(conversationId: string | null, open: boolean): void {
+  useEffect(() => {
+    if (!conversationId || !open) return;
+    sendTyping(conversationId, 'gif');
+    const timer = setInterval(() => sendTyping(conversationId, 'gif'), TYPING_REPEAT_MS);
+    return () => {
+      clearInterval(timer);
+      sendTyping(conversationId, 'gif', true);
+    };
+  }, [conversationId, open]);
 }
 
 function connect(): void {

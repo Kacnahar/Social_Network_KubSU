@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { lastSeenSchema } from '../core/friends';
 import { AD_TYPES } from '../ads/ads';
 import { roleSchema } from '../core/roles';
+import { STORY_MEDIA_TYPES, STORY_TEXT_BGS } from '../stories/stories';
 
 // Модуль «Личные сообщения»: переписка один на один. Групповых чатов нет.
 // Здесь только открытый профиль соцсети — ника комнат и personaId не бывает никогда (жёсткое правило 1).
@@ -27,8 +28,13 @@ export const MESSAGE_FILE_TYPES = [
 ] as const;
 export const MESSAGE_REACTIONS = ['👍', '❤️', '😂', '🔥', '😮', '🙏'] as const;
 
-// Кто «печатает…»: событие живёт столько, потом гаснет само
+// Кто «печатает…» или «выбирает GIF…»: событие живёт столько, потом гаснет само
 export const TYPING_TTL_MS = 5000;
+// Пока окно выбора GIF открыто, приложение повторяет сигнал с таким шагом (меньше срока жизни события)
+export const TYPING_REPEAT_MS = 3000;
+export const TYPING_KINDS = ['text', 'gif'] as const;
+export const typingKindSchema = z.enum(TYPING_KINDS);
+export type TypingKind = z.infer<typeof typingKindSchema>;
 
 // Почему нельзя написать: блокировка (без уточнения, в какую сторону), «только друзья», «никто», гость
 export const CANNOT_WRITE_REASONS = ['blocked', 'friends_only', 'nobody', 'guest'] as const;
@@ -83,10 +89,26 @@ export const shareCardSchema = z.discriminatedUnion('type', [
     startsAt: z.iso.datetime().nullable(),
     place: z.string().nullable(),
   }),
+  // «Ответ на историю»: маленькое превью над текстом. available: false — история удалена, истекла или скрыта от меня
+  z.object({
+    type: z.literal('story'),
+    id: z.string(),
+    available: z.boolean(),
+    // Чья история — чтобы открыть её по нажатию
+    authorProfileId: z.string().nullable(),
+    mediaType: z.enum(STORY_MEDIA_TYPES).nullable(),
+    photoUrl: z.string().nullable(),
+    // У текстовой истории: фон и сам текст
+    textBg: z.enum(STORY_TEXT_BGS).nullable(),
+    text: z.string().nullable(),
+  }),
 ]);
 export type ShareCard = z.infer<typeof shareCardSchema>;
+// Чем можно поделиться запросом отправки сообщения
 export const SHARE_TYPES = ['post', 'profile', 'event', 'ad'] as const;
 export type ShareType = (typeof SHARE_TYPES)[number];
+// Что хранит сообщение: ещё и «ответ на историю» — его создаёт только сервер (POST /v1/stories/:id/replies)
+export const STORED_SHARE_TYPES = [...SHARE_TYPES, 'story'] as const;
 
 export const messageAttachmentSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('photo'), mediaId: z.string(), url: z.string(), width: z.number().int(), height: z.number().int() }),
@@ -163,6 +185,27 @@ export const messagesPageSchema = z.object({
 });
 export type MessagesPage = z.infer<typeof messagesPageSchema>;
 
+// ---------- Поиск по переписке ----------
+// Ищется только текст сообщений (не GIF, не фото, не имена файлов), без учёта регистра, по части слова
+export const MESSAGE_SEARCH_MAX_LENGTH = 100;
+// Совпадений отдаётся не больше стольких (самые новые); общее число — total
+export const MESSAGE_SEARCH_MAX_MATCHES = 500;
+// «Догрузить до сообщения» отдаёт не больше стольких сообщений за раз
+export const MESSAGES_UNTIL_MAX = 2000;
+
+export const messageSearchQuerySchema = z.object({
+  q: z.string().trim().min(1).max(MESSAGE_SEARCH_MAX_LENGTH),
+});
+export const messageSearchMatchSchema = z.object({ messageId: z.string(), createdAt: z.string() });
+export const messageSearchResponseSchema = z.object({
+  // От новых к старым: первое — самое новое совпадение
+  matches: z.array(messageSearchMatchSchema),
+  // Сколько всего совпадений (может быть больше, чем matches)
+  total: z.number().int().nonnegative(),
+});
+export type MessageSearchMatch = z.infer<typeof messageSearchMatchSchema>;
+export type MessageSearchResponse = z.infer<typeof messageSearchResponseSchema>;
+
 export const openConversationRequestSchema = z.object({ profileId: z.uuid() });
 export type OpenConversationRequest = z.infer<typeof openConversationRequestSchema>;
 
@@ -234,7 +277,8 @@ export const clientEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('auth'), token: z.string().min(1).max(512) }),
   // Открыт экран переписки (пока открыт — push о ней не приходит); null — закрыт
   z.object({ type: z.literal('open'), conversationId: z.uuid().nullable() }),
-  z.object({ type: z.literal('typing'), conversationId: z.uuid() }),
+  // kind: 'gif' — открыт выбор GIF («выбирает GIF…»); stop — перестал (закрыл выбор): надпись у собеседника гаснет сразу
+  z.object({ type: z.literal('typing'), conversationId: z.uuid(), kind: typingKindSchema.default('text'), stop: z.boolean().optional() }),
   z.object({ type: z.literal('ping') }),
 ]);
 export type ClientEvent = z.infer<typeof clientEventSchema>;
@@ -248,7 +292,7 @@ export const serverEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('message_deleted'), conversationId: z.string(), messageId: z.string() }),
   // Собеседник прочитал всё до этого времени
   z.object({ type: z.literal('read'), conversationId: z.string(), readAt: z.iso.datetime() }),
-  z.object({ type: z.literal('typing'), conversationId: z.string() }),
+  z.object({ type: z.literal('typing'), conversationId: z.string(), kind: typingKindSchema.default('text'), stop: z.boolean().optional() }),
   z.object({ type: z.literal('presence'), profileId: z.string(), lastSeen: lastSeenSchema }),
   // Переписку изменили на другом моём устройстве или у собеседника (очистил, без звука, блокировка): перечитать
   z.object({ type: z.literal('conversation'), conversationId: z.string() }),

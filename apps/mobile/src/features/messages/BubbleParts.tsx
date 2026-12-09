@@ -10,11 +10,13 @@ import { formatPrice } from '../ads/ads';
 import { eventDay, eventTime } from '../events/eventsView';
 import { AdShareCard } from './AdShareParts';
 import { GifPreview } from '../gif/GifPicker';
+import { STORY_BG_COLORS, storyTextColor } from '../stories/storyBackgrounds';
 import { BubbleAttachments } from '../forum/AttachmentParts';
 import type { Attachment } from '../forum/attachments';
 import { t } from '../../i18n';
 
-// Части пузыря сообщения: фото и файлы, GIF, карточка «поделился» (публикация, профиль, событие Афиши, объявление)
+// Части пузыря сообщения: фото и файлы, GIF, карточка «поделился» (публикация, профиль, событие Афиши, объявление),
+// «Ответ на историю» (маленькое превью истории над текстом)
 
 // Адрес фото: с сервера — путь /v1/media/…, у ещё не отправленного — адрес на устройстве
 export const photoUri = (url: string): string => (url.startsWith('/') ? (mediaUrl(url) ?? url) : url);
@@ -55,6 +57,38 @@ export function ShareBlock({ share, color, soft, border, bubble }: { share: Shar
         border={border}
         onPress={() => router.push({ pathname: '/ad/[adId]', params: { adId: share.id } })}
       />
+    );
+  }
+  // «Ответ на историю»: подпись и маленькое превью (фото или цветной фон с текстом); нажатие открывает историю.
+  // Истекла, удалена или скрыта — «История недоступна»
+  if (share.type === 'story') {
+    if (!share.available || !share.authorProfileId) {
+      return (
+        <View style={[styles.card, { borderColor: border }]}>
+          <Text style={[type.footnote, { color: soft }]}>{t('messages.share.storyGone')}</Text>
+        </View>
+      );
+    }
+    const authorId = share.authorProfileId;
+    const photo = share.photoUrl ? photoUri(share.photoUrl) : null;
+    return (
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={t('messages.share.openStory')}
+        onPress={() => router.push({ pathname: '/stories/[profileId]', params: { profileId: authorId } })}
+        style={({ pressed }) => [styles.story, { opacity: pressed ? 0.8 : 1 }]}
+      >
+        <Text style={[type.caption, { color: soft }]}>{t('messages.share.storyReply')}</Text>
+        {photo ? (
+          <Image source={{ uri: photo }} style={[styles.storyThumb, { backgroundColor: colors.fill }]} />
+        ) : (
+          <View style={[styles.storyThumb, styles.storyText, { backgroundColor: share.textBg ? STORY_BG_COLORS[share.textBg] : colors.fill }]}>
+            <Text numberOfLines={5} style={[styles.storyTextLabel, { color: share.textBg ? storyTextColor(share.textBg) : color }]}>
+              {share.text}
+            </Text>
+          </View>
+        )}
+      </Pressable>
     );
   }
   if (!share.available) {
@@ -136,5 +170,9 @@ const styles = StyleSheet.create({
   text: { flexShrink: 1, minWidth: 0 },
   nameLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   bold: { fontWeight: '700' },
+  story: { gap: 4, alignSelf: 'flex-start' },
+  storyThumb: { width: 72, height: 128, borderRadius: 8 },
+  storyText: { alignItems: 'center', justifyContent: 'center', padding: 6 },
+  storyTextLabel: { fontSize: 9, lineHeight: 12, fontWeight: '600', textAlign: 'center' },
   eventIcon: { width: 36, height: 36, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
 });

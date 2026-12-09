@@ -12,6 +12,7 @@ const ACTIONS: Record<NotificationType, { one: () => string; many: () => string 
   friend_accept: { one: () => t('feed.notifications.action.friend_accept'), many: () => t('feed.notifications.actionMany.friend_accept') },
   story_mention: { one: () => t('feed.notifications.action.story_mention'), many: () => t('feed.notifications.actionMany.story_mention') },
   story_reply: { one: () => t('feed.notifications.action.story_reply'), many: () => t('feed.notifications.actionMany.story_reply') },
+  story_like: { one: () => t('feed.notifications.action.story_like'), many: () => t('feed.notifications.actionMany.story_like') },
   forum_reply: { one: () => t('feed.notifications.action.forum_reply'), many: () => t('feed.notifications.actionMany.forum_reply') },
   forum_like: { one: () => t('feed.notifications.action.forum_like'), many: () => t('feed.notifications.actionMany.forum_like') },
   forum_best_answer: { one: () => t('feed.notifications.action.forum_best_answer'), many: () => t('feed.notifications.actionMany.forum_best_answer') },

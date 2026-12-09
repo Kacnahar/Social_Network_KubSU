@@ -99,6 +99,8 @@ describe('анонимность', () => {
     await t.app.inject({ method: 'POST', url: `/v1/messages/conversations/${dmId}/read`, headers: t.authed(other), payload: { messageId: dmMessageId } });
     await t.app.inject({ method: 'PUT', url: `/v1/messages/messages/${dmMessageId}/reaction`, headers: t.authed(other), payload: { emoji: '👍' } });
     await t.app.inject({ method: 'PUT', url: `/v1/messages/messages/${dmMessageId}`, headers, payload: { text: 'Изменено' } });
+    await t.app.inject({ method: 'GET', url: `/v1/messages/conversations/${dmId}/search?q=${encodeURIComponent('привет')}`, headers });
+    await t.app.inject({ method: 'GET', url: `/v1/messages/conversations/${dmId}/messages?until=${dmMessageId}`, headers });
     await t.app.inject({ method: 'GET', url: `/v1/messages/conversations/${dmId}/media?kind=links`, headers });
     await t.app.inject({ method: 'GET', url: `/v1/messages/conversations/${dmId}/media?kind=photos`, headers });
     await t.app.inject({ method: 'PUT', url: `/v1/messages/conversations/${dmId}/mute`, headers, payload: { muted: true } });
@@ -193,6 +195,8 @@ describe('анонимность', () => {
     await t.app.inject({ method: 'GET', url: `/v1/stories/${postId}/viewers`, headers });
     await t.app.inject({ method: 'GET', url: `/v1/stories/${postId}/views`, headers });
     await t.app.inject({ method: 'POST', url: `/v1/stories/${postId}/replies`, headers, payload: { text: 'Круто' } });
+    await t.app.inject({ method: 'PUT', url: `/v1/stories/${postId}/like`, headers });
+    await t.app.inject({ method: 'DELETE', url: `/v1/stories/${postId}/like`, headers });
     await t.app.inject({ method: 'DELETE', url: `/v1/stories/${postId}`, headers });
     await t.app.inject({ method: 'POST', url: '/v1/auth/start', payload: { email: EMAIL } });
     await t.app.inject({ method: 'GET', url: '/v1/profile/username-available?username=anya.p', headers });

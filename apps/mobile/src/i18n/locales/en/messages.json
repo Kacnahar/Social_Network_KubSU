@@ -57,7 +57,8 @@
     "empty": "No messages",
     "mutedOn": "Muted",
     "mutedOff": "Unmuted",
-    "unmute": "Unmute"
+    "unmute": "Unmute",
+    "typingGif": "choosing a GIF…"
   },
   "chat": {
     "typing": "typing",
@@ -65,6 +66,12 @@
     "menu": "Chat menu",
     "media": "Media",
     "search": "Search in chat",
+    "searchLabel": "Search messages",
+    "searchPlaceholder": "Search",
+    "searchClear": "Clear search",
+    "searchCount": "{{current}} of {{total}}",
+    "searchOlder": "Previous match",
+    "searchNewer": "Next match",
     "clear": "Clear history",
     "block": "Block",
     "cannotBlocked": "You can't message this person",
@@ -77,7 +84,8 @@
     "deleteTitle": "Delete message?",
     "deleteForAll": "Also delete for {{name}}",
     "empty": "No messages",
-    "quoteMissing": "This message is further up — scroll up"
+    "quoteMissing": "This message is further up — scroll up",
+    "typingGif": "choosing a GIF"
   },
   "media": {
     "tabPhotos": "Photos and videos",
@@ -119,6 +127,9 @@
     "openEvent": "Open event {{title}}",
     "ad": "Listing",
     "adGone": "Listing deleted",
-    "openAd": "Open listing {{title}}"
+    "openAd": "Open listing {{title}}",
+    "storyReply": "Reply to story",
+    "storyGone": "Story unavailable",
+    "openStory": "Open story"
   }
 }

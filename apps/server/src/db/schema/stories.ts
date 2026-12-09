@@ -1,6 +1,6 @@
 // Таблицы МОДУЛЯ «Истории». Работают с открытым профилем; о комнатах и персоне ничего не знают.
 
-import { jsonb, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
+import { boolean, jsonb, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
 import { STORY_MEDIA_TYPES, STORY_TEXT_BGS, STORY_VISIBILITIES, type StoryOverlay } from '@app/shared';
 import { id, time } from './columns';
 import { mediaFiles, profiles } from './core';
@@ -57,7 +57,24 @@ export const storyViews = pgTable(
   (table) => [primaryKey({ columns: [table.storyId, table.viewerProfileId] })],
 );
 
-// Ответы зрителей на историю (личных сообщений ещё нет, поэтому автор видит их в списке просмотров)
+// Лайк истории: один от человека. Снятый лайк не удаляется (active = false), чтобы повторное нажатие
+// не присылало автору уведомление ещё раз
+export const storyLikes = pgTable(
+  'story_likes',
+  {
+    storyId: uuid('story_id')
+      .notNull()
+      .references(() => stories.id, { onDelete: 'cascade' }),
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    active: boolean('active').notNull().default(true),
+    createdAt: time('created_at').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.storyId, table.profileId] })],
+);
+
+// Старые ответы зрителей (до 2026-12-08). Новые ответы уходят в личную переписку с автором, сюда больше не пишутся
 export const storyReplies = pgTable('story_replies', {
   id: id(),
   storyId: uuid('story_id')

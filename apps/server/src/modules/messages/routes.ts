@@ -7,6 +7,7 @@ import {
   deleteMessageRequestSchema,
   editMessageRequestSchema,
   messageMediaKindSchema,
+  messageSearchQuerySchema,
   muteConversationRequestSchema,
   openConversationRequestSchema,
   reactMessageRequestSchema,
@@ -16,6 +17,7 @@ import {
   type ConversationsPage,
   type DirectMessage,
   type MessageMediaPage,
+  type MessageSearchResponse,
   type MessagesPage,
   type MessagesUnread,
   type OkResponse,
@@ -24,6 +26,7 @@ import {
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { authenticate } from '../../core/auth/service';
+import { hitLimit } from '../../core/limits';
 import type { MediaStorage } from '../../core/media/storage';
 import { requireProfile } from '../../core/profile/service';
 import type { RealtimeBus } from '../../core/realtime/bus';
@@ -41,6 +44,7 @@ import {
   openConversation,
   reactToMessage,
   readMessageFile,
+  searchMessages,
   sendMessage,
   setMuted,
   unreadTotal,
@@ -74,9 +78,19 @@ export function registerMessagesRoutes(app: FastifyInstance, { db, media, bus }:
     getConversation(deps, await me(request), idParam.parse(request.params.conversationId)),
   );
 
-  app.get<{ Params: { conversationId: string }; Querystring: { before?: string } }>(`${BASE}/conversations/:conversationId/messages`, async (request): Promise<MessagesPage> =>
-    listMessages(db, await me(request), idParam.parse(request.params.conversationId), request.query.before),
+  app.get<{ Params: { conversationId: string }; Querystring: { before?: string; until?: string } }>(`${BASE}/conversations/:conversationId/messages`, async (request): Promise<MessagesPage> =>
+    listMessages(db, await me(request), idParam.parse(request.params.conversationId), request.query.before, request.query.until === undefined ? undefined : idParam.parse(request.query.until)),
   );
+
+  // Поиск по тексту сообщений переписки: только участнику, без учёта регистра, по части слова
+  app.get<{ Params: { conversationId: string }; Querystring: { q?: string } }>(`${BASE}/conversations/:conversationId/search`, async (request): Promise<MessageSearchResponse> => {
+    const accountId = await accountOf(request);
+    const profileId = (await requireProfile(db, accountId, 'message')).profileId;
+    const conversationId = idParam.parse(request.params.conversationId);
+    const { q } = messageSearchQuerySchema.parse(request.query);
+    hitLimit('chatSearch', accountId);
+    return searchMessages(db, profileId, conversationId, q);
+  });
 
   app.post<{ Params: { conversationId: string } }>(`${BASE}/conversations/:conversationId/messages`, async (request): Promise<DirectMessage> => {
     const accountId = await accountOf(request);

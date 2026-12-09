@@ -47,6 +47,11 @@ function groupKeyOf(input: NotifyInput): string | null {
       return `forum_reply:${input.targetId}`;
     case 'forum_like':
       return `forum_like:${input.subId ?? input.targetId}`;
+    case 'story_like':
+      return `story_like:${input.subId}`;
+    // Ответы на истории от одного человека — одна строка на переписку, пока она не прочитана
+    case 'story_reply':
+      return `story_reply:${input.targetId}`;
     default:
       return null;
   }
@@ -113,6 +118,7 @@ const ACTIONS: Record<NotificationType, string> = {
   friend_accept: 'заявка в друзья принята',
   story_mention: 'отметили вас в истории',
   story_reply: 'ответ на вашу историю',
+  story_like: 'оценили вашу историю',
   forum_reply: 'новое сообщение в вашей теме',
   forum_like: 'оценили ваше сообщение на форуме',
   forum_best_answer: 'ваш ответ выбран лучшим',
@@ -131,6 +137,7 @@ const TITLES: Record<NotificationType, string> = {
   friend_accept: 'Друзья',
   story_mention: 'Истории',
   story_reply: 'Истории',
+  story_like: 'Истории',
   forum_reply: 'Форум',
   forum_like: 'Форум',
   forum_best_answer: 'Форум',
@@ -140,7 +147,7 @@ const TITLES: Record<NotificationType, string> = {
 
 // В push на телефон (через Expo, Apple, Google) не кладём ссылки на конкретных людей: адрес профиля или истории
 // содержит id человека. Такие уведомления открывают список уведомлений, остальные — сам пост или тему
-const PERSON_TYPES: readonly NotificationType[] = ['friend_request', 'friend_accept', 'story_mention', 'story_reply'];
+const PERSON_TYPES: readonly NotificationType[] = ['friend_request', 'friend_accept', 'story_mention', 'story_reply', 'story_like'];
 
 // Повторный push по одной и той же паре людей и типу (заявка — отзыв — заявка, отметка в каждой новой истории) —
 // не чаще раза в час; запись в списке при этом создаётся. Память сервера: после перезапуска счёт начинается заново

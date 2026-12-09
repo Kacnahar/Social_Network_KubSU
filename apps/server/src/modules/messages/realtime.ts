@@ -19,6 +19,8 @@ const AUTH_TIMEOUT_MS = 10_000;
 // Нет ни одного сообщения от приложения дольше этого — соединение считается оборванным
 const IDLE_MS = 75_000;
 const TYPING_GAP_MS = 2000;
+// Каждый вид сигнала («печатает», «выбирает GIF») после смены или «перестал» — не чаще раза в столько (чередованием не обойти паузу)
+const TYPING_SWITCH_GAP_MS = 500;
 const MAX_FRAME = 4096;
 // Не больше стольких соединений у одного человека на одной копии сервера (телефон, браузер, вкладки)
 const MAX_CONNECTIONS = 8;
@@ -48,7 +50,8 @@ export function registerMessagesSocket(app: FastifyInstance, { db, bus }: { db: 
       let profileId: string | null = null;
       let token: string | null = null;
       let viewing: string | null = null;
-      let lastTyping = 0;
+      const lastTypingAt: Record<string, number> = {};
+      let lastTypingKind: string | null = null;
       let lastFrame = Date.now();
       let unsubscribe: (() => void) | null = null;
       let counted = false;
@@ -156,9 +159,19 @@ export function registerMessagesSocket(app: FastifyInstance, { db, bus }: { db: 
           }
           if (event.type === 'typing') {
             const now = Date.now();
-            if (now - lastTyping < TYPING_GAP_MS) return;
-            lastTyping = now;
-            await emitTyping({ db, bus }, profileId, event.conversationId).catch(() => undefined);
+            if (event.stop) {
+              // «Перестал» проходит сразу, но только один раз на начатый сигнал
+              if (lastTypingKind === null) return;
+              lastTypingKind = null;
+            } else {
+              // Повтор того же сигнала — раз в 2 с; смена («печатает» ↔ «выбирает GIF») проходит сразу,
+              // но каждый вид — не чаще раза в полсекунды
+              const gap = event.kind === lastTypingKind ? TYPING_GAP_MS : TYPING_SWITCH_GAP_MS;
+              if (now - (lastTypingAt[event.kind] ?? 0) < gap) return;
+              lastTypingAt[event.kind] = now;
+              lastTypingKind = event.kind;
+            }
+            await emitTyping({ db, bus }, profileId, event.conversationId, event.kind, event.stop === true).catch(() => undefined);
           }
         })().catch(logError);
       });

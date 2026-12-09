@@ -4,6 +4,23 @@ import Svg, { Path, Rect } from 'react-native-svg';
 const W = 1.8;
 const line = (color: string) => ({ stroke: color, strokeWidth: W, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' });
 
+// Стрелки «к предыдущему / следующему совпадению» в поиске по переписке
+export function ChevronUpIcon({ color, size = 22 }: { color: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M6 15l6-6 6 6" {...line(color)} />
+    </Svg>
+  );
+}
+
+export function ChevronDownIcon({ color, size = 22 }: { color: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M6 9l6 6 6-6" {...line(color)} />
+    </Svg>
+  );
+}
+
 // Бумажный самолётик (вход в сообщения)
 export function PlaneIcon({ color, size = 26 }: { color: string; size?: number }) {
   return (

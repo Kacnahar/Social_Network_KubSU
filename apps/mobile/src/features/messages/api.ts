@@ -5,6 +5,7 @@ import {
   conversationsPageSchema,
   directMessageSchema,
   messageMediaPageSchema,
+  messageSearchResponseSchema,
   messagesPageSchema,
   messagesUnreadSchema,
   okResponseSchema,
@@ -14,6 +15,7 @@ import {
   type DirectMessage,
   type MessageMediaKind,
   type MessageMediaPage,
+  type MessageSearchResponse,
   type MessagesPage,
   type SendMessageRequest,
   type UploadMessageFileResponse,
@@ -33,6 +35,14 @@ export const openConversation = (token: string, profileId: string): Promise<Conv
 
 export const getMessages = (token: string, conversationId: string, before?: string | null): Promise<MessagesPage> =>
   request(`/messages/conversations/${id(conversationId)}/messages${page(before)}`, messagesPageSchema, { token });
+
+// Догрузить разом все сообщения старше курсора вплоть до этого (к нему ведёт поиск)
+export const getMessagesUntil = (token: string, conversationId: string, before: string | null, until: string): Promise<MessagesPage> =>
+  request(`/messages/conversations/${id(conversationId)}/messages?${before ? `before=${id(before)}&` : ''}until=${id(until)}`, messagesPageSchema, { token, timeoutMs: 20_000 });
+
+// Поиск по тексту сообщений переписки: совпадения от новых к старым
+export const searchMessages = (token: string, conversationId: string, query: string): Promise<MessageSearchResponse> =>
+  request(`/messages/conversations/${id(conversationId)}/search?q=${id(query)}`, messageSearchResponseSchema, { token });
 
 export const sendMessage = (token: string, conversationId: string, body: SendMessageRequest): Promise<DirectMessage> =>
   request(`/messages/conversations/${id(conversationId)}/messages`, directMessageSchema, { method: 'POST', token, body, timeoutMs: 15_000 });
