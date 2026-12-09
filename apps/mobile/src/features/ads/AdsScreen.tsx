@@ -10,7 +10,7 @@ import { SlidersIcon, SortIcon } from '../../ui/icons';
 import { PlusButton } from '../../ui/PlusButton';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
 import { SearchField } from '../../ui/SearchField';
-import { type, useColors, useReduceMotion } from '../../ui/theme';
+import { rounded, type, useColors, useReduceMotion, circle } from '../../ui/theme';
 import { AdCard } from './AdCard';
 import { countActive, emptyFilters, filterCategoryOf, newAdCategoryOf, type AdFilters } from './adFilters';
 import { AD_SORTS, DEFAULT_AD_SORT, type Ad, type AdCategory, type AdSort } from './ads';
@@ -184,8 +184,8 @@ const styles = StyleSheet.create({
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   search: { flex: 1, minWidth: 0 },
   filter: { minWidth: 44, height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 4 },
-  dot: { position: 'absolute', top: 8, right: 6, width: 7, height: 7, borderRadius: 4 },
-  badge: { position: 'absolute', top: 6, right: 2, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 5, alignItems: 'center', justifyContent: 'center' },
+  dot: { position: 'absolute', top: 8, right: 6, ...circle(7)},
+  badge: { position: 'absolute', top: 6, right: 2, minWidth: 16, height: 16, paddingHorizontal: 3, ...rounded('xs'), alignItems: 'center', justifyContent: 'center' },
   fill: { flex: 1 },
   menuTitle: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
   row: { gap: GAP, marginBottom: 18 },

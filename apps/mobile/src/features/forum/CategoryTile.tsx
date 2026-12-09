@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { t } from '../../i18n';
-import { radius, type, useColors, useReduceMotion, useScheme } from '../../ui/theme';
+import { rounded, type, useColors, useReduceMotion, useScheme, circle } from '../../ui/theme';
 import { SectionIcon } from './ForumIcons';
 import { FORUM_CATEGORIES, type ForumCategory } from './forum';
 
@@ -45,9 +45,9 @@ export function CategoryTile({ category, count, fresh, onPress }: { category: Fo
 
 const styles = StyleSheet.create({
   cell: { width: '48%' },
-  tile: { flex: 1, minHeight: 104, padding: 14, gap: 12, justifyContent: 'space-between', borderRadius: radius.field, borderCurve: 'continuous', shadowOffset: { width: 0, height: 3 }, shadowRadius: 10 },
-  icon: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  tile: { flex: 1, minHeight: 104, padding: 14, gap: 12, justifyContent: 'space-between', ...rounded('xl'), shadowOffset: { width: 0, height: 3 }, shadowRadius: 10 },
+  icon: { width: 38, height: 38, ...rounded('md'), alignItems: 'center', justifyContent: 'center' },
   text: { gap: 1 },
   name: { fontWeight: '700' },
-  dot: { position: 'absolute', top: 14, right: 14, width: 8, height: 8, borderRadius: 4 },
+  dot: { position: 'absolute', top: 14, right: 14, ...circle(8)},
 });

@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatPostTime } from '../../lib/relativeTime';
-import { radius, type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { AdPhoto } from './AdPhoto';
 import { cardPrice, type Ad } from './ads';
 import { t } from '../../i18n';
@@ -37,6 +37,6 @@ export function AdCard({ ad, now, onPress }: { ad: Ad; now: Date; onPress: () =>
 
 const styles = StyleSheet.create({
   card: { flex: 1, gap: 8 },
-  photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.control, borderCurve: 'continuous' },
+  photo: { width: '100%', aspectRatio: 4 / 3, ...rounded('lg') },
   text: { gap: 2 },
 });

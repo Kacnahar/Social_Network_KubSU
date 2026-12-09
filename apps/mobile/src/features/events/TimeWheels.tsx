@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { t } from '../../i18n';
-import { type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { monthShort } from './months';
 
 // Выбор своего времени напоминания: три колёсика «день · часы · минуты» на чистом JS (работает и в браузере).
@@ -134,7 +134,7 @@ function Wheel({ label, items, index, flex, onSelect }: WheelProps) {
 
 const styles = StyleSheet.create({
   wheels: { flexDirection: 'row', height: ROW * VISIBLE, gap: 4 },
-  band: { position: 'absolute', left: 0, right: 0, top: ROW * Math.floor(VISIBLE / 2), height: ROW, borderRadius: 10 },
+  band: { position: 'absolute', left: 0, right: 0, top: ROW * Math.floor(VISIBLE / 2), height: ROW, ...rounded('md') },
   wheel: { flex: 1 },
   row: { height: ROW, alignItems: 'center', justifyContent: 'center' },
 });

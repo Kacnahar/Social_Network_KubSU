@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { type, useColors } from '../../ui/theme';
+import { radius, rounded, type, useColors } from '../../ui/theme';
 import { MONTHS, daysInMonth } from './signupForm';
 import { t } from '../../i18n';
 
@@ -148,10 +148,10 @@ function Wheel({ kind, label, items, index, flex, onSelect }: WheelProps) {
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
-  sheet: { borderTopLeftRadius: 14, borderTopRightRadius: 14, borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: 0, paddingHorizontal: 16, paddingTop: 16, gap: 8, width: '100%', maxWidth: 480, alignSelf: 'center' },
+  sheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: 0, paddingHorizontal: 16, paddingTop: 16, gap: 8, width: '100%', maxWidth: 480, alignSelf: 'center' },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 },
   wheels: { flexDirection: 'row', height: ROW * VISIBLE, gap: 4 },
-  band: { position: 'absolute', left: 0, right: 0, top: ROW * Math.floor(VISIBLE / 2), height: ROW, borderRadius: 10 },
+  band: { position: 'absolute', left: 0, right: 0, top: ROW * Math.floor(VISIBLE / 2), height: ROW, ...rounded('md') },
   wheel: { flex: 1 },
   row: { height: ROW, alignItems: 'center', justifyContent: 'center' },
 });

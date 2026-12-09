@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from '
 import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, Text, Vibration, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CheckIcon } from './icons';
-import { type, useColors, useReduceMotion, useScheme } from './theme';
+import { rounded, type, useColors, useReduceMotion, useScheme } from './theme';
 import { t } from '../i18n';
 
 // Всплывающее меню рядом с кнопкой (как контекстные меню iOS). Открывается от нажатой кнопки: под ней, а если снизу
@@ -183,8 +183,8 @@ export function PopoverSeparator() {
 
 const styles = StyleSheet.create({
   separator: { height: 6 },
-  panel: { position: 'absolute', borderRadius: 14, borderCurve: 'continuous', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 1, shadowRadius: 20, elevation: 10 },
-  inner: { borderRadius: 14, borderCurve: 'continuous', overflow: 'hidden', flexShrink: 1 },
+  panel: { position: 'absolute', ...rounded('xl'), shadowOffset: { width: 0, height: 8 }, shadowOpacity: 1, shadowRadius: 20, elevation: 10 },
+  inner: { ...rounded('xl'), overflow: 'hidden', flexShrink: 1 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 16, paddingVertical: 8 },
   itemIcon: { width: 24, alignItems: 'center' },
   itemText: { flex: 1 },

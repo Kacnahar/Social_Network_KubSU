@@ -2,7 +2,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { formatNumber } from '../../../i18n/format';
 import { Button, ErrorText, ListScreen } from '../../../ui/components';
 import { ScreenBar } from '../../../ui/ScreenBar';
-import { radius, type, useColors } from '../../../ui/theme';
+import { rounded, type, useColors } from '../../../ui/theme';
 import { BarChart } from './BarChart';
 import { t } from '../../../i18n';
 
@@ -98,12 +98,12 @@ function Total({ value, label }: { value: number; label: string }) {
 
 const styles = StyleSheet.create({
   content: { paddingTop: 4, paddingBottom: 32, gap: 16 },
-  totals: { flexDirection: 'row', alignItems: 'stretch', borderWidth: 1, borderRadius: 12, borderCurve: 'continuous', paddingVertical: 14 },
+  totals: { flexDirection: 'row', alignItems: 'stretch', borderWidth: 1, ...rounded('lg'), paddingVertical: 14 },
   total: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 6 },
   totalLabel: { textAlign: 'center' },
   divider: { width: StyleSheet.hairlineWidth },
   segments: { flexDirection: 'row', gap: 6 },
-  segment: { flex: 1, minHeight: 34, borderRadius: radius.control, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  segment: { flex: 1, minHeight: 34, ...rounded('md'), alignItems: 'center', justifyContent: 'center' },
   segmentText: { fontWeight: '600' },
   charts: { gap: 28, paddingTop: 4 },
   spinner: { paddingVertical: 28 },

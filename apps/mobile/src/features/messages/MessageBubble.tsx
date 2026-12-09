@@ -5,7 +5,7 @@ import { breakWords } from '../../ui/breakWords';
 import { copyText } from '../../ui/copyText';
 import { Popover, PopoverItem, PopoverSeparator, useAnchor, type Rect } from '../../ui/Popover';
 import { PencilIcon, TrashIcon } from '../../ui/icons';
-import { type, useColors } from '../../ui/theme';
+import { radius, rounded, type, useColors, circle, bar } from '../../ui/theme';
 import { showToast } from '../../ui/toastStore';
 import { timeLabel } from '../forum/chat';
 import { AttachmentsBlock, GifBlock, ShareBlock } from './BubbleParts';
@@ -13,7 +13,7 @@ import type { ChatMessage } from './thread';
 import { ChecksIcon, CopyIcon, ForwardIcon, ReplyArrowIcon } from './MessageIcons';
 import { t } from '../../i18n';
 
-const RADIUS = 16;
+const RADIUS = radius.xl;
 const TAIL = 4;
 const SWIPE = 56;
 const native = Platform.OS !== 'web';
@@ -73,8 +73,8 @@ export function MessageBubble({ message, first, last, highlighted = false, onRep
   };
 
   const corners = mine
-    ? { borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS, borderBottomLeftRadius: RADIUS, borderBottomRightRadius: last ? TAIL : RADIUS }
-    : { borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS, borderBottomRightRadius: RADIUS, borderBottomLeftRadius: last ? TAIL : RADIUS };
+    ? { borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS, borderBottomLeftRadius: RADIUS, borderBottomRightRadius: last ? TAIL : RADIUS, borderCurve: 'continuous' as const }
+    : { borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS, borderBottomRightRadius: RADIUS, borderBottomLeftRadius: last ? TAIL : RADIUS, borderCurve: 'continuous' as const };
 
   const close = () => setMenuAt(null);
   const myReaction = message.reactions.find((item) => item.mine)?.emoji ?? null;
@@ -168,7 +168,7 @@ export function MessageBubble({ message, first, last, highlighted = false, onRep
                 close();
                 onReact(message, myReaction === emoji ? null : emoji);
               }}
-              style={({ pressed }) => [styles.emojiButton, { opacity: pressed ? 0.5 : 1 }, myReaction === emoji ? { backgroundColor: colors.fill, borderRadius: 19 } : null]}
+              style={({ pressed }) => [styles.emojiButton, { opacity: pressed ? 0.5 : 1 }, myReaction === emoji ? { backgroundColor: colors.fill, ...circle(38) } : null]}
             >
               <Text style={styles.emojiBig}>{emoji}</Text>
             </Pressable>
@@ -235,11 +235,11 @@ const styles = StyleSheet.create({
   bubble: { paddingHorizontal: 11, paddingTop: 7, paddingBottom: 5, gap: 5, maxWidth: '100%', minWidth: 0 },
   forwarded: { fontStyle: 'italic' },
   quote: { flexDirection: 'row', gap: 8, alignItems: 'stretch', minWidth: 120 },
-  quoteBar: { width: 3, borderRadius: 2 },
+  quoteBar: { width: 3, ...bar(3) },
   meta: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', gap: 4, marginTop: -2 },
   reactions: { flexDirection: 'row', gap: 4, marginTop: -6, marginHorizontal: 8 },
   reactionsMine: { justifyContent: 'flex-end' },
-  reaction: { borderRadius: 11, borderWidth: 2, paddingHorizontal: 6, height: 24, alignItems: 'center', justifyContent: 'center' },
+  reaction: { ...rounded('sm'), borderWidth: 2, paddingHorizontal: 6, height: 24, alignItems: 'center', justifyContent: 'center' },
   emoji: { fontSize: 13 },
   failed: { marginTop: 4, marginHorizontal: 4, fontWeight: '600' },
   emojiRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 8, paddingVertical: 6 },

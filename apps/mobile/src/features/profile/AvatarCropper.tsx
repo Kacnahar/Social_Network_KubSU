@@ -5,7 +5,7 @@ import { t } from '../../i18n';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Mask, Rect } from 'react-native-svg';
 import { FlipHorizontalIcon, FlipVerticalIcon, MinusIcon, PlusIcon, RotateLeftIcon, RotateRightIcon } from '../../ui/icons';
-import { darkColors, type, useReduceMotion } from '../../ui/theme';
+import { darkColors, type, useReduceMotion, circle, bar } from '../../ui/theme';
 import { baseScale, clampOffset, clampZoom, cropRect, MAX_ZOOM, maxOffset, outputSize, rubberBand } from './cropMath';
 
 // Экран обрезки фото профиля: тёмный (в обеих темах), круглая рамка по центру, снаружи затемнено.
@@ -457,9 +457,9 @@ const styles = StyleSheet.create({
   zoomRow: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'stretch', paddingHorizontal: 12, paddingBottom: 6 },
   zoomButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   sliderHit: { flex: 1, height: 40, justifyContent: 'center' },
-  sliderTrack: { height: 3, borderRadius: 1.5, overflow: 'hidden' },
+  sliderTrack: { height: 3, ...bar(3), overflow: 'hidden' },
   sliderFill: { height: 3 },
-  sliderKnob: { position: 'absolute', left: 0, top: 9, width: 22, height: 22, borderRadius: 11 },
+  sliderKnob: { position: 'absolute', left: 0, top: 9, ...circle(22)},
   footer: { minHeight: 60, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   tools: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   tool: { width: 52, height: 48, alignItems: 'center', justifyContent: 'center' },

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CheckIcon, ChevronRightIcon } from './icons';
-import { type, useColors, useReduceMotion } from './theme';
+import { radius, type, useColors, useReduceMotion, bar } from './theme';
 import { t } from '../i18n';
 
 // Окно снизу на часть экрана (по умолчанию на полэкрана): ручка и заголовок сверху, затемнение фона. Закрывается свайпом вниз
@@ -151,11 +151,11 @@ export function SheetRow({ title, first = false, selected = false, chevron = fal
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'flex-end' },
   avoid: { width: '100%', maxWidth: 560, alignSelf: 'center' },
-  sheet: { borderTopLeftRadius: 14, borderTopRightRadius: 14, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: 0, overflow: 'hidden' },
+  sheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: 0, overflow: 'hidden' },
   grabArea: { alignItems: 'center', gap: 10, paddingTop: 8, paddingBottom: 6, minHeight: 24 },
   titleRow: { width: '100%', minHeight: 24, alignItems: 'center', justifyContent: 'center' },
   headerRight: { position: 'absolute', right: 16, top: 0, bottom: 0, justifyContent: 'center' },
-  handle: { width: 36, height: 4, borderRadius: 2, opacity: 0.5 },
+  handle: { width: 36, height: 4, ...bar(36), opacity: 0.5 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52 },
   rowText: { flex: 1 },
 });

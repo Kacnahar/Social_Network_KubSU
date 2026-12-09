@@ -10,7 +10,7 @@ import { useFail } from '../../lib/useFail';
 import { Avatar } from '../../ui/Avatar';
 import { Button, ErrorText } from '../../ui/components';
 import { LoadMoreError } from '../../ui/LoadMoreError';
-import { type, useColors } from '../../ui/theme';
+import { rounded, type, useColors, bar } from '../../ui/theme';
 import { getProfileReplies } from './api';
 
 type State =
@@ -149,11 +149,11 @@ const styles = StyleSheet.create({
   item: { paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   line: { flexDirection: 'row', gap: 10 },
   side: { width: 28, alignItems: 'center' },
-  branch: { width: 1.5, flex: 1, marginTop: 4, borderRadius: 1 },
+  branch: { width: 1.5, flex: 1, marginTop: 4, ...bar(1.5) },
   content: { flex: 1, minWidth: 0, gap: 2 },
   postContent: { paddingBottom: 10 },
   postBody: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  thumb: { width: 40, height: 40, borderRadius: 6 },
+  thumb: { width: 40, height: 40, ...rounded('xs') },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { fontWeight: '700' },
   flex: { flex: 1 },

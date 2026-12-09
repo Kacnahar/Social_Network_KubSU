@@ -11,7 +11,7 @@ import { useSignedIn } from '../../lib/session';
 import { useFail } from '../../lib/useFail';
 import { BackIcon } from '../../ui/icons';
 import { showToast } from '../../ui/toastStore';
-import { darkColors, radius, type } from '../../ui/theme';
+import { darkColors, type, rounded } from '../../ui/theme';
 import { createStory } from './api';
 import { StoryCamera } from './StoryCamera';
 import { StoryEditor } from './StoryEditor';
@@ -133,5 +133,5 @@ const styles = StyleSheet.create({
   notice: { alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 32 },
   center: { textAlign: 'center' },
   back: { position: 'absolute', left: 12, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  button: { marginTop: 12, minHeight: 48, paddingHorizontal: 22, borderRadius: radius.field - 2, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  button: { marginTop: 12, minHeight: 48, paddingHorizontal: 22, ...rounded('lg'), borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
 });

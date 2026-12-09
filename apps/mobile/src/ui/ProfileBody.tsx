@@ -7,7 +7,7 @@ import { t } from '../i18n';
 import type { Rect } from './Popover';
 import { LockIcon } from './icons';
 import { ProfileView } from './ProfileView';
-import { type, useColors } from './theme';
+import { type, useColors, circle } from './theme';
 import { UnderlineTabs } from './UnderlineTabs';
 
 type Tab = 'posts' | 'photos' | 'replies';
@@ -64,6 +64,6 @@ const styles = StyleSheet.create({
   wrap: { gap: 18 },
   empty: { textAlign: 'center', paddingVertical: 36 },
   locked: { alignItems: 'center', gap: 8, paddingTop: 36, paddingHorizontal: 24, borderTopWidth: StyleSheet.hairlineWidth },
-  lockCircle: { width: 64, height: 64, borderRadius: 32, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  lockCircle: { ...circle(64), borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   center: { textAlign: 'center' },
 });

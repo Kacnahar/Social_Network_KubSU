@@ -1,7 +1,7 @@
 import { LogOut } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { t } from '../../i18n';
-import { useColors } from '../../ui/theme';
+import { useColors, circle } from '../../ui/theme';
 import { MicButton } from './MicButton';
 
 type RoomControlsProps = {
@@ -38,5 +38,5 @@ export function RoomControls({ micEnabled, micBusy, micBlocked, micNote, onToggl
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   side: { width: 84, alignItems: 'center' },
-  leave: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  leave: { ...circle(56), alignItems: 'center', justifyContent: 'center' },
 });

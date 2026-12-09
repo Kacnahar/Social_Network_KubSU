@@ -6,7 +6,7 @@ import { t } from '../../i18n';
 import { useSignedIn } from '../../lib/session';
 import { Avatar } from '../../ui/Avatar';
 import { PlusBoldIcon } from '../../ui/icons';
-import { type, useColors, useReduceMotion } from '../../ui/theme';
+import { type, useColors, useReduceMotion, circle } from '../../ui/theme';
 
 const AVATAR = 64;
 const RING = 2.5;
@@ -123,24 +123,20 @@ const styles = StyleSheet.create({
   row: { paddingHorizontal: 14, gap: 6 },
   item: { width: ITEM_WIDTH, alignItems: 'center', gap: 6 },
   ring: {
-    width: OUTER,
-    height: OUTER,
-    borderRadius: OUTER / 2,
+    ...circle(OUTER),
     borderWidth: RING,
     borderColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ringUnseen: { width: OUTER, height: OUTER, borderRadius: OUTER / 2, alignItems: 'center', justifyContent: 'center' },
-  ringInner: { width: OUTER - 2 * RING, height: OUTER - 2 * RING, borderRadius: (OUTER - 2 * RING) / 2, alignItems: 'center', justifyContent: 'center' },
+  ringUnseen: { ...circle(OUTER), alignItems: 'center', justifyContent: 'center' },
+  ringInner: { ...circle(OUTER - 2 * RING), alignItems: 'center', justifyContent: 'center' },
   label: { maxWidth: ITEM_WIDTH, textAlign: 'center' },
   plus: {
     position: 'absolute',
     right: (ITEM_WIDTH - OUTER) / 2 - 4,
     top: OUTER - 21,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    ...circle(24),
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',

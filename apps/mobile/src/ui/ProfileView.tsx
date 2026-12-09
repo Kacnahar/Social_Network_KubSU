@@ -17,7 +17,7 @@ import { lastSeenLabel } from './lastSeen';
 import { useAnchor, type Rect } from './Popover';
 import { PublicIdChip } from './PublicIdChip';
 import { RoleLabel } from './RoleLabel';
-import { type, useColors } from './theme';
+import { rounded, type, useColors, circle } from './theme';
 
 type ProfileViewProps = {
   profile: Profile;
@@ -163,12 +163,12 @@ const styles = StyleSheet.create({
   friendsLink: { alignSelf: 'flex-start', minHeight: 20, justifyContent: 'center' },
   birth: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: -6, marginLeft: -4 },
   links: { flexDirection: 'row', gap: 8 },
-  linkChip: { width: 34, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  linkChip: { width: 34, height: 34, ...rounded('md'), alignItems: 'center', justifyContent: 'center' },
   top: { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
   text: { flex: 1, gap: 8 },
   name: { fontSize: 28, lineHeight: 34 },
   roleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   nickRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -4, alignSelf: 'flex-start' },
-  copied: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
-  plus: { position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  copied: { paddingHorizontal: 8, paddingVertical: 2, ...rounded('sm') },
+  plus: { position: 'absolute', right: -2, bottom: -2, ...circle(24), borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
 });

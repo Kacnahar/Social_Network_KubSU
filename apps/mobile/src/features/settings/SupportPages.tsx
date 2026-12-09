@@ -5,7 +5,7 @@ import { t } from '../../i18n';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, Field } from '../../ui/components';
 import { showToast } from '../../ui/toastStore';
-import { radius, type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { PressRemove } from './PressRemove';
 import { Note, PickRow, Section } from './parts';
 import { supportReplyTime, SUPPORT_SUBJECTS } from './settingsContent';
@@ -70,5 +70,5 @@ const styles = StyleSheet.create({
   area: { minHeight: 130 },
   shots: { gap: 10, alignItems: 'flex-start' },
   shotRow: { gap: 10, paddingTop: 6, paddingRight: 6 },
-  shot: { width: 64, height: 64, borderRadius: radius.control + 1 },
+  shot: { width: 64, height: 64, ...rounded('md') },
 });

@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackButton } from './BackButton';
 import { Button, RectButtons } from './components';
-import { type, useColors } from './theme';
+import { type, useColors, bar } from './theme';
 import { t } from '../i18n';
 
 type StepScreenProps = {
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
   column: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 24 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 56, paddingTop: 8 },
   progress: { flex: 1, flexDirection: 'row', gap: 6 },
-  segment: { flex: 1, height: 4, borderRadius: 2 },
+  segment: { flex: 1, height: 4, ...bar(4) },
   scroll: { flexGrow: 1 },
   body: { paddingTop: 28, paddingBottom: 24, gap: 28 },
   heading: { gap: 10 },

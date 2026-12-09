@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { t } from '../../i18n';
 import { formatPostTime } from '../../lib/relativeTime';
 import { CommentIcon } from '../../ui/icons';
-import { type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { PinIcon, TickIcon } from './ForumIcons';
 import { categoryLabel, isSolved, timerLine, topicPhase, type Topic } from './forum';
 
@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
   titleLine: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   title: { flex: 1 },
   count: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 24, paddingTop: 1 },
-  solved: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, marginTop: 2 },
+  solved: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, ...rounded('sm'), marginTop: 2 },
   solvedText: { fontWeight: '600' },
   closed: { fontWeight: '600' },
 });

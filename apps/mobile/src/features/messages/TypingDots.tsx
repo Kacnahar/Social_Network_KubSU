@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
-import { useReduceMotion } from '../../ui/theme';
+import { useReduceMotion, circle } from '../../ui/theme';
 
 const native = Platform.OS !== 'web';
 
@@ -27,5 +27,5 @@ export function TypingDots({ color }: { color: string }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 3, paddingTop: 3 },
-  dot: { width: 4, height: 4, borderRadius: 2 },
+  dot: { ...circle(4)},
 });

@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { type, useColors } from './theme';
+import { type, useColors, bar } from './theme';
 
 type UnderlineTabsProps<T extends string> = {
   options: readonly { value: T; label: string }[];
@@ -43,5 +43,5 @@ const styles = StyleSheet.create({
   // Длинные подписи: ширина вкладки по тексту, а не поровну
   tabFit: { flexBasis: 'auto', flexGrow: 1, flexShrink: 1 },
   small: { ...type.footnote, fontWeight: '600' },
-  line: { height: 2, width: '60%', borderRadius: 1 },
+  line: { height: 2, width: '60%', ...bar(2) },
 });

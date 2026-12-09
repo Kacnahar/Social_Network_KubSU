@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, FlatList, Image, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CloseIcon } from '../../../ui/icons';
-import { darkColors, radius, type, useReduceMotion } from '../../../ui/theme';
+import { darkColors, rounded, type, useReduceMotion, circle } from '../../../ui/theme';
 import { AdPhoto } from '../AdPhoto';
 import type { Ad } from '../ads';
 import { t } from '../../../i18n';
@@ -212,8 +212,8 @@ function ZoomPage({ uri, w, h, fade, onClose }: { uri: string; w: number; h: num
 
 const styles = StyleSheet.create({
   dots: { position: 'absolute', bottom: 12, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 6 },
-  dot: { width: 6, height: 6, borderRadius: 3 },
-  counter: { position: 'absolute', right: 12, bottom: 10, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.control },
+  dot: { ...circle(6)},
+  counter: { position: 'absolute', right: 12, bottom: 10, paddingHorizontal: 8, paddingVertical: 2, ...rounded('sm') },
   viewer: { flex: 1 },
   viewerClose: { position: 'absolute', right: 12, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   viewerCount: { position: 'absolute', alignSelf: 'center' },

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
-import { useColors } from './theme';
+import { useColors, circle } from './theme';
 
 // Круглая кнопка с иконкой в шапке экрана: «+», шестерёнка, «…», «назад»
 export function IconButton({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
@@ -19,5 +19,5 @@ export function IconButton({ label, onPress, children }: { label: string; onPres
 }
 
 const styles = StyleSheet.create({
-  button: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  button: { ...circle(40), alignItems: 'center', justifyContent: 'center' },
 });

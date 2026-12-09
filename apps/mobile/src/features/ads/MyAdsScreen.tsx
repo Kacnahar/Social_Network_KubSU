@@ -6,7 +6,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { AdsIcon, DotsIcon } from '../../ui/icons';
 import { Popover, PopoverItem, PopoverSeparator, type Rect } from '../../ui/Popover';
 import { ScreenBar } from '../../ui/ScreenBar';
-import { radius, type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { AdPhoto } from './AdPhoto';
 import { cardPrice, type Ad } from './ads';
 import type { AdsListData } from './FavoritesScreen';
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   content: { paddingTop: 4, paddingBottom: 28 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   main: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  photo: { width: 64, height: 64, borderRadius: radius.control, borderCurve: 'continuous' },
+  photo: { width: 64, height: 64, ...rounded('md') },
   body: { flex: 1, minWidth: 0, gap: 2 },
   expired: { fontWeight: '600' },
   more: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },

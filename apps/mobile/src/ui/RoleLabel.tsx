@@ -2,7 +2,7 @@ import type { Role } from '@app/shared';
 import { t } from '../i18n';
 import { StyleSheet, Text, View } from 'react-native';
 import { RoleBadge, roleName } from './RoleBadge';
-import { type, useColors } from './theme';
+import { rounded, type, useColors } from './theme';
 import { isVerifiedStudent } from './verification';
 
 // Надпись роли рядом с именем. Студент: неподтверждённый — обычный серый текст без рамки,
@@ -28,6 +28,6 @@ export function RoleLabel({ role, displayName, isGraduate = false }: { role: Rol
 
 const styles = StyleSheet.create({
   // У неподтверждённого рамки нет, но те же размеры нужны, чтобы строка не прыгала при подтверждении
-  box: { alignSelf: 'flex-start', borderRadius: 6, borderCurve: 'continuous', borderWidth: 1, borderColor: 'transparent', paddingHorizontal: 6, paddingVertical: 2 },
+  box: { alignSelf: 'flex-start', ...rounded('xs'), borderWidth: 1, borderColor: 'transparent', paddingHorizontal: 6, paddingVertical: 2 },
   text: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
 });

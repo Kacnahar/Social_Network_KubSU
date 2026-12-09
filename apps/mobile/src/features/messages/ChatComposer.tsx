@@ -7,7 +7,7 @@ import { breakWords } from '../../ui/breakWords';
 import { noOutline } from '../../ui/components';
 import { CameraIcon, CloseIcon, GalleryIcon, PencilIcon, SendIcon } from '../../ui/icons';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
-import { type, useColors } from '../../ui/theme';
+import { rounded, type, useColors, circle, bar } from '../../ui/theme';
 import { showToast } from '../../ui/toastStore';
 import { GifPreview, GifSheet } from '../gif/GifPicker';
 import type { Gif } from '../gif/gifs';
@@ -256,16 +256,16 @@ export function ChatComposer({ replyTo, editing, peerName, onCancelReply, onCanc
 
 const styles = StyleSheet.create({
   composer: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 8, gap: 6 },
-  box: { flexDirection: 'row', alignItems: 'flex-end', borderRadius: 12, borderCurve: 'continuous', paddingHorizontal: 6, paddingVertical: 4, gap: 2 },
+  box: { flexDirection: 'row', alignItems: 'flex-end', ...rounded('lg'), paddingHorizontal: 6, paddingVertical: 4, gap: 2 },
   side: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   inputWrap: { flex: 1, minWidth: 0, overflow: 'hidden' },
   input: { flex: 1, paddingHorizontal: 4, paddingTop: 6, paddingBottom: 6, textAlignVertical: 'top' },
   mirror: { position: 'absolute', left: 0, right: 0, top: 0, opacity: 0, paddingHorizontal: 4 },
-  send: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  send: { ...circle(36), alignItems: 'center', justifyContent: 'center' },
   quote: { flexDirection: 'row', alignItems: 'stretch', gap: 10, paddingHorizontal: 4, minHeight: 40 },
-  quoteBar: { width: 3, borderRadius: 2 },
+  quoteBar: { width: 3, ...bar(3) },
   quoteText: { flex: 1, minWidth: 0, justifyContent: 'center' },
   quoteClose: { width: 28, alignItems: 'center', justifyContent: 'center' },
   gif: { alignSelf: 'flex-start', paddingTop: 4, paddingRight: 6 },
-  gifClose: { position: 'absolute', right: 0, top: 0, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  gifClose: { position: 'absolute', right: 0, top: 0, ...circle(20), alignItems: 'center', justifyContent: 'center' },
 });

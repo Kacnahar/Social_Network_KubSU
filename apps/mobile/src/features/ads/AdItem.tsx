@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatPostTime } from '../../lib/relativeTime';
-import { radius, type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { AdPhoto } from './AdPhoto';
 import { KIND_LABEL, SECTION_LABEL, formatAdPrice, type Ad } from './ads';
 
@@ -42,6 +42,6 @@ export function AdRow({ ad, now, onPress, showSection = false }: AdRowProps) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 14, paddingVertical: 14, paddingHorizontal: 20, marginHorizontal: -20, borderBottomWidth: StyleSheet.hairlineWidth },
-  thumb: { width: 88, height: 88, borderRadius: radius.field, borderCurve: 'continuous' },
+  thumb: { width: 88, height: 88, ...rounded('lg') },
   text: { flex: 1, gap: 3, justifyContent: 'center' },
 });

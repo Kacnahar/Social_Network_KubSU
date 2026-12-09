@@ -9,7 +9,7 @@ import { BottomSheet } from '../../ui/BottomSheet';
 import { ShareIcon } from '../../ui/icons';
 import { RoleLabel } from '../../ui/RoleLabel';
 import { SearchField } from '../../ui/SearchField';
-import { type, useColors } from '../../ui/theme';
+import { rounded, type, useColors, circle } from '../../ui/theme';
 import { showToast } from '../../ui/toastStore';
 import { searchPeople } from '../search/api';
 import { getConversations, openConversation, sendMessage } from './api';
@@ -192,11 +192,11 @@ const styles = StyleSheet.create({
   search: { paddingHorizontal: 16, paddingBottom: 8 },
   section: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8, minHeight: 56 },
-  otherIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  otherIcon: { ...circle(44), alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, minWidth: 0 },
   nameLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   name: { flexShrink: 1 },
-  send: { minWidth: 96, height: 32, borderRadius: 9, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  send: { minWidth: 96, height: 32, ...rounded('md'), paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
   sendText: { fontWeight: '600' },
   state: { textAlign: 'center', paddingVertical: 28 },
 });

@@ -6,7 +6,7 @@ import { breakWords } from '../../ui/breakWords';
 import { BackIcon, FlagIcon, LinkIcon, TrashIcon } from '../../ui/icons';
 import { copyText } from '../../ui/copyText';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
-import { type, useColors, useReduceMotion } from '../../ui/theme';
+import { radius, rounded, type, useColors, useReduceMotion, bar } from '../../ui/theme';
 import { PhotoViewer } from '../ads/detail/AdGallery';
 import { BubbleAttachments } from './AttachmentParts';
 import { attachmentsPreview, type Attachment } from './attachments';
@@ -17,7 +17,7 @@ import { TeacherBadge } from './TopicBody';
 
 const native = Platform.OS !== 'web';
 const AVATAR = 28;
-const RADIUS = 16;
+const RADIUS = radius.xl;
 const TAIL = 4;
 const SWIPE_TO_REPLY = 56;
 
@@ -96,8 +96,8 @@ export function ChatBubble({ reply, topic, first, last, mine, quoted, canReact, 
   ).current;
 
   const corners = mine
-    ? { borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS, borderBottomLeftRadius: RADIUS, borderBottomRightRadius: last ? TAIL : RADIUS }
-    : { borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS, borderBottomRightRadius: RADIUS, borderBottomLeftRadius: last ? TAIL : RADIUS };
+    ? { borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS, borderBottomLeftRadius: RADIUS, borderBottomRightRadius: last ? TAIL : RADIUS, borderCurve: 'continuous' as const }
+    : { borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS, borderBottomRightRadius: RADIUS, borderBottomLeftRadius: last ? TAIL : RADIUS, borderCurve: 'continuous' as const };
 
   const close = () => setMenuAt(null);
 
@@ -299,14 +299,14 @@ const styles = StyleSheet.create({
   columnMine: { alignItems: 'flex-end' },
   nameLine: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4, flexWrap: 'wrap' },
   name: { fontWeight: '600', flexShrink: 1 },
-  badge: { paddingHorizontal: 7, paddingVertical: 1, borderRadius: 8 },
+  badge: { paddingHorizontal: 7, paddingVertical: 1, ...rounded('sm') },
   badgeText: { fontWeight: '600' },
   bubble: { paddingHorizontal: 12, paddingTop: 7, paddingBottom: 7, gap: 4, overflow: 'hidden', minWidth: 64, maxWidth: '100%', flexShrink: 1 },
   best: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   bestText: { fontWeight: '700' },
-  quote: { flexDirection: 'row', alignItems: 'stretch', gap: 8, borderRadius: 8, overflow: 'hidden', paddingRight: 8, paddingVertical: 4, minHeight: 44, minWidth: 0, flexShrink: 1 },
+  quote: { flexDirection: 'row', alignItems: 'stretch', gap: 8, ...rounded('sm'), overflow: 'hidden', paddingRight: 8, paddingVertical: 4, minHeight: 44, minWidth: 0, flexShrink: 1 },
   quoteTint: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, opacity: 0.12 },
-  quoteBar: { width: 3, borderRadius: 2 },
+  quoteBar: { width: 3, ...bar(3) },
   quoteText: { flexShrink: 1, minWidth: 0, justifyContent: 'center' },
   quoteName: { fontWeight: '700' },
   timeRoom: { height: 12 },
@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
   time: { position: 'absolute', right: 10, bottom: 6 },
   reactions: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, paddingLeft: 4 },
   reactionsMine: { justifyContent: 'flex-end', paddingLeft: 0, paddingRight: 4 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10, borderWidth: 1, minHeight: 24 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 2, ...rounded('sm'), borderWidth: 1, minHeight: 24 },
   chipEmoji: { fontSize: 13, lineHeight: 17 },
   emojiRow: { flexDirection: 'row', paddingHorizontal: 4 },
   emojiButton: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center' },

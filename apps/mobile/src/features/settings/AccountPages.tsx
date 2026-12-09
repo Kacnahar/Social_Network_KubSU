@@ -10,7 +10,7 @@ import { CodeField } from '../../ui/CodeField';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { Button, ErrorText, Field } from '../../ui/components';
 import { showToast } from '../../ui/toastStore';
-import { type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { NavRow, Note, Section } from './parts';
 import { type OwnMail, changePassword, finishPasswordSetup, getOwnEmail, startAccountDeletion, startEmailChange, startPasswordSetup, verifyEmailChange } from './accountApi';
 
@@ -359,7 +359,7 @@ export function DeleteAccountPage() {
 const styles = StyleSheet.create({
   emailRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 20, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   emailText: { flex: 1, gap: 1 },
-  change: { minHeight: 36, paddingHorizontal: 14, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  change: { minHeight: 36, paddingHorizontal: 14, ...rounded('md'), alignItems: 'center', justifyContent: 'center' },
   changeText: { fontWeight: '600' },
   form: { gap: 16, paddingTop: 12 },
   text: { lineHeight: 24 },

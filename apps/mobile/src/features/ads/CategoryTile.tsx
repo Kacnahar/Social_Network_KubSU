@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { radius, type, useColors, useReduceMotion, useScheme } from '../../ui/theme';
+import { rounded, type, useColors, useReduceMotion, useScheme } from '../../ui/theme';
 
 const native = Platform.OS !== 'web';
 
@@ -47,8 +47,7 @@ const styles = StyleSheet.create({
   cell: { flexBasis: '47%', flexGrow: 1 },
   tile: {
     minHeight: 150,
-    borderRadius: radius.field,
-    borderCurve: 'continuous',
+    ...rounded('xl'),
     borderWidth: 1,
     padding: 14,
     justifyContent: 'space-between',

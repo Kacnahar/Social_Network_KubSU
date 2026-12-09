@@ -11,7 +11,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { Button, ErrorText } from '../../ui/components';
 import { SearchField } from '../../ui/SearchField';
 import { showToast } from '../../ui/toastStore';
-import { radius, type, useColors } from '../../ui/theme';
+import { radius, rounded, type, useColors } from '../../ui/theme';
 import { getBlocked, unblockUser } from '../blocks/api';
 import { markUnblocked } from '../blocks/store';
 import { EmptyState } from './parts';
@@ -47,7 +47,7 @@ function Row({ item, last, leaving, onPress, onGone }: { item: BlockedItem; last
             {t('settings.blocked.blockedOn', { date: dateFormat({ day: 'numeric', month: 'long' }).format(new Date(item.blockedAt)) })}
           </Text>
         </View>
-        {/* Кнопка в тонкой рамке с углами radius.control, без заливки */}
+        {/* Кнопка в тонкой рамке с углами radius.md, без заливки */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('settings.blocked.unblockLabel', { name: item.displayName })}
@@ -186,7 +186,7 @@ export function BlockedBody() {
 }
 
 const styles = StyleSheet.create({
-  unblock: { minHeight: 34, paddingHorizontal: 12, borderWidth: 1, borderRadius: radius.control, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  unblock: { minHeight: 34, paddingHorizontal: 12, borderWidth: 1, ...rounded('md'), alignItems: 'center', justifyContent: 'center' },
   unblockText: { fontWeight: '600' },
   page: { gap: 8, paddingTop: 4 },
   list: { marginHorizontal: -20 },

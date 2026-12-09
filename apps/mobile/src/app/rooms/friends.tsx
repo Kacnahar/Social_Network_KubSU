@@ -6,7 +6,7 @@ import { EXAMPLES } from '../../features/rooms/testData';
 import { Button, Screen, Title } from '../../ui/components';
 import { BackButton } from '../../ui/BackButton';
 import { IconButton } from '../../ui/IconButton';
-import { type, useColors } from '../../ui/theme';
+import { rounded, type, useColors, circle } from '../../ui/theme';
 
 // «Знакомые»: люди, с которыми совпало «хочу пообщаться ещё», и ступени раскрытия.
 //
@@ -98,14 +98,14 @@ function Step({ number, title, value, open }: { number: number; title: string; v
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', marginBottom: -4 },
   heading: { gap: 6 },
-  banner: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 },
+  banner: { ...rounded('xl'), paddingHorizontal: 14, paddingVertical: 10 },
   bannerText: { fontWeight: '600' },
   pair: { gap: 10, paddingVertical: 16, borderBottomWidth: StyleSheet.hairlineWidth },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  circle: { ...circle(44), alignItems: 'center', justifyContent: 'center' },
   headText: { flex: 1, gap: 2 },
   step: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
-  stepDot: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
+  stepDot: { ...circle(22), alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   stepText: { flex: 1, gap: 1 },
   center: { textAlign: 'center' },
 });

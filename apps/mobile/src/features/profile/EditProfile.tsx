@@ -37,7 +37,7 @@ import { Collapsible } from '../ads/Collapsible';
 import { RoleLabel } from '../../ui/RoleLabel';
 import { badgeFaculty, verificationOf } from '../../ui/verification';
 import { SearchField } from '../../ui/SearchField';
-import { type, useColors, useReduceMotion } from '../../ui/theme';
+import { rounded, type, useColors, useReduceMotion, circle } from '../../ui/theme';
 import { showToast } from '../../ui/toastStore';
 import { filterFaculties, shortFaculty } from './faculties';
 import { detectService, MAX_LINKS, normalizeLink } from './links';
@@ -671,14 +671,14 @@ const styles = StyleSheet.create({
   column: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 16, gap: 6 },
   photo: { alignItems: 'center', gap: 10, paddingTop: 8, paddingBottom: 12 },
   photoLink: { fontWeight: '600' },
-  preview: { borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, padding: 14, gap: 10 },
+  preview: { ...rounded('lg'), borderWidth: StyleSheet.hairlineWidth, padding: 14, gap: 10 },
   previewTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   previewText: { flex: 1, gap: 1 },
   previewMeta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   previewLinks: { flexDirection: 'row', gap: 8 },
   group: { marginTop: 14 },
   groupTitle: { textTransform: 'uppercase', letterSpacing: 0.6, paddingLeft: 4, paddingBottom: 6 },
-  block: { borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  block: { ...rounded('md'), borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   hint: { paddingLeft: 4, paddingTop: 4 },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 50, paddingHorizontal: 14, gap: 10 },
   rowBorder: { borderBottomWidth: StyleSheet.hairlineWidth },
@@ -692,7 +692,7 @@ const styles = StyleSheet.create({
   faculty: { flex: 1, textAlign: 'right', paddingVertical: 10 },
   courseRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 56, paddingHorizontal: 14 },
   segments: { flex: 1, flexDirection: 'row', gap: 6, justifyContent: 'flex-end' },
-  segment: { flex: 1, maxWidth: 48, height: 44, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  segment: { flex: 1, maxWidth: 48, height: 44, ...rounded('md'), alignItems: 'center', justifyContent: 'center' },
   segmentText: { fontWeight: '600' },
   aboutBox: { padding: 14, paddingBottom: 8 },
   aboutInput: { minHeight: 84, padding: 0 },
@@ -701,7 +701,7 @@ const styles = StyleSheet.create({
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, minHeight: 50, borderBottomWidth: StyleSheet.hairlineWidth },
   addLink: { minHeight: 46, paddingHorizontal: 14, justifyContent: 'center' },
   removeLink: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
-  removeCircle: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.4, alignItems: 'center', justifyContent: 'center' },
+  removeCircle: { ...circle(20), borderWidth: 1.4, alignItems: 'center', justifyContent: 'center' },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 62, paddingHorizontal: 14, paddingVertical: 8 },
   toggleIcon: { width: 28, alignItems: 'center', justifyContent: 'center' },
   toggleText: { flex: 1, gap: 1 },

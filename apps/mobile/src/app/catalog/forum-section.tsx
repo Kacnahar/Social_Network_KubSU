@@ -15,7 +15,7 @@ import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
 import { PlusButton } from '../../ui/PlusButton';
 import { ScreenBar } from '../../ui/ScreenBar';
 import { SearchField } from '../../ui/SearchField';
-import { type, useColors, useReduceMotion } from '../../ui/theme';
+import { type, useColors, useReduceMotion, circle } from '../../ui/theme';
 
 // Раздел форума: поиск внутри, кнопка «Фильтр» (всплывающее меню), закреплённые темы сверху
 export default function ForumSectionScreen() {
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 8 },
   search: { flex: 1, minWidth: 0 },
   filter: { minWidth: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  dot: { position: 'absolute', top: 8, right: 8, width: 7, height: 7, borderRadius: 4 },
+  dot: { position: 'absolute', top: 8, right: 8, ...circle(7)},
   fill: { flex: 1 },
   content: { paddingBottom: 28 },
   emptyBox: { alignItems: 'center', gap: 16, paddingVertical: 48 },

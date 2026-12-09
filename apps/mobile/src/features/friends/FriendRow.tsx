@@ -4,9 +4,9 @@ import { t } from '../../i18n';
 import { Avatar } from '../../ui/Avatar';
 import { DotsIcon } from '../../ui/icons';
 import { useAnchor, type Rect } from '../../ui/Popover';
-import { radius, type, useColors } from '../../ui/theme';
+import { radius, rounded, type, useColors } from '../../ui/theme';
 
-// Маленькая кнопка в строке: высота 32, скругление radius.control; primary — главное действие, иначе мягкая подложка
+// Маленькая кнопка в строке: высота 32, скругление radius.md; primary — главное действие, иначе мягкая подложка
 export function RowButton({ title, primary = false, onPress, label }: { title: string; primary?: boolean; onPress: () => void; label?: string }) {
   const colors = useColors();
   return (
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
   main: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 },
   text: { flex: 1, minWidth: 0, gap: 1 },
   nick: { fontWeight: '700' },
-  button: { height: 32, flexShrink: 1, maxWidth: 120, paddingHorizontal: 10, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
+  button: { height: 32, flexShrink: 1, maxWidth: 120, paddingHorizontal: 10, ...rounded('md'), alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontWeight: '600' },
   more: { width: 28, height: 32, alignItems: 'center', justifyContent: 'center' },
 });

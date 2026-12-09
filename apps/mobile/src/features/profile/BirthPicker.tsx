@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { t } from '../../i18n';
 import { Popover, type Rect } from '../../ui/Popover';
 import { Button } from '../../ui/components';
-import { radius, type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { daysInMonth, MONTHS, type DateParts } from '../auth/signupForm';
 import { BIRTH_OLDEST_YEAR, birthError } from './birth';
 
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
   columns: { flexDirection: 'row', gap: 8 },
   title: { textAlign: 'center', paddingBottom: 4 },
   wheel: { height: ROW * SHOWN, overflow: 'hidden' },
-  band: { position: 'absolute', left: 0, right: 0, height: ROW, borderRadius: radius.control },
+  band: { position: 'absolute', left: 0, right: 0, height: ROW, ...rounded('md') },
   row: { height: ROW, alignItems: 'center', justifyContent: 'center' },
   hint: { textAlign: 'center', paddingVertical: 8, minHeight: 34 },
 });

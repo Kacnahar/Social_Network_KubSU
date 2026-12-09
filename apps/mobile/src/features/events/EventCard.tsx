@@ -1,7 +1,7 @@
 import type { EventItem } from '@app/shared';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { t } from '../../i18n';
-import { darkColors, radius, type } from '../../ui/theme';
+import { darkColors, rounded, type } from '../../ui/theme';
 import { coverUri } from './EventCover';
 import { EVENT_CATEGORY_LABEL, eventLine } from './eventsView';
 
@@ -40,13 +40,13 @@ export function EventCard({ event, onOpen }: { event: EventItem; onOpen: () => v
 }
 
 const styles = StyleSheet.create({
-  card: { height: 180, borderRadius: 12, borderCurve: 'continuous', overflow: 'hidden', justifyContent: 'flex-end' },
+  card: { height: 180, ...rounded('lg'), overflow: 'hidden', justifyContent: 'flex-end' },
   cover: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, width: '100%', height: '100%' },
   shade: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
-  tag: { position: 'absolute', left: 12, top: 12, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8 },
+  tag: { position: 'absolute', left: 12, top: 12, paddingHorizontal: 9, paddingVertical: 4, ...rounded('sm') },
   tagText: { fontWeight: '600' },
   bottom: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, padding: 14 },
   text: { flex: 1, minWidth: 0, gap: 3 },
-  button: { minHeight: 36, paddingHorizontal: 14, borderRadius: radius.control + 1, alignItems: 'center', justifyContent: 'center' },
+  button: { minHeight: 36, paddingHorizontal: 14, ...rounded('md'), alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontWeight: '700' },
 });

@@ -4,7 +4,7 @@ import { Animated, Easing, Keyboard, Platform, Pressable, ScrollView, StyleSheet
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../../i18n';
 import { noOutline } from '../../ui/components';
-import { type } from '../../ui/theme';
+import { type, rounded, bar } from '../../ui/theme';
 import { CHROME_ICON, ChromeButton, chromeText } from './StoryChrome';
 import { ColorRow, VerticalSlider } from './StoryControls';
 import { FONT_STYLE, type OverlayObject, type StoryFont } from './StoryOverlayView';
@@ -117,7 +117,7 @@ export function StoryTextComposer({ initial, onDone, onCancel }: { initial?: Dra
 
 // Значок выравнивания: три строки
 function AlignGlyph({ align }: { align: TextItem['align'] }) {
-  const line = (w: number) => <View style={{ width: w, height: 2.5, borderRadius: 1, backgroundColor: CHROME_ICON, alignSelf: align === 'left' ? 'flex-start' : align === 'right' ? 'flex-end' : 'center' }} />;
+  const line = (w: number) => <View style={{ width: w, height: 2.5, ...bar(2.5), backgroundColor: CHROME_ICON, alignSelf: align === 'left' ? 'flex-start' : align === 'right' ? 'flex-end' : 'center' }} />;
   return <View style={{ width: 20, gap: 4 }}>{[20, 12, 17].map((w, i) => <View key={i}>{line(w)}</View>)}</View>;
 }
 
@@ -125,13 +125,13 @@ const styles = StyleSheet.create({
   root: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.72)' },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },
   topTools: { flexDirection: 'row', gap: 10 },
-  done: { minHeight: 44, paddingHorizontal: 18, borderRadius: 10, backgroundColor: CHROME_ICON, alignItems: 'center', justifyContent: 'center' },
+  done: { minHeight: 44, paddingHorizontal: 18, ...rounded('lg'), backgroundColor: CHROME_ICON, alignItems: 'center', justifyContent: 'center' },
   fontsRow: { paddingVertical: 10 },
   fonts: { gap: 10, paddingHorizontal: 16, alignItems: 'center' },
-  fontChip: { minWidth: 52, height: 40, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.5)', alignItems: 'center', justifyContent: 'center' },
+  fontChip: { minWidth: 52, height: 40, paddingHorizontal: 12, ...rounded('md'), borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.5)', alignItems: 'center', justifyContent: 'center' },
   fontChipOn: { backgroundColor: CHROME_ICON, borderColor: CHROME_ICON },
   middle: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
   sizeSlider: { width: 52, alignItems: 'center' },
-  inputBox: { flex: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, marginRight: 52 },
+  inputBox: { flex: 1, ...rounded('md'), paddingHorizontal: 10, paddingVertical: 6, marginRight: 52 },
   input: { minHeight: 60, maxHeight: 360 },
 });

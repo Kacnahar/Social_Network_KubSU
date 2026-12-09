@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet } from 'react-native';
 import { CloseIcon } from '../../ui/icons';
-import { useColors } from '../../ui/theme';
+import { useColors, circle } from '../../ui/theme';
 
 // Маленький крестик «убрать» в углу миниатюры
 export function PressRemove({ label, onPress }: { label: string; onPress: () => void }) {
@@ -13,5 +13,5 @@ export function PressRemove({ label, onPress }: { label: string; onPress: () => 
 }
 
 const styles = StyleSheet.create({
-  remove: { position: 'absolute', right: -5, top: -5, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 1, shadowRadius: 5, elevation: 2 },
+  remove: { position: 'absolute', right: -5, top: -5, ...circle(20), alignItems: 'center', justifyContent: 'center', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 1, shadowRadius: 5, elevation: 2 },
 });

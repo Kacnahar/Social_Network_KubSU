@@ -13,7 +13,7 @@ import { Avatar } from '../ui/Avatar';
 import { BackButton } from '../ui/BackButton';
 import { Button } from '../ui/components';
 import { LockIcon, PeopleIcon } from '../ui/icons';
-import { type, useColors } from '../ui/theme';
+import { type, useColors, circle } from '../ui/theme';
 import { showToast } from '../ui/toastStore';
 
 type State = { status: 'loading' } | { status: 'error'; message: string } | { status: 'private' } | { status: 'ready'; people: FriendItem[] };
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   title: { flex: 1, textAlign: 'center', fontWeight: '700' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 32 },
   centerText: { textAlign: 'center' },
-  lockCircle: { width: 64, height: 64, borderRadius: 32, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  lockCircle: { ...circle(64), borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   list: { flexGrow: 1, paddingBottom: 24 },
   empty: { alignItems: 'center', gap: 16, paddingTop: 70, paddingHorizontal: 32 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 66, paddingVertical: 10, paddingHorizontal: 16 },

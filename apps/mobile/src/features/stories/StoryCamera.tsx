@@ -10,7 +10,7 @@ import { t } from '../../i18n';
 import { noOutline } from '../../ui/components';
 import { CloseIcon, GalleryIcon } from '../../ui/icons';
 import { showToast } from '../../ui/toastStore';
-import { darkColors, radius, type } from '../../ui/theme';
+import { darkColors, type, rounded, circle, bar } from '../../ui/theme';
 import { CHROME_ICON, ChromeButton, EdgeScrim, chromeText } from './StoryChrome';
 import { FlashIcon, FlipCameraIcon } from './StoryIcons';
 import { STORY_BG_COLORS, nextStoryBg, storyTextColor } from './storyBackgrounds';
@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   permission: { ...fill(), alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 32 },
   center: { textAlign: 'center' },
-  permissionButton: { marginTop: 12, minHeight: 48, paddingHorizontal: 22, borderRadius: radius.field - 2, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  permissionButton: { marginTop: 12, minHeight: 48, paddingHorizontal: 22, ...rounded('lg'), borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   textArea: { ...fill(), alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 },
   textInput: { width: '100%', textAlign: 'center', maxHeight: 360 },
   top: { position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 12 },
@@ -306,18 +306,18 @@ const styles = StyleSheet.create({
     bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: 16 },
   modes: { flexDirection: 'row', justifyContent: 'center', gap: 26 },
   modeButton: { minHeight: 32, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  underline: { height: 2, width: '100%', borderRadius: 1 },
+  underline: { height: 2, width: '100%', ...bar(2) },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 28 },
-  gallery: { width: 48, height: 48, borderRadius: 8, borderWidth: 1.5, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  gallery: { width: 48, height: 48, ...rounded('sm'), borderWidth: 1.5, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   thumb: { width: '100%', height: '100%' },
   capture: { width: BUTTON, height: BUTTON, alignItems: 'center', justifyContent: 'center' },
-  captureInner: { width: BUTTON - 20, height: BUTTON - 20, borderRadius: (BUTTON - 20) / 2 },
-  captureVideo: { width: BUTTON - 34, height: BUTTON - 34, borderRadius: (BUTTON - 34) / 2 },
-  captureRecording: { width: 30, height: 30, borderRadius: 8 },
+  captureInner: { ...circle(BUTTON - 20)},
+  captureVideo: { ...circle(BUTTON - 34)},
+  captureRecording: { width: 30, height: 30, ...rounded('sm') },
   sideSpace: { width: 48, height: 48 },
-  bgDot: { width: BUTTON - 20, height: BUTTON - 20, borderRadius: (BUTTON - 20) / 2, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  bgDotInner: { width: BUTTON - 34, height: BUTTON - 34, borderRadius: (BUTTON - 34) / 2 },
-  publish: { minHeight: 44, paddingHorizontal: 14, borderRadius: radius.control + 1, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', maxWidth: 140 },
+  bgDot: { ...circle(BUTTON - 20), borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  bgDotInner: { ...circle(BUTTON - 34)},
+  publish: { minHeight: 44, paddingHorizontal: 14, ...rounded('lg'), borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', maxWidth: 140 },
   publishText: { fontWeight: '700' },
 });
 

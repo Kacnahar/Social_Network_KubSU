@@ -24,7 +24,7 @@ import { useSignedIn } from '../../lib/session';
 import { Screen } from '../../ui/components';
 import { SearchField } from '../../ui/SearchField';
 import { showToast } from '../../ui/toastStore';
-import { radius, type, useColors, useScheme } from '../../ui/theme';
+import { rounded, type, useColors, useScheme } from '../../ui/theme';
 
 const DAY = 86_400_000;
 
@@ -190,5 +190,5 @@ const styles = StyleSheet.create({
   soon: { gap: 10 },
   stripBox: { marginHorizontal: -20 },
   strip: { gap: 10, paddingHorizontal: 20 },
-  event: { width: 132, minHeight: 84, borderRadius: radius.field, borderCurve: 'continuous', padding: 12, gap: 4 },
+  event: { width: 132, minHeight: 84, ...rounded('xl'), padding: 12, gap: 4 },
 });

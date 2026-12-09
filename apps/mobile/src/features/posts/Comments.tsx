@@ -15,7 +15,7 @@ import { BlockIcon, CloseIcon, DotsIcon, FlagIcon, GifIcon, SendIcon, TrashIcon 
 import { useNickname } from '../../ui/nicknameStore';
 import { Popover, PopoverItem, PopoverSeparator, useAnchor, type Rect } from '../../ui/Popover';
 import { showToast } from '../../ui/toastStore';
-import { type, useColors, useReduceMotion } from '../../ui/theme';
+import { radius, rounded, type, useColors, useReduceMotion, circle, bar } from '../../ui/theme';
 import { GIF_PLACEHOLDER, rememberCommentGif, useCommentGif, visibleCommentText } from './commentGifs';
 import { addComment, deleteComment, getCommentReplies, getComments, reportComment, setCommentLike } from './api';
 import { useCommentEvents } from './live';
@@ -821,17 +821,17 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', gap: 10, paddingVertical: ROW_PAD },
   avatarCol: { width: AVATAR },
-  flash: { position: 'absolute', left: -8, right: -8, top: 2, bottom: 2, borderRadius: 10 },
+  flash: { position: 'absolute', left: -8, right: -8, top: 2, bottom: 2, ...rounded('md') },
   // Линия вниз от аватарки к ответам
-  stem: { position: 'absolute', left: LINE_X, top: AVATAR + 4, bottom: -ROW_PAD, width: LINE, borderRadius: 1 },
+  stem: { position: 'absolute', left: LINE_X, top: AVATAR + 4, bottom: -ROW_PAD, width: LINE, ...bar(LINE) },
   body: { flex: 1, gap: 3, minWidth: 0 },
   // «Комментарий удалён»: серый круг на месте аватарки, текст по её центру
-  deletedAvatar: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2 },
+  deletedAvatar: { ...circle(AVATAR)},
   deletedBody: { justifyContent: 'center', minHeight: AVATAR },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 20 },
   name: { fontWeight: '700', flexShrink: 1 },
   time: { flexShrink: 0 },
-  badge: { paddingHorizontal: 7, paddingVertical: 1, borderRadius: 8, flexShrink: 0 },
+  badge: { paddingHorizontal: 7, paddingVertical: 1, ...rounded('sm'), flexShrink: 0 },
   badgeText: { fontWeight: '600' },
   // Область нажатия «⋯» — 44×44, сам значок тонкий и серый
   kebab: { width: 44, height: 44, marginRight: -12, marginVertical: -12, alignItems: 'center', justifyContent: 'center' },
@@ -840,24 +840,24 @@ const styles = StyleSheet.create({
   link: { fontWeight: '600' },
   // Ответы сдвинуты на ширину аватарки; у каждого — «колено» ветки от линии родителя
   children: { marginLeft: INDENT },
-  elbow: { position: 'absolute', left: -INDENT + LINE_X, top: 0, width: INDENT - LINE_X - 6, height: ELBOW_Y, borderLeftWidth: LINE, borderBottomWidth: LINE, borderBottomLeftRadius: 14 },
+  elbow: { position: 'absolute', left: -INDENT + LINE_X, top: 0, width: INDENT - LINE_X - 6, height: ELBOW_Y, borderLeftWidth: LINE, borderBottomWidth: LINE, borderBottomLeftRadius: radius.xl, borderCurve: 'continuous' },
   // Линия продолжается мимо ответа к следующему ответу той же ветки
-  through: { position: 'absolute', left: -INDENT + LINE_X, top: ELBOW_Y, bottom: 0, width: LINE, borderRadius: 1 },
+  through: { position: 'absolute', left: -INDENT + LINE_X, top: ELBOW_Y, bottom: 0, width: LINE, ...bar(LINE) },
   moreReplies: { paddingVertical: 10, paddingLeft: 0, minHeight: 44, justifyContent: 'center' },
   composer: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8, paddingBottom: 8, gap: 6 },
   // Один общий блок: фон, скругление 12 px; всё внутри выровнено по вертикальному центру аватарки
-  composerBox: { borderRadius: 12, borderCurve: 'continuous', paddingHorizontal: 8, paddingVertical: 4, gap: 6 },
+  composerBox: { ...rounded('lg'), paddingHorizontal: 8, paddingVertical: 4, gap: 6 },
   // Аватарка, GIF и «Отправить» прижаты к нижней строке поля (как в Instagram и Telegram)
   composerRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
   inputWrap: { flex: 1, overflow: 'hidden' },
   input: { flex: 1, paddingHorizontal: 6, paddingTop: INPUT_PAD, paddingBottom: INPUT_PAD, textAlignVertical: 'top' },
   mirror: { position: 'absolute', left: 0, right: 0, top: 0, opacity: 0, paddingHorizontal: 6, paddingTop: INPUT_PAD, paddingBottom: INPUT_PAD },
   gifButton: { width: 36, height: 32, alignItems: 'center', justifyContent: 'center' },
-  send: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  send: { ...circle(32), alignItems: 'center', justifyContent: 'center' },
   draftGif: { alignSelf: 'flex-start', paddingTop: 4, paddingLeft: 4 },
-  removeGif: { position: 'absolute', right: -6, top: -2, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 1, shadowRadius: 6, elevation: 2 },
+  removeGif: { position: 'absolute', right: -6, top: -2, ...circle(22), alignItems: 'center', justifyContent: 'center', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 1, shadowRadius: 6, elevation: 2 },
   mentionLine: { gap: 6 },
   commentGif: { alignSelf: 'flex-start' },
-  replyChip: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'flex-start', maxWidth: '100%', paddingLeft: 12, paddingRight: 10, paddingVertical: 6, borderRadius: 999 },
+  replyChip: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'flex-start', maxWidth: '100%', paddingLeft: 12, paddingRight: 10, paddingVertical: 6, ...rounded('lg') },
   replyText: { fontWeight: '600', flexShrink: 1 },
 });
