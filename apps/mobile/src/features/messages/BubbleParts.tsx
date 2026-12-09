@@ -5,7 +5,7 @@ import { mediaUrl } from '../../lib/api';
 import { Avatar } from '../../ui/Avatar';
 import { CalendarIcon } from '../../ui/icons';
 import { RoleLabel } from '../../ui/RoleLabel';
-import { rounded, type, useColors } from '../../ui/theme';
+import { rounded, type, useColors, onMedia } from '../../ui/theme';
 import { formatPrice } from '../ads/ads';
 import { eventDay, eventTime } from '../events/eventsView';
 import { AdShareCard } from './AdShareParts';
@@ -34,7 +34,7 @@ export function GifBlock({ gif }: { gif: MessageGif }) {
     <View style={styles.gif}>
       <GifPreview gif={gif} width={width} />
       <View style={styles.gifTag}>
-        <Text style={[type.caption, { color: '#FFFFFF', fontWeight: '800', letterSpacing: 0.4 }]}>GIF</Text>
+        <Text style={[type.caption, { color: onMedia.text, fontWeight: '800', letterSpacing: 0.4 }]}>GIF</Text>
       </View>
     </View>
   );
@@ -161,7 +161,7 @@ export function ShareBlock({ share, color, soft, border, bubble }: { share: Shar
 
 const styles = StyleSheet.create({
   gif: { ...rounded('md'), overflow: 'hidden', alignSelf: 'flex-start' },
-  gifTag: { position: 'absolute', left: 6, top: 6, backgroundColor: 'rgba(0,0,0,0.45)', ...rounded('xs'), paddingHorizontal: 5, paddingVertical: 1 },
+  gifTag: { position: 'absolute', left: 6, top: 6, backgroundColor: onMedia.tag, ...rounded('xs'), paddingHorizontal: 5, paddingVertical: 1 },
   card: { borderWidth: 1, ...rounded('md'), padding: 8, maxWidth: 250 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   post: { gap: 6, width: 240 },
@@ -173,6 +173,6 @@ const styles = StyleSheet.create({
   story: { gap: 4, alignSelf: 'flex-start' },
   storyThumb: { width: 72, height: 128, ...rounded('sm') },
   storyText: { alignItems: 'center', justifyContent: 'center', padding: 6 },
-  storyTextLabel: { fontSize: 9, lineHeight: 12, fontWeight: '600', textAlign: 'center' },
+  storyTextLabel: { ...type.caption, fontWeight: '600', textAlign: 'center' },
   eventIcon: { width: 36, height: 36, ...rounded('sm'), alignItems: 'center', justifyContent: 'center' },
 });

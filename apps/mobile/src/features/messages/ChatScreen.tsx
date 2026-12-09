@@ -474,7 +474,7 @@ export function ChatScreen() {
                   style={[type.body, styles.searchInput, noOutline, { color: colors.text }]}
                 />
                 {search.query ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel={t('messages.chat.searchClear')} hitSlop={10} onPress={() => search.setQuery('')} style={({ pressed }) => ({ opacity: pressed ? 0.4 : 1 })}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('messages.chat.searchClear')} hitSlop={6} onPress={() => search.setQuery('')} style={({ pressed }) => [styles.searchClear, { opacity: pressed ? 0.4 : 1 }]}>
                     <CloseIcon color={colors.muted} size={16} />
                   </Pressable>
                 ) : null}
@@ -663,9 +663,10 @@ const styles = StyleSheet.create({
   errorBox: { alignItems: 'center', gap: 12, marginTop: 48, paddingHorizontal: 32 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 8, paddingBottom: 6, borderBottomWidth: StyleSheet.hairlineWidth },
   searchHeader: { paddingLeft: 12, paddingRight: 12, minHeight: 50 },
-  searchBox: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 38, borderRadius: 12, borderCurve: 'continuous' },
-  searchInput: { flex: 1, minHeight: 38, paddingVertical: 6 },
-  searchCancel: { paddingVertical: 8, paddingLeft: 4 },
+  searchBox: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 44, ...rounded('lg') },
+  searchInput: { flex: 1, minHeight: 44, paddingVertical: 8 },
+  searchCancel: { minHeight: 44, justifyContent: 'center', paddingLeft: 4 },
+  searchClear: { minWidth: 32, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   searchBar: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 16, paddingRight: 8, minHeight: 52, borderTopWidth: StyleSheet.hairlineWidth },
   searchStatus: { flex: 1, alignItems: 'flex-start' },
   searchArrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

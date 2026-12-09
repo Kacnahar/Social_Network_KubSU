@@ -206,8 +206,8 @@ export function SessionsPage() {
         {sessions.map((item, index) => (
           <View key={item.id} style={[styles.session, index < sessions.length - 1 && { borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth }]}>
             <View style={styles.sessionText}>
-              <Text style={[type.body, { color: colors.text }]}>{item.device ?? t('settings.privacy.unknownDevice')}</Text>
-              <Text style={[type.footnote, { color: colors.muted }]}>
+              <Text numberOfLines={2} style={[type.body, { color: colors.text }]}>{item.device ?? t('settings.privacy.unknownDevice')}</Text>
+              <Text numberOfLines={2} style={[type.footnote, { color: colors.muted }]}>
                 {[item.place, item.current ? t('settings.privacy.thisDevice') : t('settings.privacy.lastActive', { when: when(item.lastActiveAt) })].filter(Boolean).join(' · ')}
               </Text>
             </View>
@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
   soon: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 20, paddingVertical: 8 },
   soonTitle: { flex: 1 },
   session: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 20, paddingVertical: 10 },
-  sessionText: { flex: 1, gap: 2 },
+  sessionText: { flex: 1, minWidth: 0, gap: 2 },
   item: { gap: 2, minHeight: 64, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 10 },
   center: { alignItems: 'center', gap: 12, paddingVertical: 32 },
   empty: { textAlign: 'center', paddingVertical: 32 },

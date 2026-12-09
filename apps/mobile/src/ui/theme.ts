@@ -143,6 +143,14 @@ export const type = {
   badge: { fontSize: 11, lineHeight: 14, fontWeight: '700', letterSpacing: 0 },
 } satisfies Record<string, TextStyle>;
 
+// Подписи и линии поверх фото и в тёмном просмотре историй — одинаковые в светлой и тёмной теме
+export const onMedia = {
+  text: '#FFFFFF',
+  tag: 'rgba(0,0,0,0.45)',
+  line: 'rgba(255,255,255,0.3)',
+  track: 'rgba(255,255,255,0.35)',
+} as const;
+
 // СКРУГЛЕНИЯ (2026-12-08): одна шкала на всё приложение, стиль Apple 6–14 px, «таблеток» нет.
 //   xs 6  — крошечные метки, счётчики, чекбоксы, миниатюры до 40 px
 //   sm 8  — бейджи, ярлыки, мелкие плитки и миниатюры
