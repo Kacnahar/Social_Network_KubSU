@@ -157,7 +157,8 @@
     "deleteOnlyOwn": "You can only delete your own stories",
     "notFound": "Story not found",
     "replyToOwn": "You can't reply to your own story",
-    "viewersAuthorOnly": "Only the author can see who viewed this story"
+    "viewersAuthorOnly": "Only the author can see who viewed this story",
+    "likeOwn": "You can't like your own story"
   },
   "account": {
     "wrongPassword": "Incorrect current password",

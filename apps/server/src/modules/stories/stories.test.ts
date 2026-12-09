@@ -1,8 +1,8 @@
-import { storiesResponseSchema, storyViewersResponseSchema, type Role } from '@app/shared';
+import { messagesPageSchema, notificationsPageSchema, storiesResponseSchema, storyViewersResponseSchema, type Role } from '@app/shared';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { mediaFiles, stories, storyReplies, storyViews } from '../../db/schema';
+import { mediaFiles, stories, storyLikes, storyReplies, storyViews } from '../../db/schema';
 import { purgeUnusedMedia, runMaintenance } from '../../maintenance';
 import { createTestContext, type TestContext } from '../../testing';
 
@@ -269,35 +269,170 @@ describe('истории', () => {
     expect(await t.db.select().from(mediaFiles).where(eq(mediaFiles.id, layer))).toHaveLength(0);
   });
 
-  it('ответ на историю: текст или GIF; автору виден в списке просмотров; гостю и автору самому нельзя', async () => {
+  const GIF = { id: 'gif1', title: '', url: 'https://media1.gifs.ru/gif1_500.webp', previewUrl: 'https://media1.gifs.ru/gif1_300.webp', width: 500, height: 280 };
+  const chatWith = async (me: { token: string }, peerProfileId: string) => {
+    const conversation = (await call('POST', '/v1/messages/conversations', me.token, { profileId: peerProfileId })).json();
+    const page = messagesPageSchema.parse((await call('GET', `/v1/messages/conversations/${conversation.conversationId}/messages`, me.token)).json());
+    return { conversationId: conversation.conversationId as string, messages: page.messages };
+  };
+
+  it('ответ на историю уходит в личную переписку с автором: карточка истории над текстом; автору — уведомление', async () => {
     await publish(anya.token);
     const storyId = (await list(anya.token))[0]!.stories[0]!.storyId;
 
     expect((await call('POST', `/v1/stories/${storyId}/replies`, boris.token, { text: '  Красиво!  ' })).statusCode).toBe(200);
-    expect((await call('POST', `/v1/stories/${storyId}/replies`, boris.token, { gif: { url: 'https://example.com/a.gif', title: 'Ура' } })).statusCode).toBe(200);
-    for (const bad of [{}, { text: '   ' }, { text: 'а'.repeat(301) }, { gif: {} }]) {
+    vi.setSystemTime(NOW.getTime() + 1000);
+    expect((await call('POST', `/v1/stories/${storyId}/replies`, boris.token, { gif: GIF })).statusCode).toBe(200);
+    for (const bad of [{}, { text: '   ' }, { text: 'а'.repeat(301) }, { gif: {} }, { gif: { ...GIF, url: 'https://example.com/a.gif' } }]) {
       expect((await call('POST', `/v1/stories/${storyId}/replies`, boris.token, bad)).statusCode, JSON.stringify(bad)).toBe(400);
     }
-    const denied = await call('POST', `/v1/stories/${storyId}/replies`, guest.token, { text: 'привет' });
-    expect(denied.statusCode).toBe(403);
+    expect((await call('POST', `/v1/stories/${storyId}/replies`, guest.token, { text: 'привет' })).statusCode).toBe(403);
     expect((await call('POST', `/v1/stories/${storyId}/replies`, anya.token, { text: 'сама себе' })).statusCode).toBe(400);
     expect((await call('POST', `/v1/stories/${SOME_ID}/replies`, boris.token, { text: 'нет такой' })).statusCode).toBe(404);
 
-    // Автор видит, кто и когда смотрел, но не ответы; адрес /views и старый /viewers одинаковы
-    for (const path of ['views', 'viewers']) {
-      const viewers = storyViewersResponseSchema.parse((await call('GET', `/v1/stories/${storyId}/${path}`, anya.token)).json()).viewers;
-      expect(viewers).toHaveLength(1);
-      expect(viewers[0]).toMatchObject({ viewer: { displayName: 'Борис' } });
-      expect(viewers[0]).not.toHaveProperty('reply');
-    }
-    // Сами ответы сохранены
-    expect(await t.db.select().from(storyReplies).where(eq(storyReplies.storyId, storyId))).toHaveLength(2);
-    // Посторонним список не показывают
+    // Переписка создалась сама; у обоих — два сообщения с карточкой истории
+    const mine = await chatWith(boris, anya.profileId);
+    const hers = await chatWith(anya, boris.profileId);
+    expect(hers.conversationId).toBe(mine.conversationId);
+    expect(hers.messages).toHaveLength(2);
+    expect(hers.messages[0]).toMatchObject({ text: 'Красиво!', mine: false, share: { type: 'story', id: storyId, available: true, authorProfileId: anya.profileId, mediaType: 'photo' } });
+    expect(hers.messages[0]!.share).toMatchObject({ photoUrl: expect.stringContaining('/v1/media/') });
+    expect(hers.messages[1]).toMatchObject({ text: null, gif: { id: 'gif1' }, share: { type: 'story', available: true } });
+    expect(mine.messages[0]).toMatchObject({ mine: true, share: { type: 'story', available: true } });
+    expect((await call('GET', '/v1/messages/unread', anya.token)).json().count).toBe(2);
+
+    // Уведомление «ответил(а) на вашу историю» ведёт в переписку; отдельного push «новое сообщение» нет
+    const notes = notificationsPageSchema.parse((await call('GET', '/v1/notifications', anya.token)).json()).notifications;
+    // Два ответа подряд от одного человека — одна строка, пока она не прочитана
+    expect(notes.filter((note) => note.type === 'story_reply')).toHaveLength(1);
+    expect(notes[0]).toMatchObject({ type: 'story_reply', targetId: mine.conversationId, actor: { displayName: 'Борис' } });
+    expect(mine.messages.map((message) => message.messageId)).toContain(notes[0]!.subId);
+    await t.drainPush();
+
+    // Зритель считается посмотревшим; старая таблица ответов больше не пополняется
+    const viewers = storyViewersResponseSchema.parse((await call('GET', `/v1/stories/${storyId}/views`, anya.token)).json()).viewers;
+    expect(viewers).toHaveLength(1);
+    expect(viewers[0]).toMatchObject({ viewer: { displayName: 'Борис' }, liked: false });
+    expect(await t.db.select().from(storyReplies)).toHaveLength(0);
     expect((await call('GET', `/v1/stories/${storyId}/views`, boris.token)).statusCode).toBe(403);
 
-    // Просроченной истории ответить нельзя
+    // «Ответ на историю» третьему не пересылается с карточкой: только текст
+    const third = await member('student', 'vera@example.com', 'Вера');
+    const toThird = await chatWith(boris, third.profileId);
+    const forwarded = await call('POST', `/v1/messages/conversations/${toThird.conversationId}/messages`, boris.token, { clientId: 'forward-1', forwardOf: mine.messages[0]!.messageId });
+    expect(forwarded.statusCode, forwarded.body).toBe(200);
+    expect(forwarded.json()).toMatchObject({ text: 'Красиво!', share: null });
+
+    // История истекла: ответить нельзя, а в переписке вместо превью — «недоступна»
     vi.setSystemTime(NOW.getTime() + 24 * HOUR + 1000);
     expect((await call('POST', `/v1/stories/${storyId}/replies`, boris.token, { text: 'поздно' })).statusCode).toBe(404);
+    const later = await chatWith(anya, boris.profileId);
+    expect(later.messages[0]).toMatchObject({ text: 'Красиво!', share: { type: 'story', id: storyId, available: false, photoUrl: null, authorProfileId: null } });
+  });
+
+  it('ответ на историю: текстовая история, «Кто может писать мне» и блокировка', async () => {
+    await call('POST', '/v1/stories', anya.token, { type: 'text', text: 'Сессия закрыта', textBg: 'sage' });
+    const storyId = (await list(anya.token))[0]!.stories[0]!.storyId;
+
+    // Автор принимает сообщения только от друзей или ни от кого — понятная ошибка, сообщение не создаётся
+    for (const [rule, key] of [['friends', 'messages.friendsOnly'], ['nobody', 'messages.nobody']] as const) {
+      expect((await call('PUT', '/v1/profile/privacy', anya.token, { messages: rule })).statusCode).toBe(200);
+      const denied = await call('POST', `/v1/stories/${storyId}/replies`, boris.token, { text: 'можно?' });
+      expect(denied.statusCode, rule).toBe(403);
+      expect(denied.json().error.key).toBe(key);
+    }
+    expect((await call('GET', '/v1/notifications', anya.token)).json().notifications).toHaveLength(0);
+    expect((await call('GET', '/v1/messages/unread', anya.token)).json().count).toBe(0);
+
+    await call('PUT', '/v1/profile/privacy', anya.token, { messages: 'all' });
+    expect((await call('POST', `/v1/stories/${storyId}/replies`, boris.token, { text: 'Поздравляю' })).statusCode).toBe(200);
+    const chat = await chatWith(anya, boris.profileId);
+    expect(chat.messages[0]!.share).toMatchObject({ type: 'story', available: true, mediaType: 'text', textBg: 'sage', text: 'Сессия закрыта', photoUrl: null });
+
+    // Ответ удалили «у всех» — уведомление о нём исчезает
+    const replyNotes = async () => notificationsPageSchema.parse((await call('GET', '/v1/notifications', anya.token)).json()).notifications.filter((note) => note.type === 'story_reply');
+    expect(await replyNotes()).toMatchObject([{ targetId: chat.conversationId, subId: chat.messages[0]!.messageId }]);
+    // Ответ исправили — в уведомлении новый текст, а не прежний
+    const edited = await call('PUT', `/v1/messages/messages/${chat.messages[0]!.messageId}`, boris.token, { text: 'Поздравляю с сессией!' });
+    expect(edited.statusCode, edited.body).toBe(200);
+    expect(await replyNotes()).toMatchObject([{ preview: 'Поздравляю с сессией!' }]);
+    const gone = await call('DELETE', `/v1/messages/messages/${chat.messages[0]!.messageId}`, boris.token, { forAll: true });
+    expect(gone.statusCode, gone.body).toBe(200);
+    expect(await replyNotes()).toHaveLength(0);
+
+    // Переписка «без звука» — уведомления об ответе нет (как и push о сообщении), само сообщение приходит
+    expect((await call('PUT', `/v1/messages/conversations/${chat.conversationId}/mute`, anya.token, { muted: true })).statusCode).toBe(200);
+    expect((await call('POST', `/v1/stories/${storyId}/replies`, boris.token, { text: 'тихо' })).statusCode).toBe(200);
+    expect(await replyNotes()).toHaveLength(0);
+    expect((await chatWith(anya, boris.profileId)).messages.at(-1)).toMatchObject({ text: 'тихо', share: { type: 'story' } });
+
+    // Блокировка: история для заблокированного «не найдена»
+    expect((await call('POST', `/v1/users/${boris.profileId}/block`, anya.token)).statusCode).toBe(200);
+    expect((await call('POST', `/v1/stories/${storyId}/replies`, boris.token, { text: 'ещё' })).statusCode).toBe(404);
+  });
+
+  it('лайк истории: поставить и снять, один от человека; автор видит сердечко у зрителя; уведомление одно', async () => {
+    await publish(anya.token);
+    const storyId = (await list(anya.token))[0]!.stories[0]!.storyId;
+    const mine = async (who: { token: string }) => (await list(who.token))[0]!.stories[0]!;
+    expect(await mine(boris)).toMatchObject({ likedByMe: false, likeCount: null });
+    expect(await mine(anya)).toMatchObject({ likedByMe: false, likeCount: 0 });
+
+    const liked = await call('PUT', `/v1/stories/${storyId}/like`, boris.token);
+    expect(liked.statusCode, liked.body).toBe(200);
+    expect(liked.json()).toEqual({ liked: true });
+    // Повторный лайк ничего не меняет
+    expect((await call('PUT', `/v1/stories/${storyId}/like`, boris.token)).json()).toEqual({ liked: true });
+    expect(await t.db.select().from(storyLikes)).toHaveLength(1);
+    expect(await mine(boris)).toMatchObject({ likedByMe: true, likeCount: null, viewedByMe: true });
+    expect(await mine(anya)).toMatchObject({ likeCount: 1 });
+    const viewers = async () => storyViewersResponseSchema.parse((await call('GET', `/v1/stories/${storyId}/views`, anya.token)).json()).viewers;
+    expect(await viewers()).toMatchObject([{ viewer: { displayName: 'Борис' }, liked: true }]);
+
+    const notes = async () => notificationsPageSchema.parse((await call('GET', '/v1/notifications', anya.token)).json()).notifications.filter((note) => note.type === 'story_like');
+    expect(await notes()).toHaveLength(1);
+    expect((await notes())[0]).toMatchObject({ targetId: anya.profileId, subId: storyId, actor: { displayName: 'Борис' } });
+
+    // Автор прочитал уведомление; Борис снял и снова поставил лайк — второго уведомления нет
+    await call('POST', '/v1/notifications/read', anya.token, { all: true });
+    expect((await call('DELETE', `/v1/stories/${storyId}/like`, boris.token)).json()).toEqual({ liked: false });
+    expect(await mine(boris)).toMatchObject({ likedByMe: false });
+    expect(await mine(anya)).toMatchObject({ likeCount: 0 });
+    expect(await viewers()).toMatchObject([{ liked: false }]);
+    await call('PUT', `/v1/stories/${storyId}/like`, boris.token);
+    expect(await mine(anya)).toMatchObject({ likeCount: 1 });
+    expect(await notes()).toHaveLength(1);
+
+    // Свою лайкнуть нельзя; гостю — 403; чужой скрытой или несуществующей — 404
+    expect((await call('PUT', `/v1/stories/${storyId}/like`, anya.token)).statusCode).toBe(400);
+    expect((await call('PUT', `/v1/stories/${storyId}/like`, guest.token)).statusCode).toBe(403);
+    expect((await call('PUT', `/v1/stories/${SOME_ID}/like`, boris.token)).statusCode).toBe(404);
+    expect((await call('POST', `/v1/users/${boris.profileId}/block`, anya.token)).statusCode).toBe(200);
+    expect((await call('PUT', `/v1/stories/${storyId}/like`, boris.token)).statusCode).toBe(404);
+    // Лайк заблокированного удалён: после разблокировки он не возвращается
+    expect(await mine(anya)).toMatchObject({ likeCount: 0 });
+    expect(await t.db.select().from(storyLikes)).toHaveLength(0);
+    expect((await call('DELETE', `/v1/users/${boris.profileId}/block`, anya.token)).statusCode).toBe(200);
+    expect(await mine(anya)).toMatchObject({ likeCount: 0 });
+    // Снять лайк можно с любой истории, ответ всегда одинаковый (по нему не узнать, есть ли она)
+    expect((await call('DELETE', `/v1/stories/${SOME_ID}/like`, boris.token)).json()).toEqual({ liked: false });
+
+    // Истёкшую историю лайкнуть нельзя
+    vi.setSystemTime(NOW.getTime() + 24 * HOUR + 1000);
+    expect((await call('PUT', `/v1/stories/${storyId}/like`, boris.token)).statusCode).toBe(404);
+  });
+
+  it('лимит частоты лайков действует и на истории', async () => {
+    await t.close();
+    t = await createTestContext({ ACTION_LIMITS: 'true' });
+    anya = await member('student', 'anya2@example.com', 'Аня');
+    boris = await member('teacher', 'boris2@example.com', 'Борис');
+    await publish(anya.token);
+    const storyId = (await list(anya.token))[0]!.stories[0]!.storyId;
+    const codes: number[] = [];
+    for (let i = 0; i < 16; i += 1) codes.push((await call(i % 2 === 0 ? 'PUT' : 'DELETE', `/v1/stories/${storyId}/like`, boris.token)).statusCode);
+    expect(codes.slice(0, 15).every((code) => code === 200)).toBe(true);
+    expect(codes[15]).toBe(429);
   });
 
   it('гость смотрит и отмечает просмотр, но публиковать и удалять не может', async () => {

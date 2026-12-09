@@ -3,7 +3,7 @@
 // профиль → переписки с ним целиком (у собеседника тоже), его сообщения, реакции; файлы снимает уборка фото.
 
 import { boolean, index, integer, jsonb, pgTable, primaryKey, text, unique, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
-import { MESSAGE_REACTIONS, SHARE_TYPES, type MessageGif } from '@app/shared';
+import { MESSAGE_REACTIONS, STORED_SHARE_TYPES, type MessageGif } from '@app/shared';
 import { id, time } from './columns';
 import { mediaFiles, profiles } from './core';
 
@@ -56,8 +56,8 @@ export const dmMessages = pgTable(
     // «Переслано от …»: имя на момент пересылки
     forwardedFrom: text('forwarded_from'),
     gif: jsonb('gif').$type<MessageGif>(),
-    // «Поделился»: публикация, профиль или событие. Карточка собирается при чтении (удалённое — «недоступно»)
-    shareType: text('share_type', { enum: SHARE_TYPES }),
+    // «Поделился»: публикация, профиль, событие, объявление; 'story' — «ответ на историю». Карточка собирается при чтении (удалённое — «недоступно»)
+    shareType: text('share_type', { enum: STORED_SHARE_TYPES }),
     shareId: uuid('share_id'),
     editedAt: time('edited_at'),
     createdAt: time('created_at').notNull(),

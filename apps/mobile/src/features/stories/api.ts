@@ -1,11 +1,13 @@
 // Модуль историй: запросы к серверу
 import {
   okResponseSchema,
+  storyLikeResponseSchema,
   storiesResponseSchema,
   storyViewersResponseSchema,
   type CreateStoryReplyRequest,
   type CreateStoryRequest,
   type StoriesResponse,
+  type StoryLikeResponse,
   type StoryViewersResponse,
 } from '@app/shared';
 import { request } from '../../lib/api';
@@ -28,3 +30,7 @@ export const deleteStory = (token: string, storyId: string) =>
 
 export const replyToStory = (token: string, storyId: string, body: CreateStoryReplyRequest) =>
   request(`/stories/${id(storyId)}/replies`, okResponseSchema, { method: 'POST', token, body });
+
+// Лайк истории: поставить или снять; сервер отвечает, стоит ли он теперь
+export const setStoryLike = (token: string, storyId: string, liked: boolean): Promise<StoryLikeResponse> =>
+  request(`/stories/${id(storyId)}/like`, storyLikeResponseSchema, { method: liked ? 'PUT' : 'DELETE', token });

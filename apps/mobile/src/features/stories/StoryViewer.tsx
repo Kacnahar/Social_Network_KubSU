@@ -1,4 +1,4 @@
-import type { Story, StoryGroup } from '@app/shared';
+import { can, type CreateStoryReplyRequest, type Story, type StoryGroup } from '@app/shared';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -12,12 +12,13 @@ import { useFail } from '../../lib/useFail';
 import { Avatar } from '../../ui/Avatar';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { noOutline } from '../../ui/components';
-import { CloseIcon, SendIcon, ShareIcon, TrashIcon } from '../../ui/icons';
+import { LikeButton } from '../../ui/ActionButtons';
+import { CloseIcon, HeartIcon, SendIcon, ShareIcon, TrashIcon } from '../../ui/icons';
 import { showToast } from '../../ui/toastStore';
 import { darkColors, type, useReduceMotion, rounded, radius, bar } from '../../ui/theme';
 import type { Gif } from '../gif/gifs';
 import { GifSheet } from '../gif/GifPicker';
-import { deleteStory, getStoryViewers, markStoryViewed, replyToStory } from './api';
+import { deleteStory, getStoryViewers, markStoryViewed, replyToStory, setStoryLike } from './api';
 import { CHROME_ICON, ChromeButton, EdgeScrim, chromeText } from './StoryChrome';
 import { EyeIcon } from './StoryIcons';
 import { VisibilityIcon, visibilityLabel } from './storyVisibility';
@@ -37,14 +38,16 @@ const VIEWER_DANGER = darkColors.danger;
 const STORY_MS = 5000;
 const HOLD_MS = 300;
 
-type ViewerItem = { id: string; name: string; avatarUrl: string | null; at: string };
+type ViewerItem = { id: string; name: string; avatarUrl: string | null; at: string; liked: boolean };
 type Viewers = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; items: ViewerItem[] };
 
 export function StoryViewer({ group, onClose }: { group: StoryGroup; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const fail = useFail();
-  const { token } = useSignedIn();
+  const { token, account } = useSignedIn();
+  // Гость только смотрит: лайка у него нет
+  const canLike = can(account.role, 'react');
   const [stories, setStories] = useState<Story[]>(group.stories);
   const [index, setIndex] = useState(() => {
     const first = group.stories.findIndex((story) => !story.viewedByMe);
@@ -124,7 +127,7 @@ export function StoryViewer({ group, onClose }: { group: StoryGroup; onClose: ()
         if (alive)
           setViewers({
             status: 'ready',
-            items: response.viewers.map((entry) => ({ id: entry.viewer.profileId, name: entry.viewer.displayName, avatarUrl: entry.viewer.avatarUrl, at: entry.viewedAt })),
+            items: response.viewers.map((entry) => ({ id: entry.viewer.profileId, name: entry.viewer.displayName, avatarUrl: entry.viewer.avatarUrl, at: entry.viewedAt, liked: entry.liked })),
           });
       })
       .catch(async (caught: unknown) => {
@@ -183,7 +186,23 @@ export function StoryViewer({ group, onClose }: { group: StoryGroup; onClose: ()
     onPress: () => tap(direction),
   });
 
-  const sendReply = async (reply: { text?: string; gif?: { url: string | null; title: string } }) => {
+  // Лайк: сердце меняется сразу; сервер не принял — возвращаем как было и показываем причину
+  const toggleLike = async () => {
+    if (!story) return;
+    const storyId = story.storyId;
+    const liked = !story.likedByMe;
+    const apply = (value: boolean) => setStories((list) => list.map((item) => (item.storyId === storyId ? { ...item, likedByMe: value } : item)));
+    apply(liked);
+    try {
+      apply((await setStoryLike(token, storyId, liked)).liked);
+    } catch (caught) {
+      apply(!liked);
+      const message = await fail(caught);
+      if (message) showToast(message);
+    }
+  };
+
+  const sendReply = async (reply: CreateStoryReplyRequest) => {
     if (!story || sending) return;
     setSending(true);
     try {
@@ -200,7 +219,8 @@ export function StoryViewer({ group, onClose }: { group: StoryGroup; onClose: ()
   };
   const pickGif = (gif: Gif) => {
     setGifOpen(false);
-    void sendReply({ gif: { url: gif.url ?? gif.previewUrl, title: gif.title } });
+    // Ответ уходит в личную переписку с автором — GIF в том же виде, что в сообщениях
+    void sendReply({ gif: { id: gif.id, title: gif.title.slice(0, 140), url: gif.url, previewUrl: gif.previewUrl, width: gif.width, height: gif.height } });
   };
   const share = async () => {
     try {
@@ -276,7 +296,7 @@ export function StoryViewer({ group, onClose }: { group: StoryGroup; onClose: ()
           </View>
         ) : null}
 
-        {/* Список просмотров (у автора): аватарки, время и ответы зрителей */}
+        {/* Список просмотров (у автора): аватарки, время и сердечко у тех, кто поставил лайк */}
         {group.isMine && showViewers ? (
           <View style={[styles.viewersSheet, { backgroundColor: VIEWER_PANEL }]}>
             <ScrollView contentContainerStyle={styles.viewersContent}>
@@ -292,6 +312,11 @@ export function StoryViewer({ group, onClose }: { group: StoryGroup; onClose: ()
                           {item.name}
                         </Text>
                       </View>
+                      {item.liked ? (
+                        <View accessible accessibilityLabel={t('stories.viewer.liked')}>
+                          <HeartIcon color={VIEWER_DANGER} filled size={18} />
+                        </View>
+                      ) : null}
                       <Text style={[type.footnote, { color: VIEWER_MUTED }]}>{formatPostTime(new Date(item.at), now)}</Text>
                     </View>
                   ))
@@ -343,6 +368,11 @@ export function StoryViewer({ group, onClose }: { group: StoryGroup; onClose: ()
                 </Pressable>
               ) : null}
             </View>
+            {canLike ? (
+              <View style={styles.iconButton}>
+                <LikeButton liked={story.likedByMe} onPress={() => void toggleLike()} size={24} idleColor={VIEWER_TEXT} label={story.likedByMe ? t('stories.viewer.unlike') : t('stories.viewer.like')} />
+              </View>
+            ) : null}
             <Pressable accessibilityRole="button" accessibilityLabel={t('stories.viewer.replyGif')} hitSlop={6} onPress={() => setGifOpen(true)} style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}>
               <Text style={[type.subhead, { color: VIEWER_TEXT, fontWeight: '900', letterSpacing: 0.3 }]}>GIF</Text>
             </Pressable>

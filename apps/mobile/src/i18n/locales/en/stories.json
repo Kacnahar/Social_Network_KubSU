@@ -38,7 +38,10 @@
     "replyLabel": "Reply to story",
     "replyPlaceholder": "Reply…",
     "sendReply": "Send reply",
-    "replyGif": "Reply with GIF"
+    "replyGif": "Reply with GIF",
+    "like": "Like",
+    "unlike": "Remove like",
+    "liked": "Liked"
   },
   "camera": {
     "modeText": "TEXT",

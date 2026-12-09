@@ -12,6 +12,9 @@ import {
   MESSAGE_FILE_TYPES,
   MESSAGE_MEDIA_PAGE_SIZE,
   MESSAGES_PAGE_SIZE,
+  MESSAGES_UNTIL_MAX,
+  MESSAGE_SEARCH_MAX_MATCHES,
+  type MessageSearchResponse,
   extractLinks,
   mediaPath,
   type CannotWriteReason,
@@ -30,8 +33,10 @@ import {
   type SendMessageInput,
   type ShareCard,
   type UploadMessageFileResponse,
+  isGifMediaUrl,
+  type TypingKind,
 } from '@app/shared';
-import { and, asc, desc, eq, gt, inArray, isNotNull, lt, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, lt, ne, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Db, DbOrTx } from '../../db/client';
 import { isUniqueViolation } from '../../db/client';
@@ -58,10 +63,20 @@ import { ApiError, FILE_TOO_LARGE, unauthorized, validationError } from '../../c
 import { areFriends, canSeeContent, friendshipOf, lastSeenFor } from '../../core/friends/service';
 import type { MediaStorage } from '../../core/media/storage';
 import { cleanFileName, matchesType, nameForType } from '../../core/media/files';
-import { notifySafely } from '../../core/notifications/service';
+import { notifySafely, removeNotificationsFor, updateNotificationPreview } from '../../core/notifications/service';
 import type { ProfileRef } from '../../core/profile/service';
 import { perMinuteLimit } from '../../core/rateLimit';
 import type { RealtimeBus } from '../../core/realtime/bus';
+
+// Карточка «ответ на историю»: правила видимости истории знает только модуль историй.
+// Он подключается в app.ts через provideStoryCards — сами модули друг о друге не знают
+type StoryShareCard = Extract<ShareCard, { type: 'story' }>;
+export type StoryCardInfo = { [K in 'authorProfileId' | 'mediaType' | 'photoUrl' | 'textBg' | 'text']: K extends 'authorProfileId' | 'mediaType' ? NonNullable<StoryShareCard[K]> : StoryShareCard[K] };
+export type StoryCardsProvider = (db: DbOrTx, viewerProfileId: string, storyIds: string[], now: Date) => Promise<Map<string, StoryCardInfo>>;
+let storyCardsFor: StoryCardsProvider = async () => new Map();
+export function provideStoryCards(provider: StoryCardsProvider): void {
+  storyCardsFor = provider;
+}
 
 export type MessagesDeps = { db: Db; media: MediaStorage; bus: RealtimeBus; onError?: (error: unknown) => void };
 
@@ -324,6 +339,20 @@ async function loadShareCards(db: DbOrTx, viewer: string, rows: MessageRow[]): P
       );
     }
   }
+  // «Ответ на историю»: превью видно, пока история действует и видна смотрящему (правила — у модуля историй)
+  const storyIds = ids('story');
+  if (storyIds.length > 0) {
+    const found = await storyCardsFor(db, viewer, storyIds, new Date());
+    for (const id of storyIds) {
+      const story = found.get(id);
+      cards.set(
+        `story:${id}`,
+        story
+          ? { type: 'story', id, available: true, authorProfileId: story.authorProfileId, mediaType: story.mediaType, photoUrl: story.photoUrl, textBg: story.textBg, text: story.text }
+          : { type: 'story', id, available: false, authorProfileId: null, mediaType: null, photoUrl: null, textBg: null, text: null },
+      );
+    }
+  }
   return cards;
 }
 
@@ -505,9 +534,38 @@ export async function openConversation(deps: { db: Db; bus: RealtimeBus }, me: s
 
 // ---------- История ----------
 
-export async function listMessages(db: Db, me: string, conversationId: string, before: string | undefined): Promise<MessagesPage> {
+// until — догрузить разом все сообщения старше курсора вплоть до этого (включительно): к нему ведёт поиск.
+// Так между загруженными и догруженными не бывает дыры. Не больше MESSAGES_UNTIL_MAX за раз
+export async function listMessages(db: Db, me: string, conversationId: string, before: string | undefined, until?: string): Promise<MessagesPage> {
   const opened = await requireConversation(db, me, conversationId);
   const cursor = decodeCursor(before);
+  if (until) {
+    const [target] = await db
+      .select({ createdAt: dmMessages.createdAt, id: dmMessages.id })
+      .from(dmMessages)
+      .where(and(eq(dmMessages.id, until), eq(dmMessages.conversationId, conversationId), visibleTo(me, opened.me.clearedAt)));
+    if (!target) throw messageNotFound();
+    const rows = await db
+      .select()
+      .from(dmMessages)
+      .where(
+        and(
+          eq(dmMessages.conversationId, conversationId),
+          visibleTo(me, opened.me.clearedAt),
+          cursor ? or(lt(dmMessages.createdAt, cursor.at), and(eq(dmMessages.createdAt, cursor.at), lt(dmMessages.id, cursor.id))) : undefined,
+          or(gt(dmMessages.createdAt, target.createdAt), and(eq(dmMessages.createdAt, target.createdAt), gte(dmMessages.id, target.id))),
+        ),
+      )
+      .orderBy(desc(dmMessages.createdAt), desc(dmMessages.id))
+      .limit(MESSAGES_UNTIL_MAX);
+    const oldest = rows.at(-1);
+    const peer = await peerParticipant(db, conversationId, opened.peerId);
+    // Есть ли что-то ещё старше — узнаем по обычной странице; курсор ставим всегда, лишний запрос вернёт пустую страницу
+    return {
+      messages: await viewMessages(db, me, [...rows].reverse(), peer?.lastReadAt ?? null),
+      nextCursor: oldest ? encodeCursor(oldest.createdAt, oldest.id) : before ?? null,
+    };
+  }
   const rows = await db
     .select()
     .from(dmMessages)
@@ -527,6 +585,28 @@ export async function listMessages(db: Db, me: string, conversationId: string, b
     messages: await viewMessages(db, me, [...page].reverse(), peer?.lastReadAt ?? null),
     nextCursor: rows.length > MESSAGES_PAGE_SIZE && oldest ? encodeCursor(oldest.createdAt, oldest.id) : null,
   };
+}
+
+// ---------- Поиск по переписке ----------
+
+// Знаки % _ \ в запросе ищутся как обычные буквы
+const likePattern = (query: string): string => `%${query.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
+
+// Только в своей переписке; удалённые у всех (их строк нет), скрытые «у себя» и стёртые «Очисткой истории» не находятся.
+// Ищется только текст: у GIF, фото и файлов без подписи текста нет
+export async function searchMessages(db: Db, me: string, conversationId: string, query: string): Promise<MessageSearchResponse> {
+  const opened = await requireConversation(db, me, conversationId);
+  const where = and(eq(dmMessages.conversationId, conversationId), visibleTo(me, opened.me.clearedAt), isNotNull(dmMessages.text), sql`${dmMessages.text} ilike ${likePattern(query)}`);
+  const [rows, [count]] = await Promise.all([
+    db
+      .select({ id: dmMessages.id, createdAt: dmMessages.createdAt })
+      .from(dmMessages)
+      .where(where)
+      .orderBy(desc(dmMessages.createdAt), desc(dmMessages.id))
+      .limit(MESSAGE_SEARCH_MAX_MATCHES),
+    db.select({ total: sql<number>`count(*)::int` }).from(dmMessages).where(where),
+  ]);
+  return { matches: rows.map((row) => ({ messageId: row.id, createdAt: row.createdAt.toISOString() })), total: count?.total ?? 0 };
 }
 
 // ---------- Рассылка событий ----------
@@ -549,7 +629,7 @@ async function emitMessage(deps: MessagesDeps, type: 'message' | 'message_update
 
 // ---------- Отправка ----------
 
-const GIF_HOST = /^https:\/\/([a-z0-9-]+\.)*giphy\.com\//i;
+// GIF — только с серверов каталога gifs.ru (как в постах и комментариях): чужой адрес подставить нельзя
 
 
 
@@ -577,7 +657,16 @@ async function checkShare(db: DbOrTx, me: string, share: { type: 'post' | 'profi
   }
 }
 
-export async function sendMessage(deps: MessagesDeps, me: ProfileRef, accountId: string, conversationId: string, input: SendMessageInput): Promise<DirectMessage> {
+// internal — только для вызовов самого сервера: storyId — «ответ на историю» (карточка истории над текстом),
+// quietPush — без push о сообщении (об ответе на историю автору сообщает уведомление «ответил(а) на вашу историю»)
+export async function sendMessage(
+  deps: MessagesDeps,
+  me: ProfileRef,
+  accountId: string,
+  conversationId: string,
+  input: SendMessageInput,
+  internal: { storyId?: string; quietPush?: boolean } = {},
+): Promise<DirectMessage> {
   const { db } = deps;
   sendLimit(me.profileId);
   const opened = await requireConversation(db, me.profileId, conversationId);
@@ -591,8 +680,8 @@ export async function sendMessage(deps: MessagesDeps, me: ProfileRef, accountId:
   }
 
   const text = input.text?.trim() ? input.text.trim() : null;
-  if (input.gif?.url && !GIF_HOST.test(input.gif.url)) throw badRequest();
-  if (input.gif?.previewUrl && !GIF_HOST.test(input.gif.previewUrl)) throw badRequest();
+  if (input.gif?.url && !isGifMediaUrl(input.gif.url)) throw badRequest();
+  if (input.gif?.previewUrl && !isGifMediaUrl(input.gif.previewUrl)) throw badRequest();
   if ([input.gif, input.share, input.forwardOf].filter(Boolean).length > 1) throw badRequest();
   if (input.share) await checkShare(db, me.profileId, input.share);
 
@@ -660,8 +749,9 @@ export async function sendMessage(deps: MessagesDeps, me: ProfileRef, accountId:
           replyToId: input.replyToId ?? null,
           forwardedFrom: forward ? forward.from : null,
           gif: forward ? forward.row.gif : (input.gif ?? null),
-          shareType: forward ? forward.row.shareType : (input.share?.type ?? null),
-          shareId: forward ? forward.row.shareId : (input.share?.id ?? null),
+          // «Ответ на историю» дальше не пересылается: третий человек увидел бы превью истории, которую ему не показывали
+          shareType: forward ? (forward.row.shareType === 'story' ? null : forward.row.shareType) : internal.storyId ? 'story' : (input.share?.type ?? null),
+          shareId: forward ? (forward.row.shareType === 'story' ? null : forward.row.shareId) : (internal.storyId ?? input.share?.id ?? null),
           createdAt: now,
         })
         .returning();
@@ -687,15 +777,38 @@ export async function sendMessage(deps: MessagesDeps, me: ProfileRef, accountId:
     throw error;
   }
 
-  void afterSend(deps, saved, me.profileId, opened.peerId).catch((error) => deps.onError?.(error));
+  void afterSend(deps, saved, me.profileId, opened.peerId, internal.quietPush === true).catch((error) => deps.onError?.(error));
   const peer = await peerParticipant(db, conversationId, opened.peerId);
   return (await viewMessages(db, me.profileId, [saved], peer?.lastReadAt ?? null))[0]!;
 }
 
+// Ответ на историю: сообщение в переписке с её автором (переписка создаётся, если её нет) с карточкой истории.
+// Вызывает модуль историй (через app.ts) уже после проверки, что история видна отвечающему.
+// Нельзя писать автору (блокировка, «Кто может писать мне») — та же ошибка, что при обычном сообщении
+export async function sendStoryReply(
+  deps: MessagesDeps,
+  reply: { me: ProfileRef; accountId: string; authorProfileId: string; storyId: string; text: string | null; gif: SendMessageInput['gif'] | null },
+): Promise<{ conversationId: string; messageId: string; notify: boolean }> {
+  const conversation = await openConversation(deps, reply.me.profileId, reply.authorProfileId);
+  const message = await sendMessage(
+    deps,
+    reply.me,
+    reply.accountId,
+    conversation.conversationId,
+    { clientId: `story-${randomUUID()}`, ...(reply.text ? { text: reply.text } : {}), ...(reply.gif ? { gif: reply.gif } : {}) },
+    { storyId: reply.storyId, quietPush: true },
+  );
+  // Уведомлять ли автора — по тем же правилам, что push о сообщении: не «без звука» и переписка у него не открыта
+  const author = await peerParticipant(deps.db, conversation.conversationId, reply.authorProfileId);
+  const viewing = await deps.bus.isPresent(viewingKey(reply.authorProfileId, conversation.conversationId));
+  return { conversationId: conversation.conversationId, messageId: message.messageId, notify: Boolean(author) && !author!.muted && !viewing };
+}
+
 // После записи: события обоим, счётчик собеседнику и push — если переписка у него не открыта и не «без звука»
-async function afterSend(deps: MessagesDeps, row: MessageRow, me: string, peerId: string): Promise<void> {
+async function afterSend(deps: MessagesDeps, row: MessageRow, me: string, peerId: string, quietPush = false): Promise<void> {
   await emitMessage(deps, 'message', row, me, peerId);
   await emit(deps.bus, peerId, { type: 'unread' });
+  if (quietPush) return;
   const peer = await peerParticipant(deps.db, row.conversationId, peerId);
   if (!peer || peer.muted) return;
   if (await deps.bus.isPresent(viewingKey(peerId, row.conversationId))) return;
@@ -725,6 +838,8 @@ export async function editMessage(deps: MessagesDeps, me: string, messageId: str
   if (await isBlockedEitherWay(db, me, opened.peerId)) throw cannotWrite('blocked');
   const [saved] = await db.update(dmMessages).set({ text: text.trim(), editedAt: new Date() }).where(eq(dmMessages.id, messageId)).returning();
   await emitMessage(deps, 'message_updated', saved!, me, opened.peerId);
+  // Уведомление об этом сообщении («ответил(а) на вашу историю» с началом текста) — с новым текстом
+  await updateNotificationPreview(db, messageId, saved!.text);
   const peer = await peerParticipant(db, row.conversationId, opened.peerId);
   return (await viewMessages(db, me, [saved!], peer?.lastReadAt ?? null))[0]!;
 }
@@ -742,6 +857,8 @@ export async function deleteMessage(deps: MessagesDeps, me: string, messageId: s
   if (row.senderProfileId !== me) throw new ApiError(403, 'forbidden', 'У всех можно удалить только своё сообщение', 'messages.cannotDeleteForAll');
   const files = await db.select({ mediaId: dmAttachments.mediaId, storageKey: mediaFiles.storageKey }).from(dmAttachments).innerJoin(mediaFiles, eq(mediaFiles.id, dmAttachments.mediaId)).where(eq(dmAttachments.messageId, messageId));
   await db.delete(dmMessages).where(eq(dmMessages.id, messageId));
+  // Уведомление об этом сообщении («ответил(а) на вашу историю» с началом текста) тоже убираем
+  await removeNotificationsFor(db, [messageId]);
   if (files.length > 0) await db.delete(mediaFiles).where(inArray(mediaFiles.id, files.map((file) => file.mediaId)));
   await Promise.all(files.map((file) => deps.media.delete(file.storageKey).catch(() => undefined)));
   for (const profileId of [me, opened.peerId]) {
@@ -912,10 +1029,11 @@ export async function emitPresence(deps: { db: Db; bus: RealtimeBus }, subject: 
 }
 
 // «Печатает…»: только участнику переписки и только если мне можно ему писать (нет блокировки, пускает настройка)
-export async function emitTyping(deps: { db: Db; bus: RealtimeBus }, me: string, conversationId: string): Promise<void> {
+// kind 'gif' — «выбирает GIF…»; stop — перестал (закрыл выбор GIF): надпись у собеседника гаснет сразу
+export async function emitTyping(deps: { db: Db; bus: RealtimeBus }, me: string, conversationId: string, kind: TypingKind = 'text', stop = false): Promise<void> {
   const opened = await requireConversation(deps.db, me, conversationId);
   if (await writeBlocker(deps.db, me, opened.peerId, conversationId)) return;
-  await emit(deps.bus, opened.peerId, { type: 'typing', conversationId });
+  await emit(deps.bus, opened.peerId, { type: 'typing', conversationId, kind, ...(stop ? { stop: true } : {}) });
 }
 
 // Отметка «был в сети» при выходе из приложения — точное время, без ограничения «раз в минуту»

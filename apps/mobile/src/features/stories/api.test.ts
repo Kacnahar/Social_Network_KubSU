@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createStory, deleteStory, getStories, getStoryViewers, markStoryViewed, replyToStory } from './api';
+import { createStory, deleteStory, getStories, getStoryViewers, markStoryViewed, replyToStory, setStoryLike } from './api';
 
 function mockFetch(body: unknown, status = 200) {
   const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify(body), { status }));
@@ -20,6 +20,8 @@ const story = {
   expiresAt: '2026-11-23T10:00:00.000Z',
   viewedByMe: false,
   viewCount: null,
+  likedByMe: false,
+  likeCount: null,
   canDelete: false,
 };
 
@@ -58,10 +60,19 @@ describe('клиент API историй', () => {
   });
 
   it('getStoryViewers возвращает посмотревших', async () => {
-    const fetchMock = mockFetch({ viewers: [{ viewer: author, viewedAt: '2026-11-22T11:00:00.000Z', reply: null }] });
+    const fetchMock = mockFetch({ viewers: [{ viewer: author, viewedAt: '2026-11-22T11:00:00.000Z', liked: true }] });
     const response = await getStoryViewers('tok', 's1');
     expect(response.viewers[0]?.viewer.displayName).toBe('Аня');
     expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(/\/v1\/stories\/s1\/viewers$/);
+  });
+
+  it('setStoryLike ставит лайк через PUT и снимает через DELETE', async () => {
+    const fetchMock = mockFetch({ liked: true });
+    expect((await setStoryLike('tok', 's1', true)).liked).toBe(true);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(/\/v1\/stories\/s1\/like$/);
+    expect(fetchMock.mock.calls[0]?.[1]?.method).toBe('PUT');
+    await setStoryLike('tok', 's1', false);
+    expect(fetchMock.mock.calls[1]?.[1]?.method).toBe('DELETE');
   });
 
   it('replyToStory отправляет POST на /replies', async () => {

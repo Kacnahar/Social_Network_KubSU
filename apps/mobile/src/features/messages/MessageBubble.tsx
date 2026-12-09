@@ -10,6 +10,7 @@ import { showToast } from '../../ui/toastStore';
 import { timeLabel } from '../forum/chat';
 import { AttachmentsBlock, GifBlock, ShareBlock } from './BubbleParts';
 import type { ChatMessage } from './thread';
+import { highlightParts } from './chatSearch';
 import { ChecksIcon, CopyIcon, ForwardIcon, ReplyArrowIcon } from './MessageIcons';
 import { t } from '../../i18n';
 
@@ -23,6 +24,8 @@ type Props = {
   first: boolean;
   last: boolean;
   highlighted?: boolean;
+  // Поиск по переписке: найденное в тексте подсвечивается (цвета пузыря меняются местами)
+  searchQuery?: string;
   onReply: (message: ChatMessage) => void;
   onReact: (message: ChatMessage, emoji: string | null) => void;
   onForward: (message: ChatMessage) => void;
@@ -37,7 +40,7 @@ type Props = {
 // Пузырь сообщения как в Telegram: мои справа (цвет primary), чужие слева; под ним реакции.
 // Долгое нажатие — меню (реакции, «Ответить», «Копировать», «Переслать», «Изменить» у своего текста, «Удалить»); свайп вправо — «Ответить».
 // Не ушедшее сообщение — бледное, под ним «Не отправлено · Повторить»
-export function MessageBubble({ message, first, last, highlighted = false, onReply, onReact, onForward, onEdit, onDelete, onRetry, onOpenPhoto, onOpenFile, onOpenQuote }: Props) {
+export function MessageBubble({ message, first, last, highlighted = false, searchQuery = '', onReply, onReact, onForward, onEdit, onDelete, onRetry, onOpenPhoto, onOpenFile, onOpenQuote }: Props) {
   const colors = useColors();
   const mine = message.mine;
   const sending = message.pending === true || message.failed === true;
@@ -110,13 +113,25 @@ export function MessageBubble({ message, first, last, highlighted = false, onRep
                   </View>
                 </Pressable>
               ) : null}
+              {/* «Ответ на историю»: превью истории — над GIF и текстом ответа */}
+              {message.share?.type === 'story' ? <ShareBlock share={message.share} color={text} soft={soft} border={border} bubble={bubble} /> : null}
               {message.attachments.length > 0 ? <AttachmentsBlock items={message.attachments} mine={mine} onOpenPhoto={(index) => onOpenPhoto(message, index)} onOpenFile={onOpenFile} /> : null}
               {message.gif ? <GifBlock gif={message.gif} /> : null}
-              {message.share ? <ShareBlock share={message.share} color={text} soft={soft} border={border} bubble={bubble} /> : null}
+              {message.share && message.share.type !== 'story' ? <ShareBlock share={message.share} color={text} soft={soft} border={border} bubble={bubble} /> : null}
               {message.text ? (
                 <View>
                   <Text numberOfLines={long && !expanded ? 15 : undefined} style={[type.body, breakWords, { color: text }]}>
-                    {message.text}
+                    {searchQuery
+                      ? highlightParts(message.text, searchQuery).map((part, index) =>
+                          part.match ? (
+                            <Text key={index} style={{ backgroundColor: text, color: bubble }}>
+                              {part.text}
+                            </Text>
+                          ) : (
+                            part.text
+                          ),
+                        )
+                      : message.text}
                   </Text>
                   {long ? (
                     // Text с onPress, а не Pressable: внутри пузыря (он сам кнопка) вложенная кнопка в браузере недопустима

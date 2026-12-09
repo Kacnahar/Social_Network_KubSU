@@ -1,4 +1,5 @@
-import { type Role } from '@app/shared';
+import { randomUUID } from 'node:crypto';
+import { serverEventSchema, type Role } from '@app/shared';
 import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -326,6 +327,81 @@ describe('личные сообщения', () => {
     return ws;
   };
 
+  it('поиск по переписке: без учёта регистра, по части слова, только текст и только участнику', async () => {
+    const lena = await member('student', 'lena-search@example.com', 'Лена');
+    const oleg = await member('student', 'oleg-search@example.com', 'Олег');
+    const conversationId = await open(lena, oleg);
+    const ids: string[] = [];
+    for (const [who, text] of [[lena, 'Завтра ЭКЗАМЕН по матану'], [oleg, 'Какой экзамен?'], [lena, 'привет'], [oleg, 'Экзаменационный билет'], [lena, '100% скидка_на кофе']] as const) {
+      const sent = await send(who, conversationId, { text });
+      expect(sent.statusCode, sent.body).toBe(200);
+      ids.push(sent.json().messageId);
+    }
+    // GIF без текста не находится
+    const gif = { id: 'g1', title: 'экзамен', url: 'https://media1.gifs.ru/g1.webp', previewUrl: 'https://media1.gifs.ru/g1s.webp', width: 100, height: 100 };
+    expect((await send(oleg, conversationId, { gif })).statusCode).toBe(200);
+    const search = (who: Person, q: string) => call('GET', `/v1/messages/conversations/${conversationId}/search?q=${encodeURIComponent(q)}`, who);
+
+    const found = await search(lena, 'экзам');
+    expect(found.statusCode, found.body).toBe(200);
+    // От новых к старым
+    expect(found.json()).toEqual({ total: 3, matches: [ids[3], ids[1], ids[0]].map((messageId) => ({ messageId, createdAt: expect.any(String) })) });
+    expect((await search(oleg, '  ЭкЗаМеН  ')).json().total).toBe(3);
+    expect((await search(lena, 'нет такого')).json()).toEqual({ total: 0, matches: [] });
+    // % и _ ищутся как обычные знаки
+    expect((await search(lena, '%')).json().matches).toEqual([{ messageId: ids[4], createdAt: expect.any(String) }]);
+    expect((await search(lena, 'а_н')).json().total).toBe(1);
+    expect((await search(lena, 'и_т')).json().total).toBe(0);
+    // Пустой и слишком длинный запрос — 400
+    expect((await search(lena, '   ')).statusCode).toBe(400);
+    expect((await search(lena, 'а'.repeat(101))).statusCode).toBe(400);
+    // Чужая и несуществующая переписка — 404
+    expect((await search(vera, 'экзам')).statusCode).toBe(404);
+    expect((await call('GET', `/v1/messages/conversations/${SOME_ID}/search?q=a`, lena)).statusCode).toBe(404);
+
+    // Удалённое у всех и скрытое у себя не находится; у собеседника скрытое у меня остаётся
+    await ok('DELETE', `/v1/messages/messages/${ids[1]}`, oleg, { forAll: true });
+    await ok('DELETE', `/v1/messages/messages/${ids[3]}`, lena, { forAll: false });
+    expect((await search(lena, 'экзам')).json().matches.map((match: { messageId: string }) => match.messageId)).toEqual([ids[0]]);
+    expect((await search(oleg, 'экзам')).json().total).toBe(2);
+
+    // «Догрузить до сообщения»: все сообщения старше курсора вплоть до найденного, без дыр
+    const latest = await ok('GET', `/v1/messages/conversations/${conversationId}/messages`, lena);
+    expect(latest.messages.map((message: { messageId: string }) => message.messageId)).toContain(ids[0]);
+    const until = await ok('GET', `/v1/messages/conversations/${conversationId}/messages?until=${ids[0]}`, lena);
+    expect(until.messages[0].messageId).toBe(ids[0]);
+    expect(until.messages.at(-1).text).toBe(null);
+    expect(until.nextCursor).toEqual(expect.any(String));
+    expect((await call('GET', `/v1/messages/conversations/${conversationId}/messages?until=${ids[1]}`, lena)).statusCode).toBe(404);
+    expect((await call('GET', `/v1/messages/conversations/${conversationId}/messages?until=${ids[0]}`, vera)).statusCode).toBe(404);
+
+    // После «Очистить историю» старое не находится
+    await ok('POST', `/v1/messages/conversations/${conversationId}/clear`, lena);
+    expect((await search(lena, 'экзам')).json().total).toBe(0);
+    expect((await search(oleg, 'экзам')).json().total).toBe(2);
+  });
+
+  it('лимит частоты поиска по переписке', async () => {
+    const limited = await createTestContext({ ACTION_LIMITS: 'true' });
+    try {
+      const token = await limited.registerAs('student', 'p1@example.com');
+      await limited.app.inject({ method: 'PUT', url: '/v1/profile', headers: limited.authed(token), payload: { displayName: 'Первый' } });
+      const other = await limited.registerAs('student', 'p2@example.com');
+      const peer = (await limited.app.inject({ method: 'PUT', url: '/v1/profile', headers: limited.authed(other), payload: { displayName: 'Второй' } })).json().profile.profileId;
+      const conversationId = (await limited.app.inject({ method: 'POST', url: '/v1/messages/conversations', headers: limited.authed(token), payload: { profileId: peer } })).json().conversationId;
+      const codes: number[] = [];
+      for (let i = 0; i < 31; i += 1) codes.push((await limited.app.inject({ method: 'GET', url: `/v1/messages/conversations/${conversationId}/search?q=a${i}`, headers: limited.authed(token) })).statusCode);
+      expect(codes.slice(0, 30).every((code) => code === 200)).toBe(true);
+      expect(codes[30]).toBe(429);
+      // Догрузка «до сообщения» (переход к найденному) — под тем же лимитом; обычная подгрузка — нет
+      const list = (query: string) => limited.app.inject({ method: 'GET', url: `/v1/messages/conversations/${conversationId}/messages${query}`, headers: limited.authed(token) });
+      expect((await list(`?until=${randomUUID()}`)).statusCode).toBe(429);
+      expect((await list('')).statusCode).toBe(200);
+    } finally {
+      await limited.close();
+    }
+  });
+
   it('живое соединение: новое сообщение и «печатает…» приходят без перезагрузки', async () => {
     const conversationId = await open(anya, boris);
     const ws = await connect();
@@ -344,6 +420,13 @@ describe('личные сообщения', () => {
     await expect.poll(() => anyaReceived.some((event) => event.type === 'ready')).toBe(true);
     anyaWs.send(JSON.stringify({ type: 'typing', conversationId }));
     await expect.poll(() => received.some((event) => event.type === 'typing')).toBe(true);
+    // «Выбирает GIF…» — тот же сигнал с пометкой; закрыл выбор — «перестал» приходит сразу, без паузы между сигналами
+    const typingEvents = () => (received as { type: string; kind?: string; stop?: boolean }[]).filter((event) => event.type === 'typing');
+    expect(serverEventSchema.parse(typingEvents()[0])).toMatchObject({ kind: 'text' });
+    anyaWs.send(JSON.stringify({ type: 'typing', conversationId, kind: 'gif' }));
+    await expect.poll(() => typingEvents().some((event) => event.kind === 'gif' && !event.stop)).toBe(true);
+    anyaWs.send(JSON.stringify({ type: 'typing', conversationId, kind: 'gif', stop: true }));
+    await expect.poll(() => typingEvents().some((event) => event.kind === 'gif' && event.stop === true)).toBe(true);
 
     // «Прочитано» приходит отправителю
     const last = received.findLast((event) => event.type === 'message') as { message: { messageId: string } } | undefined;

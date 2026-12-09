@@ -16,6 +16,10 @@ export const ACTION_LIMITS = {
   forumTopic: { max: 2, windowMs: MINUTE },
   // Лайки и их снятие — общий счёт: посты, комментарии, темы и сообщения форума
   like: { max: 15, windowMs: MINUTE },
+  // Ответы на истории (каждый — сообщение автору и уведомление)
+  storyReply: { max: 10, windowMs: MINUTE },
+  // Поиск по переписке (приложение спрашивает с паузой после ввода)
+  chatSearch: { max: 30, windowMs: MINUTE },
   // Загрузка фото (POST /v1/media) — аватар, посты, истории, объявления, форум, скриншоты поддержки
   mediaUpload: { max: 15, windowMs: MINUTE },
   support: { max: 2, windowMs: 10 * MINUTE },

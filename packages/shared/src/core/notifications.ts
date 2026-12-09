@@ -13,7 +13,8 @@ export const NOTIFICATION_TYPES = [
   'friend_request', // заявка в друзья
   'friend_accept', // заявку приняли
   'story_mention', // отметка @ в истории
-  'story_reply', // ответ на мою историю
+  'story_reply', // ответ на мою историю (сам ответ лежит в личной переписке; открывается она)
+  'story_like', // лайк моей истории (склеиваются по истории)
   'forum_reply', // новое сообщение в моей теме форума (склеиваются по теме)
   'forum_like', // лайк моей темы или сообщения форума (склеиваются)
   'forum_best_answer', // моё сообщение выбрали лучшим ответом
@@ -31,7 +32,7 @@ export const isNotificationConnected = (type: NotificationType): boolean => !NOT
 export const NOTIFICATION_GROUPS = [
   { key: 'posts', types: ['post_comment', 'comment_reply', 'post_like', 'comment_like', 'post_mention'] },
   { key: 'friends', types: ['friend_request', 'friend_accept'] },
-  { key: 'stories', types: ['story_mention', 'story_reply'] },
+  { key: 'stories', types: ['story_mention', 'story_reply', 'story_like'] },
   { key: 'forum', types: ['forum_reply', 'forum_like', 'forum_best_answer'] },
   { key: 'other', types: ['direct_message', 'event_reminder'] },
 ] as const satisfies readonly { key: string; types: readonly NotificationType[] }[];
@@ -120,8 +121,11 @@ export function notificationPath(item: Pick<NotificationItem, 'type' | 'targetId
     case 'friend_accept':
       return `/profiles/${id}`;
     case 'story_mention':
-    case 'story_reply':
+    case 'story_like':
       return `/stories/${id}`;
+    // Ответ на историю лежит в личной переписке: targetId — переписка
+    case 'story_reply':
+      return `/messages/${id}`;
     case 'forum_reply':
     case 'forum_like':
     case 'forum_best_answer':

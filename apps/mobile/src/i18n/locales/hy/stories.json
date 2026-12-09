@@ -38,7 +38,10 @@
     "replyLabel": "Պատասխանել պատմությանը",
     "replyPlaceholder": "Պատասխանել…",
     "sendReply": "Ուղարկել պատասխանը",
-    "replyGif": "Պատասխանել GIF-ով"
+    "replyGif": "Պատասխանել GIF-ով",
+    "like": "Հավանել",
+    "unlike": "Հանել հավանումը",
+    "liked": "Հավանել է"
   },
   "camera": {
     "modeText": "ՏԵՔՍՏ",

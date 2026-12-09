@@ -96,6 +96,9 @@ export const storySchema = z.object({
   viewedByMe: z.boolean(),
   // Сколько человек посмотрело; известно только автору, остальным — null
   viewCount: z.number().int().nullable(),
+  // Поставил ли я лайк; сколько лайков — известно только автору, остальным null
+  likedByMe: z.boolean(),
+  likeCount: z.number().int().nullable(),
   canDelete: z.boolean(),
 });
 export type Story = z.infer<typeof storySchema>;
@@ -149,13 +152,28 @@ export type StoryReply = z.infer<typeof storyReplySchema>;
 export const createStoryReplyRequestSchema = z
   .object({
     text: z.string().trim().max(STORY_REPLY_MAX).optional(),
-    gif: z.object({ url: z.string().max(500).nullable(), title: z.string().max(100) }).optional(),
+    // GIF из окна выбора — в том же виде, что в личных сообщениях (ответ уходит в переписку с автором)
+    gif: z
+      .object({
+        id: z.string().min(1).max(64),
+        title: z.string().max(140),
+        url: z.string().max(500).nullable(),
+        previewUrl: z.string().max(500).nullable(),
+        width: z.number().int().min(1).max(4000),
+        height: z.number().int().min(1).max(4000),
+      })
+      .optional(),
   })
   .refine((value) => (value.text !== undefined && value.text !== '') || value.gif !== undefined, { message: 'Нужен текст или GIF' });
 export type CreateStoryReplyRequest = z.input<typeof createStoryReplyRequestSchema>;
 
-// Кто посмотрел и когда; видит только автор. Ответы здесь не показываются (они лежат в story_replies)
+export type CreateStoryReplyInput = z.output<typeof createStoryReplyRequestSchema>;
+
+// Кто посмотрел и когда, и поставил ли лайк; видит только автор. Ответы приходят в личные сообщения
 export const storyViewersResponseSchema = z.object({
-  viewers: z.array(z.object({ viewer: authorSchema, viewedAt: z.iso.datetime() })),
+  viewers: z.array(z.object({ viewer: authorSchema, viewedAt: z.iso.datetime(), liked: z.boolean() })),
 });
+
+export const storyLikeResponseSchema = z.object({ liked: z.boolean() });
+export type StoryLikeResponse = z.infer<typeof storyLikeResponseSchema>;
 export type StoryViewersResponse = z.infer<typeof storyViewersResponseSchema>;

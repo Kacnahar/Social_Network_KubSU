@@ -1,7 +1,7 @@
 import type { CannotWriteReason, Conversation, DirectMessage, MessageAttachment, SendMessageRequest } from '@app/shared';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openProfile, openStories, RingAvatar, useStoryRings } from './people';
 import { uploadMedia } from '../../lib/api';
@@ -11,18 +11,18 @@ import { useFail } from '../../lib/useFail';
 import { lastSeenLabel } from '../../ui/lastSeen';
 import { BackButton } from '../../ui/BackButton';
 import { Checkbox } from '../../ui/Checkbox';
-import { Button } from '../../ui/components';
+import { Button, noOutline } from '../../ui/components';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
-import { BlockIcon, DotsIcon, GalleryIcon, SearchIcon, TrashIcon } from '../../ui/icons';
+import { BlockIcon, CloseIcon, DotsIcon, GalleryIcon, SearchIcon, TrashIcon } from '../../ui/icons';
 import { RoleLabel } from '../../ui/RoleLabel';
 import { rounded, type, useColors } from '../../ui/theme';
 import { showToast } from '../../ui/toastStore';
 import { PhotoViewer } from '../ads/detail/AdGallery';
 import { useBlockAction } from '../blocks/useBlockAction';
-import { clearHistory, deleteMessage, editMessage, getConversation, getMessages, markRead, reactToMessage, sendMessage, setMuted, uploadFile } from './api';
+import { clearHistory, deleteMessage, editMessage, getConversation, getMessages, getMessagesUntil, markRead, reactToMessage, sendMessage, setMuted, uploadFile } from './api';
 import { photoUri } from './BubbleParts';
-import { onLiveEvent, refreshUnread, sendTyping, setOpenConversation, usePresence, useTyping } from './live';
+import { onLiveEvent, refreshUnread, sendTyping, setOpenConversation, useGifPicking, usePresence, useTyping } from './live';
 import { openMessageFile } from './openFile';
 import { openForward } from './sharePicker';
 import { AdContextBanner } from './AdShareParts';
@@ -31,7 +31,8 @@ import { useAd } from '../ads/store';
 import { TypingDots } from './TypingDots';
 import { ChatComposer, type Draft, type DraftAttachment } from './ChatComposer';
 import { MessageBubble } from './MessageBubble';
-import { MuteIcon } from './MessageIcons';
+import { ChevronDownIcon, ChevronUpIcon, MuteIcon } from './MessageIcons';
+import { useChatSearch } from './chatSearch';
 import { buildThread, messageKey, newClientId, type ChatMessage } from './thread';
 import { t } from '../../i18n';
 
@@ -97,9 +98,22 @@ export function ChatScreen() {
   const [menuAt, setMenuAt] = useState<Rect | null>(null);
   const [now, setNow] = useState(() => new Date());
   const typing = useTyping(chatId ?? null);
+  // Пока у меня открыт выбор GIF, собеседник видит «выбирает GIF…»
+  const [gifPicking, setGifPicking] = useState(false);
+  useGifPicking(chatId ?? null, gifPicking);
   const peer = conversation?.peer ?? null;
   const presence = usePresence(peer?.profileId ?? null, peer?.lastSeen ?? null);
   const items = useMemo(() => buildThread(messages, now), [messages, now]);
+  // Поиск по переписке: поле в шапке, «3 из 12» и стрелки внизу вместо строки ввода
+  const search = useChatSearch(token, chatId ?? null, fail);
+  // Найденное сообщение догружается с сервера — прокрутим к нему, когда оно появится в списке
+  const pendingJump = useRef<string | null>(null);
+  // Куда прокручиваем сейчас (номер строки ищется в момент прокрутки: список мог вырасти) и сколько раз пробовали
+  const scrollTarget = useRef<{ id: string; tries: number } | null>(null);
+  // Пока идёт прыжок к сообщению, обычная подгрузка старых не срабатывает (иначе сдвинет чат)
+  const jumpingUntil = useRef(0);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
   const block = useBlockAction(() => void reloadConversation());
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/messages'));
@@ -176,7 +190,7 @@ export function ChatScreen() {
   }, [chatId, lastTheirs, token]);
 
   const loadOlder = async () => {
-    if (!chatId || !olderCursor || loadingOlder) return;
+    if (!chatId || !olderCursor || loadingOlder || pendingJump.current || Date.now() < jumpingUntil.current) return;
     setLoadingOlder(true);
     try {
       const page = await getMessages(token, chatId, olderCursor);
@@ -356,11 +370,55 @@ export function ChatScreen() {
   };
 
   const openQuote = (messageId: string) => {
-    const index = items.findIndex((item) => item.kind === 'msg' && item.message.messageId === messageId);
-    if (index === -1) return showToast(t('messages.chat.quoteMissing'));
-    list.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
+    if (!scrollToMessage(messageId)) return showToast(t('messages.chat.quoteMissing'));
     setHighlight(messageId);
     setTimeout(() => setHighlight((current) => (current === messageId ? null : current)), 1500);
+  };
+
+  // Прокрутить к сообщению (найденному или цитате); false — его нет среди загруженных
+  const indexOfMessage = (messageId: string) => itemsRef.current.findIndex((item) => item.kind === 'msg' && item.message.messageId === messageId);
+  const scrollNow = (messageId: string) => {
+    const index = indexOfMessage(messageId);
+    if (index !== -1) list.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
+  };
+  function scrollToMessage(messageId: string): boolean {
+    if (indexOfMessage(messageId) === -1) return false;
+    scrollTarget.current = { id: messageId, tries: 0 };
+    jumpingUntil.current = Date.now() + 1500;
+    setTimeout(() => scrollNow(messageId), 60);
+    return true;
+  }
+  const currentMatch = search.current?.messageId ?? null;
+  useEffect(() => {
+    if (!currentMatch || !chatId) return;
+    if (scrollToMessage(currentMatch)) return;
+    if (!olderCursor) return showToast(t('messages.chat.quoteMissing'));
+    pendingJump.current = currentMatch;
+    // Догружаем всё до найденного и ещё одну страницу постарше — чтобы оно не стояло у самого края списка
+    getMessagesUntil(token, chatId, olderCursor, currentMatch)
+      .then(async (page) => {
+        const more = page.nextCursor ? await getMessages(token, chatId, page.nextCursor).catch(() => null) : null;
+        const loaded = [...(more?.messages ?? []), ...page.messages];
+        setMessages((current) => [...loaded.filter((item) => !current.some((c) => c.messageId === item.messageId)), ...current]);
+        setOlderCursor(more ? more.nextCursor : page.nextCursor);
+      })
+      .catch(async (caught: unknown) => {
+        pendingJump.current = null;
+        const message = await fail(caught);
+        if (message !== null) showToast(message);
+      });
+    // Только при смене найденного сообщения
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentMatch]);
+  useEffect(() => {
+    if (pendingJump.current && scrollToMessage(pendingJump.current)) pendingJump.current = null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items]);
+
+  const openSearch = () => {
+    setReplyTo(null);
+    setEditing(null);
+    search.start();
   };
 
   const openPhoto = (message: ChatMessage, index: number) => {
@@ -400,6 +458,32 @@ export function ChatScreen() {
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
       <SafeAreaView style={styles.fill} edges={['top']}>
         <KeyboardAvoidingView behavior="padding" style={[styles.fill, { paddingBottom: keyboardOpen ? 0 : insets.bottom }]}>
+          {search.open ? (
+            <View style={[styles.header, styles.searchHeader, { borderBottomColor: colors.border }]}>
+              <View style={[styles.searchBox, { backgroundColor: colors.fill }]}>
+                <SearchIcon color={colors.muted} />
+                <TextInput
+                  autoFocus
+                  accessibilityLabel={t('messages.chat.searchLabel')}
+                  value={search.query}
+                  onChangeText={search.setQuery}
+                  placeholder={t('messages.chat.searchPlaceholder')}
+                  placeholderTextColor={colors.muted}
+                  returnKeyType="search"
+                  onSubmitEditing={search.older}
+                  style={[type.body, styles.searchInput, noOutline, { color: colors.text }]}
+                />
+                {search.query ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('messages.chat.searchClear')} hitSlop={10} onPress={() => search.setQuery('')} style={({ pressed }) => ({ opacity: pressed ? 0.4 : 1 })}>
+                    <CloseIcon color={colors.muted} size={16} />
+                  </Pressable>
+                ) : null}
+              </View>
+              <Pressable accessibilityRole="button" onPress={search.close} hitSlop={8} style={({ pressed }) => [styles.searchCancel, { opacity: pressed ? 0.4 : 1 }]}>
+                <Text style={[type.body, { color: colors.text }]}>{t('common.cancel')}</Text>
+              </Pressable>
+            </View>
+          ) : (
           <View style={[styles.header, { borderBottomColor: colors.border }]}>
             <BackButton inline onPress={back} />
             <RingAvatar avatarUrl={peer.avatarUrl} name={peer.displayName} size={34} story={story} onPress={openHeaderAvatar} />
@@ -412,10 +496,10 @@ export function ChatScreen() {
                 {conversation.muted ? <MuteIcon color={colors.muted} size={14} /> : null}
               </View>
               {typing ? (
-                // «печатает…» только здесь, под именем, вместо «в сети»; три точки бегут
+                // «печатает…» или «выбирает GIF…» только здесь, под именем, вместо «в сети»; три точки бегут
                 <View style={styles.typingLine}>
                   <Text numberOfLines={1} style={[type.footnote, { color: colors.text }]}>
-                    {t('messages.chat.typing')}
+                    {typing === 'gif' ? t('messages.chat.typingGif') : t('messages.chat.typing')}
                   </Text>
                   <TypingDots color={colors.text} />
                 </View>
@@ -431,6 +515,7 @@ export function ChatScreen() {
               </Pressable>
             </View>
           </View>
+          )}
 
           <FlatList
             ref={list}
@@ -444,7 +529,16 @@ export function ChatScreen() {
               if (contentOffset.y < 120) void loadOlder();
             }}
             scrollEventThrottle={100}
-            onScrollToIndexFailed={() => undefined}
+            extraData={[highlight, search.highlight, currentMatch]}
+            // Строка ещё не отрисована (высоты разные): прыгаем примерно туда и пробуем ещё раз
+            onScrollToIndexFailed={(info) => {
+              list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
+              const target = scrollTarget.current;
+              if (!target || target.tries >= 3) return;
+              target.tries += 1;
+              jumpingUntil.current = Date.now() + 1500;
+              setTimeout(() => scrollNow(target.id), 150);
+            }}
             ListHeaderComponent={loadingOlder ? <ActivityIndicator style={styles.older} color={colors.muted} /> : undefined}
             ListEmptyComponent={<Text style={[type.subhead, styles.centerText, { color: colors.muted }]}>{t('messages.chat.empty')}</Text>}
             renderItem={({ item }) =>
@@ -459,7 +553,8 @@ export function ChatScreen() {
                   message={item.message}
                   first={item.first}
                   last={item.last}
-                  highlighted={highlight === item.message.messageId}
+                  highlighted={highlight === item.message.messageId || (search.open && currentMatch === item.message.messageId)}
+                  searchQuery={search.open ? search.highlight : ''}
                   onReply={(message) => {
                     if (message.pending || message.failed) return;
                     setEditing(null);
@@ -481,7 +576,31 @@ export function ChatScreen() {
             }
           />
 
-          {conversation.canWrite ? (
+          {search.open ? (
+            <View style={[styles.searchBar, { borderTopColor: colors.border }]}>
+              <View style={styles.searchStatus}>
+                {search.state.status === 'loading' ? (
+                  <ActivityIndicator color={colors.muted} />
+                ) : (
+                  <Text numberOfLines={1} style={[type.subhead, { color: search.state.status === 'ready' && search.state.total > 0 ? colors.text : colors.muted }]}>
+                    {search.state.status === 'error'
+                      ? search.state.message
+                      : search.state.status === 'ready'
+                        ? search.state.total > 0
+                          ? t('messages.chat.searchCount', { current: search.index + 1, total: search.state.total })
+                          : t('common.nothingFound')
+                        : ''}
+                  </Text>
+                )}
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('messages.chat.searchOlder')} disabled={!search.canOlder} onPress={search.older} style={({ pressed }) => [styles.searchArrow, { opacity: !search.canOlder ? 0.3 : pressed ? 0.4 : 1 }]}>
+                <ChevronUpIcon color={colors.text} />
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('messages.chat.searchNewer')} disabled={!search.canNewer} onPress={search.newer} style={({ pressed }) => [styles.searchArrow, { opacity: !search.canNewer ? 0.3 : pressed ? 0.4 : 1 }]}>
+                <ChevronDownIcon color={colors.text} />
+              </Pressable>
+            </View>
+          ) : conversation.canWrite ? (
             <ChatComposer
               context={attachAd ? <AdContextBanner photoUrl={attachAd.photos[0] ?? null} title={attachAd.title} price={cardPrice(attachAd)} onClose={() => setAdDropped(true)} /> : null}
               replyTo={replyTo}
@@ -492,6 +611,7 @@ export function ChatScreen() {
               onSend={send}
               onSaveEdit={(text) => void saveEdit(text)}
               onTyping={() => chatId && sendTyping(chatId)}
+              onGifPicking={setGifPicking}
             />
           ) : (
             <View style={[styles.cannot, { borderTopColor: colors.border }]}>
@@ -503,7 +623,7 @@ export function ChatScreen() {
 
       <Popover visible={menuAt !== null} anchor={menuAt} onClose={() => setMenuAt(null)}>
         <PopoverItem first title={t('messages.chat.media')} icon={<GalleryIcon color={colors.text} />} onPress={() => { setMenuAt(null); router.push({ pathname: '/messages/media', params: { chatId: conversation.conversationId } }); }} />
-        <PopoverItem title={t('messages.chat.search')} icon={<SearchIcon color={colors.text} />} onPress={() => { setMenuAt(null); showToast(t('messages.list.soon')); }} />
+        <PopoverItem title={t('messages.chat.search')} icon={<SearchIcon color={colors.text} />} onPress={() => { setMenuAt(null); openSearch(); }} />
         <PopoverItem title={conversation.muted ? t('messages.list.unmute') : t('messages.list.muted')} icon={<MuteIcon color={colors.text} size={20} />} onPress={() => { setMenuAt(null); void toggleMute(); }} />
         <PopoverItem title={t('messages.chat.clear')} icon={<TrashIcon color={colors.text} />} onPress={() => { setMenuAt(null); setClearing(true); }} />
         <PopoverItem danger title={t('messages.chat.block')} icon={<BlockIcon color={colors.danger} />} onPress={() => { setMenuAt(null); block.ask({ profileId: peer.profileId, displayName: peer.displayName }); }} />
@@ -542,6 +662,13 @@ const styles = StyleSheet.create({
   centerText: { textAlign: 'center' },
   errorBox: { alignItems: 'center', gap: 12, marginTop: 48, paddingHorizontal: 32 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 8, paddingBottom: 6, borderBottomWidth: StyleSheet.hairlineWidth },
+  searchHeader: { paddingLeft: 12, paddingRight: 12, minHeight: 50 },
+  searchBox: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 38, borderRadius: 12, borderCurve: 'continuous' },
+  searchInput: { flex: 1, minHeight: 38, paddingVertical: 6 },
+  searchCancel: { paddingVertical: 8, paddingLeft: 4 },
+  searchBar: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 16, paddingRight: 8, minHeight: 52, borderTopWidth: StyleSheet.hairlineWidth },
+  searchStatus: { flex: 1, alignItems: 'flex-start' },
+  searchArrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   titleCol: { flex: 1, minWidth: 0 },
   nameLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   name: { flexShrink: 1 },
