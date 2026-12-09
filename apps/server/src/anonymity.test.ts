@@ -108,6 +108,13 @@ describe('анонимность', () => {
     await t.app.inject({ method: 'POST', url: `/v1/messages/conversations/${dmId}/clear`, headers });
     await t.app.inject({ method: 'GET', url: '/v1/messages/conversations/not-an-id', headers });
     await t.app.inject({ method: 'POST', url: '/v1/account/sessions/end-others', headers: t.authed(other) });
+    // Активные сеансы, жалоба на профиль, поддержка, «Забыли пароль?»
+    await t.app.inject({ method: 'GET', url: '/v1/account/sessions', headers });
+    await t.app.inject({ method: 'DELETE', url: '/v1/account/sessions/0123456789abcdef0123456789abcdef', headers });
+    await t.app.inject({ method: 'POST', url: `/v1/profiles/${otherId}/report`, headers, payload: { reason: 'Спам', details: 'тест' } });
+    await t.app.inject({ method: 'POST', url: '/v1/support', headers, payload: { kind: 'support', subject: 'account', text: 'Помогите' } });
+    await t.app.inject({ method: 'POST', url: '/v1/auth/password/reset/start', payload: { email: EMAIL } });
+    await t.app.inject({ method: 'POST', url: '/v1/auth/password/reset', payload: { email: EMAIL, code: '123456', newPassword: 'newpass123' } });
     // Форум и «Мне нравится»
     await t.verifyAll();
     const topic = await t.app.inject({ method: 'POST', url: '/v1/forum/topics', headers, payload: { category: 'study', title: 'Тема', isQuestion: true } });
@@ -119,6 +126,8 @@ describe('анонимность', () => {
     await t.app.inject({ method: 'PUT', url: `/v1/forum/topics/${topicId}/like`, headers });
     await t.app.inject({ method: 'PUT', url: `/v1/forum/messages/${messageId}/like`, headers });
     await t.app.inject({ method: 'PUT', url: `/v1/forum/topics/${topicId}/best`, headers, payload: { messageId } });
+    await t.app.inject({ method: 'POST', url: `/v1/forum/topics/${topicId}/report`, headers: t.authed(other), payload: { reason: 'Спам' } });
+    await t.app.inject({ method: 'POST', url: `/v1/forum/messages/${messageId}/report`, headers: t.authed(other), payload: { reason: 'Спам' } });
     await t.app.inject({ method: 'GET', url: '/v1/forum/topics', headers });
     await t.app.inject({ method: 'GET', url: `/v1/forum/topics/${topicId}`, headers });
     await t.app.inject({ method: 'POST', url: `/v1/forum/topics/${topicId}/extend`, headers, payload: { lifetime: '14d' } });
@@ -163,6 +172,7 @@ describe('анонимность', () => {
     await t.app.inject({ method: 'GET', url: `/v1/ads?filters=${encodeURIComponent(JSON.stringify({ category: 'items' }))}&q=лампа&sort=cheap`, headers });
     await t.app.inject({ method: 'GET', url: `/v1/ads/${adId}`, headers });
     await t.app.inject({ method: 'GET', url: `/v1/ads/${adId}`, headers: t.authed(other) });
+    await t.app.inject({ method: 'POST', url: `/v1/ads/${adId}/report`, headers: t.authed(other), payload: { reason: 'Спам' } });
     await t.app.inject({ method: 'PUT', url: `/v1/ads/${adId}`, headers, payload: { type: 'item', title: 'Лампа настольная', price: null, details: { itemCategory: 'home', itemSubcategory: null, condition: null, meetingPlace: null } } });
     await t.app.inject({ method: 'POST', url: `/v1/ads/${adId}/renew`, headers });
     await t.app.inject({ method: 'POST', url: '/v1/ads', headers, payload: { type: 'job' } });

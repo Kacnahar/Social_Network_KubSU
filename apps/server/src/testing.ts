@@ -172,6 +172,7 @@ export async function createTestContext(env: Record<string, string> = {}): Promi
     DEV_EXPOSE_LOGIN_CODES: 'false',
     RATE_LIMIT_PER_MINUTE: '100000',
     AUTH_RATE_LIMIT_PER_MINUTE: '100000',
+    ACTION_LIMITS: 'false',
     SCHEDULE_WEEKDAYS: '',
     ...env,
   });

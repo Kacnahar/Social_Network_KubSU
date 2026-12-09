@@ -3,7 +3,7 @@ import { t } from '../../i18n';
 import { DOCS } from './settingsContent';
 import { DeleteAccountPage, EmailChangePage, PasswordPage } from './AccountPages';
 import { DocPage, SocialsPage, WhatsNewPage } from './AboutBody';
-import { LoginHistoryPage } from './PrivacyBody';
+import { LoginHistoryPage, SessionsPage } from './PrivacyBody';
 import { SupportForm } from './SupportPages';
 import { TranslateLanguagePage } from './TranslateBody';
 
@@ -17,6 +17,7 @@ const PAGES: Record<string, PageDef> = {
   'delete-account': { get title() { return t('settings.pages.deleteAccount'); }, render: () => <DeleteAccountPage /> },
   'translate-language': { get title() { return t('settings.pages.translateLanguage'); }, render: () => <TranslateLanguagePage /> },
   'login-history': { get title() { return t('settings.pages.loginHistory'); }, render: () => <LoginHistoryPage /> },
+  sessions: { get title() { return t('settings.pages.sessions'); }, render: () => <SessionsPage /> },
   support: { get title() { return t('settings.pages.support'); }, render: () => <SupportForm kind="support" /> },
   report: { get title() { return t('settings.pages.report'); }, render: () => <SupportForm kind="report" /> },
   'whats-new': { get title() { return t('settings.pages.whatsNew'); }, render: () => <WhatsNewPage /> },

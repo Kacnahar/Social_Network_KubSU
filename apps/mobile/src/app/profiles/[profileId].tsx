@@ -13,6 +13,7 @@ import { openConversation } from '../../features/messages/api';
 import { openShare } from '../../features/messages/sharePicker';
 import { markUnblocked } from '../../features/blocks/store';
 import { useBlockAction } from '../../features/blocks/useBlockAction';
+import { useReport } from '../../features/reports/useReport';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { showToast } from '../../ui/toastStore';
 import { Body, Button, LoadingScreen, Screen, Title } from '../../ui/components';
@@ -129,6 +130,7 @@ export default function ProfileByIdScreen() {
   const [note, setNote] = useState<string | null>(null);
   const isMine = mine !== null && mine.profileId === profileId;
   const block = useBlockAction(() => void load(true));
+  const report = useReport();
 
   // silent — тихо обновить уже открытый профиль, без экрана загрузки
   const load = useCallback(async (silent = false) => {
@@ -200,15 +202,17 @@ export default function ProfileByIdScreen() {
               void share();
             }}
           />
-          <PopoverItem
-            danger
-            title={t('common.report')}
-            icon={<FlagIcon color={colors.danger} />}
-            onPress={() => {
-              setMenuAt(null);
-              setNote(t('profile.view.reportSoon'));
-            }}
-          />
+          {canAct ? (
+            <PopoverItem
+              danger
+              title={t('common.report')}
+              icon={<FlagIcon color={colors.danger} />}
+              onPress={() => {
+                setMenuAt(null);
+                report.open({ kind: 'profile', id: profile.profileId });
+              }}
+            />
+          ) : null}
           {canAct && !profile.blockedByMe ? (
             <PopoverItem
               danger
@@ -222,6 +226,7 @@ export default function ProfileByIdScreen() {
           ) : null}
         </Popover>
         {block.dialog}
+        {report.dialog}
 
         <ProfileBody
           profile={profile}

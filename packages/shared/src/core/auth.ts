@@ -200,6 +200,19 @@ export type AccountDeleteStartRequest = z.infer<typeof accountDeleteStartRequest
 export const accountDeleteRequestSchema = z.object({ code: z.string().trim().regex(/^(\d{4}|\d{6})$/).optional() });
 export type AccountDeleteRequest = z.infer<typeof accountDeleteRequestSchema>;
 
+// ---------- «Забыли пароль?» (без входа) ----------
+// Шаг 1: почта. Ответ одинаковый, есть такой аккаунт или нет
+export const passwordResetStartRequestSchema = z.object({ email: emailSchema });
+export type PasswordResetStartRequest = z.infer<typeof passwordResetStartRequestSchema>;
+
+// Шаг 2: код из письма и новый пароль. Все старые сеансы завершаются, в ответ — новый сеанс (человек сразу входит)
+export const passwordResetRequestSchema = z.object({
+  email: emailSchema,
+  code: z.string().trim().regex(/^(\d{4}|\d{6})$/),
+  newPassword: passwordSchema,
+});
+export type PasswordResetRequest = z.infer<typeof passwordResetRequestSchema>;
+
 // Сколько других сеансов завершено после смены пароля
 export const passwordChangeResponseSchema = z.object({ ok: z.literal(true), ended: z.number().int().nonnegative() });
 export type PasswordChangeResponse = z.infer<typeof passwordChangeResponseSchema>;

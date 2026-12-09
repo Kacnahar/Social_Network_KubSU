@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   PROFILE_NAME_MAX,
   SIGNUP_MIN_AGE,
@@ -9,6 +10,7 @@ import {
   normalizeInviteCode,
   type AuthPasswordLoginRequest,
   type AuthStartRequest,
+  type AccountSession,
   type AuthVerifyRequest,
   type LoginEvent,
   type Signup,
@@ -218,6 +220,7 @@ export async function verifyLogin(deps: AuthDeps, input: AuthVerifyRequest, clie
       accountId,
       expiresAt: new Date(now.getTime() + SESSION_TTL_MS),
       createdAt: now,
+      ...sessionDevice(client, now),
     });
   });
 
@@ -234,6 +237,11 @@ export async function verifyLogin(deps: AuthDeps, input: AuthVerifyRequest, clie
 const PASSWORD_WINDOW_MS = 10 * 60 * 1000;
 const PASSWORD_MAX_ATTEMPTS = 10;
 const attemptsByEmail = new Map<string, { count: number; since: number }>();
+
+// После сброса пароля прежние неудачные входы на эту почту не мешают войти
+export function forgetLoginAttempts(emailHash: string): void {
+  attemptsByEmail.delete(emailHash);
+}
 
 export async function loginWithPassword(deps: AuthDeps, input: AuthPasswordLoginRequest, client: Client = {}): Promise<{ token: string }> {
   const { db, config } = deps;
@@ -255,7 +263,7 @@ export async function loginWithPassword(deps: AuthDeps, input: AuthPasswordLogin
   attemptsByEmail.delete(emailHash);
 
   const token = generateSessionToken();
-  await db.insert(sessions).values({ tokenHash: hashSessionToken(token), accountId: account.id, expiresAt: new Date(now.getTime() + SESSION_TTL_MS), createdAt: now });
+  await db.insert(sessions).values({ tokenHash: hashSessionToken(token), accountId: account.id, expiresAt: new Date(now.getTime() + SESSION_TTL_MS), createdAt: now, ...sessionDevice(client, now) });
   await recordLogin(db, account.id, client, now);
   return { token };
 }
@@ -282,13 +290,31 @@ export async function authenticate(db: Db, authorizationHeader: string | undefin
     .from(sessions)
     .where(and(eq(sessions.tokenHash, hashSessionToken(token)), gt(sessions.expiresAt, new Date())));
   if (!session) throw unauthorized();
-  if (options.presence !== false) await touchLastSeen(db, session.accountId, new Date());
+  const now = new Date();
+  // «Активные сеансы»: последняя активность устройства — не чаще раза в минуту, чтобы не писать в базу на каждый запрос
+  await db
+    .update(sessions)
+    .set({ lastActiveAt: now })
+    .where(and(eq(sessions.id, session.sessionId), or(isNull(sessions.lastActiveAt), lt(sessions.lastActiveAt, new Date(now.getTime() - 60_000)))));
+  if (options.presence !== false) await touchLastSeen(db, session.accountId, now);
   return session;
+}
+
+// Устройство и половина IP нового сеанса — для «Активных сеансов» (полного IP нигде нет)
+export function sessionDevice(client: Client, now: Date): { device: string; ipMasked: string; lastActiveAt: Date } {
+  return { device: deviceName(client.userAgent), ipMasked: maskIp(client.ip), lastActiveAt: now };
+}
+
+// Новый сеанс для уже известного аккаунта (после восстановления пароля)
+export async function createSession(db: DbOrTx, accountId: string, client: Client, now: Date): Promise<string> {
+  const token = generateSessionToken();
+  await db.insert(sessions).values({ tokenHash: hashSessionToken(token), accountId, expiresAt: new Date(now.getTime() + SESSION_TTL_MS), createdAt: now, ...sessionDevice(client, now) });
+  return token;
 }
 
 // ---------- История входов и сеансы ----------
 
-async function recordLogin(db: Db, accountId: string, client: Client, now: Date): Promise<void> {
+export async function recordLogin(db: Db, accountId: string, client: Client, now: Date): Promise<void> {
   try {
     await recordLoginEvent(db, accountId, client, now);
   } catch {
@@ -314,6 +340,36 @@ export async function endOtherSessions(db: Db, session: Session): Promise<number
   return ended.length;
 }
 
+// «Активные сеансы»: мои действующие сеансы, сначала это устройство, потом по последней активности
+export async function listSessions(db: Db, session: Session): Promise<AccountSession[]> {
+  const rows = await db
+    .select({ id: sessions.id, device: sessions.device, ipMasked: sessions.ipMasked, lastActiveAt: sessions.lastActiveAt, createdAt: sessions.createdAt })
+    .from(sessions)
+    .where(and(eq(sessions.accountId, session.accountId), gt(sessions.expiresAt, new Date())))
+    .orderBy(desc(sql`coalesce(${sessions.lastActiveAt}, ${sessions.createdAt})`));
+  const list = rows.map((row) => ({
+    id: publicSessionId(row.id),
+    device: row.device,
+    place: row.ipMasked,
+    lastActiveAt: (row.lastActiveAt ?? row.createdAt).toISOString(),
+    current: row.id === session.sessionId,
+  }));
+  return [...list.filter((item) => item.current), ...list.filter((item) => !item.current)];
+}
+
+// Наружу идёт не сам идентификатор сеанса, а производная от него метка: настоящий id в ответы не попадает
+// (anonymity.test.ts), а свой сеанс по метке найти можно — их у аккаунта немного
+export const publicSessionId = (sessionId: string): string => createHash('sha256').update(`session:${sessionId}`).digest('hex').slice(0, 32);
+
+// Завершить один свой сеанс (не текущий — для него есть «Выйти»). Чужой или несуществующий — «не найден»
+export async function endOwnSession(db: Db, session: Session, publicId: string): Promise<void> {
+  if (publicId === publicSessionId(session.sessionId)) throw new ApiError(400, 'validation_error', 'Это устройство — чтобы выйти, нажмите «Выйти из аккаунта»', 'account.endCurrentSession');
+  const own = await db.select({ id: sessions.id }).from(sessions).where(eq(sessions.accountId, session.accountId));
+  const target = own.find((row) => publicSessionId(row.id) === publicId);
+  if (!target) throw new ApiError(404, 'not_found', 'Сеанс не найден', 'account.sessionNotFound');
+  await db.delete(sessions).where(and(eq(sessions.id, target.id), eq(sessions.accountId, session.accountId)));
+}
+
 export async function endSession(db: Db, sessionId: string): Promise<void> {
   await db.delete(sessions).where(eq(sessions.id, sessionId));
 }
@@ -321,7 +377,7 @@ export async function endSession(db: Db, sessionId: string): Promise<void> {
 // ---------- Гость без регистрации ----------
 
 // Гость входит одной кнопкой: создаётся аккаунт без почты с ролью «гость» — только просмотр
-export async function startGuestSession(db: Db): Promise<{ token: string }> {
+export async function startGuestSession(db: Db, client: Client = {}): Promise<{ token: string }> {
   const now = new Date();
   const token = generateSessionToken();
   await db.transaction(async (tx) => {
@@ -331,6 +387,7 @@ export async function startGuestSession(db: Db): Promise<{ token: string }> {
       accountId,
       expiresAt: new Date(now.getTime() + GUEST_SESSION_TTL_MS),
       createdAt: now,
+      ...sessionDevice(client, now),
     });
   });
   return { token };

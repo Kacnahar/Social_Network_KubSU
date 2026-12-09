@@ -91,10 +91,20 @@ email_hash, code_hash, invite_code_id (если это регистрация п
 account_id (ключ; удаляется вместе с аккаунтом), new_email_hash и new_email_encrypted (новая почта — так же, как в accounts), code_hash (код привязан к новой почте), deliverable (false — почта занята: письмо не отправлено, «занята» сообщается только после верного кода, T119), attempts (не больше 5), expires_at (10 минут), created_at (повторная отправка — через минуту). Одна заявка на аккаунт и одна живая заявка на адрес; почта в accounts меняется только при верном коде; просроченные удаляет `maintenance.ts`. Миграция `0013_email_change_codes` (поле deliverable — `0014_account_codes`).
 
 ### account_codes — коды подтверждения действий с аккаунтом ✅
-account_id (удаляется вместе с аккаунтом), purpose (`delete` — удаление аккаунта, `set_password` — задать пароль), code_hash, attempts (не больше 5), expires_at (10 минут), created_at (повтор — через минуту). Ключ — (account_id, purpose): код одного назначения не подходит для другого. Просроченные удаляет `maintenance.ts`. Миграция `0014_account_codes`.
+account_id (удаляется вместе с аккаунтом), purpose (`delete` — удаление аккаунта, `set_password` — задать пароль, `reset_password` — «Забыли пароль?»), code_hash, attempts (не больше 5), expires_at (10 минут), created_at (повтор — через минуту). Ключ — (account_id, purpose): код одного назначения не подходит для другого. Просроченные удаляет `maintenance.ts`. Миграция `0014_account_codes`.
 
 ### sessions — сессии входа ✅
-id, token_hash, account_id, expires_at (90 дней; у гостя без регистрации — 30), created_at. Токен — случайная строка, в базе только её отпечаток. Индекс по `account_id` (миграция `0025_profile_indexes`).
+id, token_hash, account_id, expires_at (90 дней; у гостя без регистрации — 30), created_at, device (устройство по User-Agent), ip_masked (половина IP), last_active_at (не чаще раза в минуту) — для «Активных сеансов»; у сеансов до миграции `0029_reports_support_sessions` эти три поля пустые. Токен — случайная строка, в базе только её отпечаток. Наружу вместо `id` идёт производная метка. Индекс по `account_id` (миграция `0025_profile_indexes`).
+
+### content_reports — жалобы на профиль, объявление, тему и сообщение форума (ядро) ✅
+reporter_profile_id (кто; при удалении аккаунта — пусто, жалоба остаётся), target_type (`profile` / `ad` / `forum_topic` / `forum_message`), target_id (без внешнего ключа — жалоба переживает удаление записи), target_author_profile_id (автор на момент жалобы), reason, details, status (`new` / `closed`), created_at. Уникально (кто, тип, на что) — повторная жалоба не дублируется. Индекс (status, created_at) — для будущей админки. Жалобы на посты и комментарии — по-прежнему `post_reports`. Миграция `0029`.
+
+### password_reset_attempts — попытки «Забыли пароль?» (ядро) ✅
+
+Хеш почты, число попыток ввести код и начало суток (миграция `0030`). Не больше 15 за сутки; строка заводится и для почты без аккаунта, чтобы ответы не отличались. Уборка удаляет строки старше суток.
+
+### support_requests и support_request_media — обращения в поддержку (ядро) ✅
+account_id (удаляется вместе с аккаунтом, правило 9), kind (`support` — «Написать в поддержку», `problem` — «Сообщить о проблеме»), subject, text, status (`new` / `closed`), created_at; скриншоты — до 3 фото (`media_files.purpose = 'support'`) по порядку. Индекс (status, created_at). Миграция `0029`.
 
 ### push_subscriptions — адреса для уведомлений ✅
 account_id, session_id (сеанс, в котором устройство зарегистрировано: выход, «Завершить другие сеансы» и смена пароля удаляют устройство; миграция 0016), kind (`webpush` — браузер, `expo` — телефон), platform (web / ios / android), endpoint (адрес браузера или токен Expo телефона), p256dh и auth (ключи шифрования, только у браузера), created_at. Наружу не отдаётся. Недействительные адреса удаляются по ответу службы. Не больше 10 устройств на аккаунт (старые вытесняются). Индексы по `account_id` и `session_id` (миграция `0025_profile_indexes`).

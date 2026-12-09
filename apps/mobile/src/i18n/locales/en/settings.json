@@ -29,7 +29,8 @@
     "support": "Contact support",
     "report": "Report a problem",
     "whatsNew": "What's new",
-    "socials": "Follow us"
+    "socials": "Follow us",
+    "sessions": "Active sessions"
   },
   "app": {
     "name": "Student Social Network",
@@ -302,7 +303,6 @@
     "friends": "Friends",
     "nobody": "Nobody",
     "soonTwoFactor": "Two-factor authentication",
-    "soonSessions": "Active sessions",
     "soonLabel": "{{title}}: coming soon",
     "endOthers": "End all other sessions",
     "endOthersTitle": "End other sessions?",
@@ -320,7 +320,16 @@
     "loginHistory": "Login history",
     "noLogins": "No logins yet",
     "loginNote": "We don't detect your city: part of your IP address is shown instead, and the rest is hidden.",
-    "messages": "Who can message me"
+    "messages": "Who can message me",
+    "sessions": "Active sessions",
+    "unknownDevice": "Unknown device",
+    "thisDevice": "This device",
+    "lastActive": "active {{when}}",
+    "endSession": "End",
+    "endSessionTitle": "End session?",
+    "endSessionMessage": "{{device}} will be logged out",
+    "sessionEnded": "Session ended",
+    "sessionsNote": "We don’t detect the city: part of the IP address is shown instead. If you don’t recognise a device, end the session and change your password."
   },
   "help": {
     "search": "Search questions",

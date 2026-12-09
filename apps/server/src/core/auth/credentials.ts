@@ -14,19 +14,21 @@ import {
   type MailChangeStartRequest,
   type MailChangeVerifyRequest,
   type PasswordChangeRequest,
+  type PasswordResetRequest,
+  type PasswordResetStartRequest,
   type PasswordSetupRequest,
 } from '@app/shared';
 import { and, eq, gt, isNull, lt, ne, sql } from 'drizzle-orm';
 import type { Config } from '../../config';
 import { isUniqueViolation, type Db } from '../../db/client';
-import { ACCOUNT_CODE_PURPOSES, accountCodes, accounts, emailChangeCodes } from '../../db/schema';
+import { ACCOUNT_CODE_PURPOSES, accountCodes, accounts, emailChangeCodes, passwordResetAttempts, sessions } from '../../db/schema';
 import { deleteAccount } from '../account';
 import type { MediaDeps } from '../media/service';
 import { decryptEmail, encryptEmail, generateLoginCode, hashEmail, hashLoginCode, safeEqual } from '../crypto';
 import { ApiError, invalidCode, tooManyRequests } from '../errors';
 import { findAccountIdByEmailHash } from '../identity';
 import { hashPassword, verifyPassword } from '../password';
-import { endOtherSessions, type AuthDeps, type Session } from './service';
+import { createSession, endOtherSessions, forgetLoginAttempts, recordLogin, type AuthDeps, type Client, type Session } from './service';
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000;
@@ -50,6 +52,8 @@ function countAttempt(map: Map<string, { count: number; since: number }>, key: s
   const fresh = !entry || now - entry.since >= windowMs;
   const count = fresh ? 1 : entry.count + 1;
   map.set(key, { count, since: fresh ? now : entry.since });
+  // Старые записи убираем, чтобы счётчик не рос без конца (шаг 1 «Забыли пароль?» открыт без входа)
+  if (map.size > 10_000) for (const [other, value] of map) if (now - value.since >= windowMs) map.delete(other);
   return count <= max;
 }
 
@@ -174,6 +178,7 @@ export async function verifyMailChange(deps: AuthDeps, session: Session, input: 
 export async function purgeExpiredMailChanges(db: Db, now: Date): Promise<void> {
   await db.delete(emailChangeCodes).where(lt(emailChangeCodes.expiresAt, now));
   await db.delete(accountCodes).where(lt(accountCodes.expiresAt, now));
+  await purgeOldResetAttempts(db, now);
 }
 
 export async function changePassword(db: Db, session: Session, input: PasswordChangeRequest): Promise<number> {
@@ -196,17 +201,19 @@ type Purpose = (typeof ACCOUNT_CODE_PURPOSES)[number];
 // Код привязан к аккаунту и действию: код удаления не подойдёт для пароля и наоборот
 const purposeSalt = (accountId: string, purpose: Purpose) => `${purpose}:${accountId}`;
 
-async function sendAccountCode(deps: AuthDeps, accountId: string, purpose: Purpose): Promise<{ devCode?: string }> {
+async function sendAccountCode(deps: AuthDeps, accountId: string, purpose: Purpose, options: { checkCooldown?: boolean } = {}): Promise<{ devCode?: string }> {
   const { db, config } = deps;
   const now = new Date();
   const email = (await getOwnEmail(db, config, accountId)).email;
   if (!email) throw new ApiError(403, 'forbidden', 'Доступно только после регистрации', 'account.registeredOnly');
 
-  const [previous] = await db
-    .select({ createdAt: accountCodes.createdAt })
-    .from(accountCodes)
-    .where(and(eq(accountCodes.accountId, accountId), eq(accountCodes.purpose, purpose)));
-  if (previous && now.getTime() - previous.createdAt.getTime() < RESEND_COOLDOWN_MS) throw codeAlreadySent();
+  if (options.checkCooldown !== false) {
+    const [previous] = await db
+      .select({ createdAt: accountCodes.createdAt })
+      .from(accountCodes)
+      .where(and(eq(accountCodes.accountId, accountId), eq(accountCodes.purpose, purpose)));
+    if (previous && now.getTime() - previous.createdAt.getTime() < RESEND_COOLDOWN_MS) throw codeAlreadySent();
+  }
 
   const code = config.devTestAccounts && isTestLoginEmail(email) ? TEST_LOGIN_CODE : generateLoginCode();
   const row = {
@@ -222,8 +229,10 @@ async function sendAccountCode(deps: AuthDeps, accountId: string, purpose: Purpo
   return config.devExposeLoginCodes ? { devCode: code } : {};
 }
 
-// Проверка кода: попытка засчитывается до сравнения (одновременные запросы не обойдут 5 попыток); верный код одноразовый
-async function useAccountCode(db: Db, config: Config, accountId: string, purpose: Purpose, code: string): Promise<void> {
+// Проверка кода: попытка засчитывается до сравнения (одновременные запросы не обойдут 5 попыток); верный код одноразовый.
+// quiet — на любую неудачу один ответ «код не подошёл» (для «Забыли пароль?»: иначе «слишком много попыток» и «код истёк»
+// выдавали бы, что на эту почту есть аккаунт)
+async function useAccountCode(db: Db, config: Config, accountId: string, purpose: Purpose, code: string, options: { quiet?: boolean } = {}): Promise<void> {
   const mine = and(eq(accountCodes.accountId, accountId), eq(accountCodes.purpose, purpose));
   const [row] = await db
     .update(accountCodes)
@@ -231,12 +240,15 @@ async function useAccountCode(db: Db, config: Config, accountId: string, purpose
     .where(and(mine, lt(accountCodes.attempts, CODE_MAX_ATTEMPTS)))
     .returning();
   if (!row) {
+    if (options.quiet) throw invalidCode();
     const [exists] = await db.select({ accountId: accountCodes.accountId }).from(accountCodes).where(mine);
     throw exists ? tooManyAttempts() : invalidCode();
   }
-  if (row.expiresAt <= new Date()) throw new ApiError(400, 'code_expired', 'Срок действия кода истёк. Запросите новый', 'account.codeExpired');
+  if (row.expiresAt <= new Date()) throw options.quiet ? invalidCode() : new ApiError(400, 'code_expired', 'Срок действия кода истёк. Запросите новый', 'account.codeExpired');
   if (!safeEqual(row.codeHash, hashLoginCode(code, purposeSalt(accountId, purpose), config.emailHashKey))) throw invalidCode();
-  await db.delete(accountCodes).where(mine);
+  // Удаляем именно этот код: из двух одновременных запросов с верным кодом пройдёт только один
+  const used = await db.delete(accountCodes).where(and(mine, eq(accountCodes.codeHash, row.codeHash))).returning({ accountId: accountCodes.accountId });
+  if (used.length === 0) throw invalidCode();
 }
 
 async function hasPassword(db: Db, accountId: string): Promise<boolean> {
@@ -287,8 +299,84 @@ export async function confirmAccountDeletion(deps: AuthDeps & MediaDeps, account
   await deleteAccount(deps, accountId);
 }
 
+// ---------- «Забыли пароль?» (без входа) ----------
+// Шаг 1 отвечает одинаково, есть такой аккаунт или нет: тот же ответ, та же пауза между запросами, тот же предел.
+// Поэтому пауза «раз в минуту» и предел «10 в час» считаются по почте в памяти, а не по записи кода в базе
+
+const resetCooldown = new Map<string, number>();
+
+export async function startPasswordReset(deps: AuthDeps, input: PasswordResetStartRequest): Promise<{ devCode?: string }> {
+  const { db, config } = deps;
+  const emailHash = hashEmail(input.email, config.emailHashKey);
+  const now = Date.now();
+  const last = resetCooldown.get(emailHash);
+  if (last !== undefined && now - last < RESEND_COOLDOWN_MS) throw codeAlreadySent();
+  if (!countAttempt(probes, `reset:${emailHash}`, PROBE_WINDOW_MS, PROBE_MAX)) throw tooManyAttempts();
+  if (resetCooldown.size > 10_000) for (const [key, at] of resetCooldown) if (now - at >= RESEND_COOLDOWN_MS) resetCooldown.delete(key);
+  resetCooldown.set(emailHash, now);
+
+  const accountId = await findAccountIdByEmailHash(db, emailHash);
+  if (accountId) return sendAccountCode(deps, accountId, 'reset_password', { checkCooldown: false });
+  // Аккаунта нет: письмо не отправляется. При разработке — такой же ответ с кодом, который заведомо не подойдёт
+  return config.devExposeLoginCodes ? { devCode: generateLoginCode() } : {};
+}
+
+// Попыток ввести код сброса на одну почту — не больше 15 за сутки, сколько бы новых кодов ни запросили.
+// Считаются в базе (переживают перезапуск сервера и общие для всех его копий) и одинаково для почты без аккаунта
+const RESET_WINDOW_MS = 24 * 60 * 60 * 1000;
+const RESET_MAX_ATTEMPTS = 15;
+
+async function countResetAttempt(db: Db, emailHash: string, now: Date): Promise<boolean> {
+  const windowStart = new Date(now.getTime() - RESET_WINDOW_MS);
+  const [row] = await db
+    .insert(passwordResetAttempts)
+    .values({ emailHash, attempts: 1, since: now })
+    .onConflictDoUpdate({
+      target: passwordResetAttempts.emailHash,
+      set: {
+        attempts: sql`case when ${passwordResetAttempts.since} <= ${windowStart} then 1 else ${passwordResetAttempts.attempts} + 1 end`,
+        since: sql`case when ${passwordResetAttempts.since} <= ${windowStart} then ${now} else ${passwordResetAttempts.since} end`,
+      },
+    })
+    .returning({ attempts: passwordResetAttempts.attempts });
+  return (row?.attempts ?? 1) <= RESET_MAX_ATTEMPTS;
+}
+
+// Шаг 2: код и новый пароль. Все сеансы аккаунта завершаются, на этом устройстве начинается новый — человек сразу входит.
+// Есть аккаунт или нет, ответы одинаковые: «код не подошёл», а после 15 попыток за сутки — «слишком много попыток»
+export async function finishPasswordReset(deps: AuthDeps, input: PasswordResetRequest, client: Client = {}): Promise<{ token: string }> {
+  const { db, config } = deps;
+  const now = new Date();
+  const emailHash = hashEmail(input.email, config.emailHashKey);
+  if (!(await countResetAttempt(db, emailHash, now))) throw tooManyAttempts();
+  const accountId = await findAccountIdByEmailHash(db, emailHash);
+  if (!accountId) throw invalidCode();
+  await useAccountCode(db, config, accountId, 'reset_password', input.code, { quiet: true });
+  const passwordHash = await hashPassword(input.newPassword);
+  const token = await db.transaction(async (tx) => {
+    await tx.update(accounts).set({ passwordHash }).where(eq(accounts.id, accountId));
+    // Ждущие коды (удаление, смена почты) больше не действуют; все устройства выходят
+    await tx.delete(accountCodes).where(eq(accountCodes.accountId, accountId));
+    await tx.delete(emailChangeCodes).where(eq(emailChangeCodes.accountId, accountId));
+    await tx.delete(sessions).where(eq(sessions.accountId, accountId));
+    await tx.delete(passwordResetAttempts).where(eq(passwordResetAttempts.emailHash, emailHash));
+    return createSession(tx, accountId, client, now);
+  });
+  passwordAttempts.delete(accountId);
+  forgetLoginAttempts(emailHash);
+  // Вход после сброса виден владельцу в «Истории входов»
+  await recordLogin(db, accountId, client, now);
+  return { token };
+}
+
+// Уборка: счётчики попыток сброса старше суток не нужны
+export async function purgeOldResetAttempts(db: Db, now: Date): Promise<void> {
+  await db.delete(passwordResetAttempts).where(lt(passwordResetAttempts.since, new Date(now.getTime() - RESET_WINDOW_MS)));
+}
+
 // Для тестов: сбросить счётчики попыток между проверками
 export function resetCredentialAttempts(): void {
   passwordAttempts.clear();
   probes.clear();
+  resetCooldown.clear();
 }

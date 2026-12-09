@@ -13,6 +13,7 @@ import { buildChat, participantsLine } from '../../features/forum/chat';
 import { LIFETIME_OPTIONS, categoryLabel, isMe, tickMs, timerLine, topicPhase, useNow, type Reply } from '../../features/forum/forum';
 import { openForumFile } from '../../features/forum/openFile';
 import { useForumActions, useThread } from '../../features/forum/store';
+import { useReport } from '../../features/reports/useReport';
 import { t } from '../../i18n';
 import { useSignedIn } from '../../lib/session';
 import { BackButton } from '../../ui/BackButton';
@@ -21,7 +22,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { MoreButton } from '../../ui/MoreButton';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
 import { showToast } from '../../ui/toastStore';
-import { BackIcon, TrashIcon } from '../../ui/icons';
+import { BackIcon, FlagIcon, TrashIcon } from '../../ui/icons';
 import { rounded, type, useColors, useReduceMotion, circle } from '../../ui/theme';
 
 type Scroller = { scrollTo: (options: { y: number; animated?: boolean }) => void; scrollToEnd: (options?: { animated?: boolean }) => void };
@@ -42,6 +43,7 @@ export default function ForumTopicScreen() {
   const thread = useThread(topicId);
   const actions = useForumActions();
   const invite = useGuestInvite();
+  const report = useReport();
   const topic = thread.topic;
   // «Сейчас» для отсчёта: в последний час обновляется чаще
   const [tick, setTick] = useState(60_000);
@@ -214,7 +216,7 @@ export default function ForumTopicScreen() {
                 {participantsLine(topic, replies)}
               </Text>
             </View>
-            {topic.canDelete || topic.canExtend ? <MoreButton label={t('catalog.forum.topic.actions')} anchorRef={menuAnchor.ref} onPress={() => menuAnchor.measure(setMenuAt)} /> : <View style={styles.barSpace} />}
+            {topic.canDelete || topic.canExtend || !isMe(me, topic.authorId) ? <MoreButton label={t('catalog.forum.topic.actions')} anchorRef={menuAnchor.ref} onPress={() => menuAnchor.measure(setMenuAt)} /> : <View style={styles.barSpace} />}
           </View>
 
           {/* Обратный отсчёт: «Закроется через 2 д 5 ч» или «Тема закрыта · удалится через …» */}
@@ -278,6 +280,7 @@ export default function ForumTopicScreen() {
                           onMarkBest={(reply) => void actions.markBest(topic.topicId, topic.bestReplyId === reply.replyId ? null : reply.replyId)}
                           onLike={(reply) => void actions.likeMessage(reply)}
                           onDelete={(reply) => setRemoving({ kind: 'reply', reply })}
+                          onReport={(reply) => (canReact ? report.open({ kind: 'forumMessage', id: reply.replyId }) : invite.ask())}
                           onInvite={blockedAction}
                           onOpenFile={openFile}
                         />
@@ -346,6 +349,7 @@ export default function ForumTopicScreen() {
         </KeyboardAvoidingView>
       </SafeAreaView>
       {invite.dialog}
+      {report.dialog}
       <Popover visible={menuAt !== null} anchor={menuAt} onClose={() => setMenuAt(null)}>
         {topic.canExtend ? (
           <PopoverItem
@@ -358,8 +362,21 @@ export default function ForumTopicScreen() {
             }}
           />
         ) : null}
+        {!isMe(me, topic.authorId) ? (
+          <PopoverItem
+            first={!topic.canExtend}
+            danger
+            title={t('common.report')}
+            icon={<FlagIcon color={colors.danger} />}
+            onPress={() => {
+              setMenuAt(null);
+              if (canReact) report.open({ kind: 'forumTopic', id: topic.topicId });
+              else invite.ask();
+            }}
+          />
+        ) : null}
         {topic.canDelete ? <PopoverItem
-          first={!topic.canExtend}
+          first={!topic.canExtend && isMe(me, topic.authorId)}
           danger
           title={t('catalog.forum.topic.deleteTopic')}
           icon={<TrashIcon color={colors.danger} />}

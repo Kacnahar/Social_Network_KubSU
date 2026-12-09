@@ -11,6 +11,8 @@ import {
   mailChangeVerifyRequestSchema,
   passwordChangeRequestSchema,
   passwordSetupRequestSchema,
+  passwordResetRequestSchema,
+  passwordResetStartRequestSchema,
   accountDeleteRequestSchema,
   accountDeleteStartRequestSchema,
   mediaPurposeSchema,
@@ -20,6 +22,7 @@ import {
   pushSubscribeRequestSchema,
   pushUnsubscribeRequestSchema,
   type AccountResponse,
+  type AccountSessionsResponse,
   type AuthStartResponse,
   type AuthVerifyResponse,
   type HealthResponse,
@@ -40,15 +43,19 @@ import type { Config } from '../config';
 import type { Db } from '../db/client';
 import { z } from 'zod';
 import { deleteAccount, getAccountStanding, isBanned } from './account';
-import { authenticate, endOtherSessions, endSession, isEmaillessGuest, listLogins, loginWithPassword, startGuestSession, startLogin, verifyLogin, type AuthDeps } from './auth/service';
+import { authenticate, endOtherSessions, endOwnSession, endSession, isEmaillessGuest, listLogins, listSessions, loginWithPassword, startGuestSession, startLogin, verifyLogin, type AuthDeps } from './auth/service';
+import { hitLimit } from './limits';
+import { registerReportsRoutes } from './reports/routes';
 import { perMinuteLimit } from './rateLimit';
 import {
   changePassword,
   confirmAccountDeletion,
+  finishPasswordReset,
   finishPasswordSetup,
   getOwnEmail,
   startAccountDeletion,
   startMailChange,
+  startPasswordReset,
   startPasswordSetup,
   verifyMailChange,
 } from './auth/credentials';
@@ -103,7 +110,19 @@ export function registerCoreRoutes(app: FastifyInstance, { config, db, mailer, p
     loginWithPassword(authDeps, authPasswordLoginRequestSchema.parse(request.body), { ip: request.ip, userAgent: request.headers['user-agent'] }),
   );
   // Вход гостем без регистрации: только просмотр. Почты у такого аккаунта нет
-  app.post(`${API_PREFIX}/auth/guest`, authLimit, async (): Promise<AuthVerifyResponse> => startGuestSession(db));
+  app.post(`${API_PREFIX}/auth/guest`, authLimit, async (request): Promise<AuthVerifyResponse> =>
+    startGuestSession(db, { ip: request.ip, userAgent: request.headers['user-agent'] }),
+  );
+
+  // «Забыли пароль?», шаг 1: почта. Ответ одинаковый, есть такой аккаунт или нет
+  app.post(`${API_PREFIX}/auth/password/reset/start`, authLimit, async (request): Promise<AuthStartResponse> => {
+    const { devCode } = await startPasswordReset(authDeps, passwordResetStartRequestSchema.parse(request.body));
+    return devCode ? { ok: true, devCode } : { ok: true };
+  });
+  // Шаг 2: код и новый пароль → все старые сеансы завершены, в ответ новый сеанс (человек сразу входит)
+  app.post(`${API_PREFIX}/auth/password/reset`, authLimit, async (request): Promise<AuthVerifyResponse> =>
+    finishPasswordReset(authDeps, passwordResetRequestSchema.parse(request.body), { ip: request.ip, userAgent: request.headers['user-agent'] }),
+  );
 
   app.post(`${API_PREFIX}/auth/logout`, async (request): Promise<OkResponse> => {
     const session = await authenticate(db, request.headers.authorization);
@@ -214,8 +233,21 @@ export function registerCoreRoutes(app: FastifyInstance, { config, db, mailer, p
     return { ended: await endOtherSessions(db, session) };
   });
 
+  // «Активные сеансы»: мои устройства и «Завершить» для каждого (кроме этого)
+  app.get(`${API_PREFIX}/account/sessions`, async (request): Promise<AccountSessionsResponse> => {
+    const session = await authenticate(db, request.headers.authorization);
+    return { sessions: await listSessions(db, session) };
+  });
+
+  app.delete<{ Params: { sessionId: string } }>(`${API_PREFIX}/account/sessions/:sessionId`, async (request): Promise<OkResponse> => {
+    const session = await authenticate(db, request.headers.authorization);
+    await endOwnSession(db, session, z.string().regex(/^[0-9a-f]{32}$/).parse(request.params.sessionId));
+    return { ok: true };
+  });
+
   registerFriendsRoutes(app, { db });
   registerBlocksRoutes(app, { db });
+  registerReportsRoutes(app, { db });
   registerSearchRoutes(app, { db });
   registerNotificationsRoutes(app, { db });
 
@@ -237,6 +269,7 @@ export function registerCoreRoutes(app: FastifyInstance, { config, db, mailer, p
     async (request): Promise<UploadMediaResponse> => {
       const session = await authenticate(db, request.headers.authorization);
       const purpose = mediaPurposeSchema.parse(request.query.purpose);
+      hitLimit('mediaUpload', session.accountId);
       return uploadMedia(mediaDeps, session.accountId, purpose, request.body);
     },
   );

@@ -18,6 +18,7 @@ import type { Ad } from '../ads';
 import { toggleFavorite, useIsFavorite } from '../favorites';
 import { editPathOf } from '../editAd';
 import { useAdActions } from '../store';
+import { useReport } from '../../reports/useReport';
 import { AdGallery } from './AdGallery';
 import { AmenityGrid, Badges, BottomBar, ExpandableText, HomeStats, SellerCard, SpecList } from './AdDetailParts';
 import { t } from '../../../i18n';
@@ -42,6 +43,7 @@ export function AdDetailScreen({ ad, onBack }: { ad: Ad; onBack: () => void }) {
   const favorite = useIsFavorite(ad);
   const moreAnchor = useAnchor();
   const [moreAt, setMoreAt] = useState<Rect | null>(null);
+  const report = useReport();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const scrollY = useRef(new Animated.Value(0)).current;
   const [solid, setSolid] = useState(false);
@@ -235,9 +237,9 @@ export function AdDetailScreen({ ad, onBack }: { ad: Ad; onBack: () => void }) {
               }}
             />
           </>
-        ) : (
-          <PopoverItem danger title={t('common.report')} icon={<FlagIcon color={colors.danger} />} onPress={() => (setMoreAt(null), showToast(t('ads.detailScreen.reportThanks')))} />
-        )}
+        ) : canReact ? (
+          <PopoverItem danger title={t('common.report')} icon={<FlagIcon color={colors.danger} />} onPress={() => (setMoreAt(null), report.open({ kind: 'ad', id: ad.adId }))} />
+        ) : null}
       </Popover>
       <ConfirmDialog
         visible={confirmDelete}
@@ -255,6 +257,7 @@ export function AdDetailScreen({ ad, onBack }: { ad: Ad; onBack: () => void }) {
         }}
         onCancel={() => setConfirmDelete(false)}
       />
+      {report.dialog}
     </View>
   );
 }

@@ -3,6 +3,7 @@
 
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
+import { setActionLimitsEnabled } from './core/limits';
 import type { ErrorCode, ErrorParams, ErrorResponse } from '@app/shared';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
@@ -69,6 +70,7 @@ export async function buildApp({ config, db, mailer, push, voice, media, gifs, b
     origin: config.corsOrigins,
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
   });
+  setActionLimitsEnabled(config.actionLimits);
   await app.register(rateLimit, {
     max: config.rateLimitPerMinute,
     timeWindow: '1 minute',

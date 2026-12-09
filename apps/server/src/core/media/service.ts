@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { MEDIA_MAX_BYTES, can, mediaPath, type MediaPurpose, type UploadMediaResponse } from '@app/shared';
-import { and, eq, ne } from 'drizzle-orm';
+import { and, eq, notInArray } from 'drizzle-orm';
 import sharp from 'sharp';
 import type { Db, DbOrTx } from '../../db/client';
 import { mediaFiles } from '../../db/schema';
@@ -53,8 +53,10 @@ export async function uploadMedia(
 ): Promise<UploadMediaResponse> {
   const account = await getAccountStanding(deps.db, accountId);
   if (!account) throw unauthorized();
-  // Аватар нужен всем; фото для личных сообщений — тем, кто может писать; для постов и историй — тем, кто может публиковать
-  if (purpose === 'message' ? !can(account.role, 'message') : purpose !== 'avatar' && !can(account.role, 'publish')) throw forbidden();
+  // Аватар и скриншот для поддержки нужны всем; фото для личных сообщений — тем, кто может писать;
+  // для постов и историй — тем, кто может публиковать
+  const forEveryone = purpose === 'avatar' || purpose === 'support';
+  if (purpose === 'message' ? !can(account.role, 'message') : !forEveryone && !can(account.role, 'publish')) throw forbidden();
 
   if (!Buffer.isBuffer(body) || body.length === 0) throw invalid();
   if (body.length > MEDIA_MAX_BYTES) throw new ApiError(413, 'media_too_large', FILE_TOO_LARGE.message, FILE_TOO_LARGE.key);
@@ -81,8 +83,9 @@ export async function readMedia(deps: MediaDeps, mediaId: string): Promise<{ dat
   const [file] = await deps.db
     .select({ storageKey: mediaFiles.storageKey, mime: mediaFiles.mime })
     .from(mediaFiles)
-    // Файлы личных сообщений по общему адресу не отдаются: только участникам переписки (модуль сообщений)
-    .where(and(eq(mediaFiles.id, mediaId), ne(mediaFiles.purpose, 'message_file')));
+    // Файлы личных сообщений по общему адресу не отдаются: только участникам переписки (модуль сообщений).
+    // Скриншоты поддержки тоже: на них могут быть чужие переписки (смотреть их будет админка)
+    .where(and(eq(mediaFiles.id, mediaId), notInArray(mediaFiles.purpose, ['message_file', 'support'])));
   if (!file) return null;
   const data = await deps.media.get(file.storageKey);
   return data ? { data, mime: file.mime } : null;

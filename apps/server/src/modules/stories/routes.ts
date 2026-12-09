@@ -1,6 +1,7 @@
 // Запросы МОДУЛЯ «Истории»: фото с подписью, которое живёт 24 часа.
 // Работают только с открытым профилем; ника комнат и personaId здесь не бывает.
 
+import { hitLimit } from '../../core/limits';
 import {
   API_PREFIX,
   createStoryReplyRequestSchema,
@@ -37,6 +38,7 @@ export function registerStoriesRoutes(app: FastifyInstance, { db, media }: { db:
   app.post(STORIES, async (request): Promise<OkResponse> => {
     const accountId = await accountOf(request);
     const me = await requireProfile(db, accountId, 'publish', 'new');
+    hitLimit('story', accountId);
     const input = createStoryRequestSchema.parse(request.body);
     await createStory(db, me, accountId, input, new Date());
     return { ok: true };

@@ -80,7 +80,8 @@ export const emailChangeCodes = pgTable('email_change_codes', {
 
 // Одноразовые коды на СВОЮ почту для действий с аккаунтом: удаление и «задать пароль» (у старых аккаунтов без пароля).
 // Одна запись на аккаунт и действие; удаляется вместе с аккаунтом
-export const ACCOUNT_CODE_PURPOSES = ['delete', 'set_password'] as const;
+// reset_password — «Забыли пароль?» на экране входа
+export const ACCOUNT_CODE_PURPOSES = ['delete', 'set_password', 'reset_password'] as const;
 export const accountCodes = pgTable(
   'account_codes',
   {
@@ -96,6 +97,14 @@ export const accountCodes = pgTable(
   (table) => [primaryKey({ columns: [table.accountId, table.purpose] })],
 );
 
+// «Забыли пароль?»: попытки ввести код на одну почту за сутки. Новый код счётчик не сбрасывает, поэтому код нельзя
+// перебирать, запрашивая новые. Строка заводится и для почты без аккаунта — ответы не отличаются. Хранится хеш почты
+export const passwordResetAttempts = pgTable('password_reset_attempts', {
+  emailHash: text('email_hash').primaryKey(),
+  attempts: integer('attempts').notNull(),
+  since: time('since').notNull(),
+});
+
 export const sessions = pgTable(
   'sessions',
   {
@@ -106,6 +115,11 @@ export const sessions = pgTable(
       .references(() => accounts.id, { onDelete: 'cascade' }),
     expiresAt: time('expires_at').notNull(),
     createdAt: time('created_at').notNull(),
+    // «Активные сеансы»: устройство по User-Agent, IP скрыт наполовину (как в истории входов), последняя активность.
+    // У сеансов, созданных до этих полей, — null («Неизвестное устройство»)
+    device: text('device'),
+    ipMasked: text('ip_masked'),
+    lastActiveAt: time('last_active_at'),
   },
   // «Завершить другие сеансы», смена пароля, удаление аккаунта
   (table) => [index('sessions_account_idx').on(table.accountId)],
@@ -361,4 +375,70 @@ export const loginEvents = pgTable(
     createdAt: time('created_at').notNull(),
   },
   (table) => [index('login_events_account_created_idx').on(table.accountId, table.createdAt)],
+);
+
+// ---------- Жалобы на профиль, объявление, тему и сообщение форума. Разбирать будет админ (админка — позже) ----------
+// Жалобы на посты и комментарии живут в своей таблице post_reports (модуль «Посты»).
+// Одна жалоба от человека на одно и то же: повторная не создаёт новую строку
+
+export const REPORT_TARGETS = ['profile', 'ad', 'forum_topic', 'forum_message'] as const;
+export const contentReports = pgTable(
+  'content_reports',
+  {
+    id: id(),
+    // Кто пожаловался. Удалили аккаунт — жалоба остаётся без автора (её всё равно нужно разобрать)
+    reporterProfileId: uuid('reporter_profile_id').references(() => profiles.id, { onDelete: 'set null' }),
+    targetType: text('target_type', { enum: REPORT_TARGETS }).notNull(),
+    // Без внешнего ключа: жалоба переживает удаление самой записи
+    targetId: uuid('target_id').notNull(),
+    // Автор записи (или сам профиль) на момент жалобы — чтобы админ мог принять меры и после удаления записи
+    targetAuthorProfileId: uuid('target_author_profile_id').references(() => profiles.id, { onDelete: 'set null' }),
+    reason: text('reason').notNull(),
+    details: text('details'),
+    status: text('status', { enum: ['new', 'closed'] })
+      .notNull()
+      .default('new'),
+    createdAt: time('created_at').notNull(),
+  },
+  (table) => [
+    uniqueIndex('content_reports_once_idx').on(table.reporterProfileId, table.targetType, table.targetId),
+    index('content_reports_status_created_idx').on(table.status, table.createdAt),
+  ],
+);
+
+// ---------- Обращения в поддержку и «Сообщить о проблеме». Читать будет админ (админка — позже) ----------
+
+export const SUPPORT_KINDS = ['support', 'problem'] as const;
+export const supportRequests = pgTable(
+  'support_requests',
+  {
+    id: id(),
+    // Удаление аккаунта удаляет и его обращения (правило 9)
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: SUPPORT_KINDS }).notNull(),
+    subject: text('subject').notNull(),
+    text: text('text').notNull(),
+    status: text('status', { enum: ['new', 'closed'] })
+      .notNull()
+      .default('new'),
+    createdAt: time('created_at').notNull(),
+  },
+  (table) => [index('support_requests_status_created_idx').on(table.status, table.createdAt)],
+);
+
+// Скриншоты к обращению (до 3): обычные фото с purpose = 'support'
+export const supportRequestMedia = pgTable(
+  'support_request_media',
+  {
+    requestId: uuid('request_id')
+      .notNull()
+      .references(() => supportRequests.id, { onDelete: 'cascade' }),
+    mediaId: uuid('media_id')
+      .notNull()
+      .references(() => mediaFiles.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.requestId, table.mediaId] })],
 );

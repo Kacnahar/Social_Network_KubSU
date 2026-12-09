@@ -31,6 +31,7 @@ import { ApiError } from '../../core/errors';
 import { friendIdsOf } from '../../core/friends/service';
 import { deleteMedia, type MediaDeps } from '../../core/media/service';
 import { loadAuthors } from '../../core/profile/service';
+import { fileContentReport } from '../../core/reports/service';
 import { isUniqueViolation, type Db, type DbOrTx, type Tx } from '../../db/client';
 import { adContacts, adFavorites, adPhotos, adViews, ads, mediaFiles, profiles } from '../../db/schema';
 
@@ -226,6 +227,13 @@ export async function getAd(db: Db, viewer: Viewer, adId: string, now: Date = ne
     await db.insert(adViews).values({ adId, profileId: viewer.profileId, day: statDay(now) }).onConflictDoNothing();
   }
   return (await toAds(db, [row], viewer, now))[0]!;
+}
+
+// Жалоба на объявление: только на видимое и чужое. Повторная от того же человека не дублируется
+export async function reportAd(db: Db, viewer: Viewer & { profileId: string }, adId: string, input: { reason: string; details?: string | undefined }, now: Date = new Date()): Promise<void> {
+  const row = await visibleRow(db, adId, viewer, now);
+  if (row.authorProfileId === viewer.profileId) throw new ApiError(400, 'validation_error', 'На себя пожаловаться нельзя', 'reports.self');
+  await fileContentReport(db, { reporterProfileId: viewer.profileId, targetType: 'ad', targetId: adId, targetAuthorProfileId: row.authorProfileId, ...input });
 }
 
 // Фото: только свои, загруженные для объявлений, и не прикреплённые к другому объявлению (к этому — можно)

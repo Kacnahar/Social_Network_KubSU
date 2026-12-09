@@ -60,6 +60,9 @@ export default function LoginScreen() {
     <AuthFormScreen title={t('auth.welcomeBack')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))}>
       <LabeledField label={t('auth.email')} value={email} onChangeText={setEmail} keyboardType="email-address" inputMode="email" autoCapitalize="none" autoComplete="email" placeholder="name@mail.ru" returnKeyType="next" blurOnSubmit={false} onSubmitEditing={() => passwordRef.current?.focus()} />
       <PasswordField label={t('auth.password')} value={password} onChangeText={setPassword} autoComplete="current-password" inputRef={passwordRef} returnKeyType="done" onSubmitEditing={() => void submit()} />
+      <Text accessibilityRole="link" onPress={() => router.push({ pathname: '/forgot-password', params: email.trim() ? { email: email.trim() } : {} })} style={[styles.forgot, { color: colors.muted }]}>
+        {t('auth.forgot.link')}
+      </Text>
       {error ? <Text accessibilityRole="alert" style={[type.subhead, { color: colors.danger }]}>{error}</Text> : null}
       <View style={styles.submit}>
         <SubmitButton title={t('auth.login')} onPress={() => void submit()} loading={loading} disabled={email.trim() === '' || password === ''} />
@@ -73,5 +76,6 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   submit: { marginTop: 10 },
+  forgot: { fontSize: 14, lineHeight: 20, alignSelf: 'flex-end', paddingVertical: 6, marginTop: -6 },
   link: { fontSize: 14, lineHeight: 20, textAlign: 'center', paddingVertical: 12, marginVertical: -4 },
 });

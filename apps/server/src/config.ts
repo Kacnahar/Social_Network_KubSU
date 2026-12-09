@@ -25,6 +25,8 @@ const envSchema = z.object({
   DEV_TEST_ACCOUNTS: flag.optional(),
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(120),
   AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
+  // Лимиты частоты действий (core/limits.ts). false — только для автотестов
+  ACTION_LIMITS: z.enum(['true', 'false']).default('true'),
   // Расписание по умолчанию: дни недели (1 — понедельник … 7 — воскресенье), пусто — не создавать
   SCHEDULE_WEEKDAYS: z.string().default('1,3,5'),
   SCHEDULE_TIME: z.string().regex(/^\d{1,2}:\d{2}$/).default('20:00'),
@@ -84,6 +86,7 @@ export type Config = {
   devTestAccounts: boolean;
   rateLimitPerMinute: number;
   authRateLimitPerMinute: number;
+  actionLimits: boolean;
   schedule: ScheduleConfig;
   // null — ключи не заданы: в разработке создаются автоматически, в продакшене напоминания выключены
   vapid: VapidConfig | null;
@@ -122,6 +125,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       throw new Error('DEV_SEED_INVITE_CODE нельзя задавать в продакшене');
     }
     if (parsed.DEV_TEST_ACCOUNTS) throw new Error('DEV_TEST_ACCOUNTS нельзя включать в продакшене');
+    if (parsed.ACTION_LIMITS === 'false') throw new Error('ACTION_LIMITS=false нельзя задавать в продакшене');
     if (parsed.DEV_LIVE_SLOT) throw new Error('DEV_LIVE_SLOT нельзя включать в продакшене');
     if (parsed.LIVEKIT_API_KEY === 'devkey') throw new Error('В продакшене нужны свои ключи LiveKit');
   }
@@ -197,5 +201,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     devSeedInviteCode: isProduction ? null : (parsed.DEV_SEED_INVITE_CODE ?? 'TEST-2026'),
     rateLimitPerMinute: parsed.RATE_LIMIT_PER_MINUTE,
     authRateLimitPerMinute: parsed.AUTH_RATE_LIMIT_PER_MINUTE,
+    actionLimits: parsed.ACTION_LIMITS === 'true',
   };
 }

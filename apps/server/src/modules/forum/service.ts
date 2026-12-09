@@ -28,6 +28,7 @@ import type { z } from 'zod';
 import { blockSidesOf, hasBlocked, isBlockedEitherWay, notBlockedBy, notBlockedWith, onBlock, unlessBlocked } from '../../core/blocks/service';
 import { notifySafely, removeNotificationsFor } from '../../core/notifications/service';
 import { forbidden, getAccountStanding, requireNotBanned } from '../../core/account';
+import { fileContentReport } from '../../core/reports/service';
 import { ApiError, unauthorized, validationError } from '../../core/errors';
 import { cleanFileName, matchesType, nameForType } from '../../core/media/files';
 import { perMinuteLimit } from '../../core/rateLimit';
@@ -513,6 +514,23 @@ export async function setTopicLike(db: Db, me: ProfileRef, topicId: string, like
   }
   const [total] = await db.select({ count }).from(forumTopicLikes).where(eq(forumTopicLikes.topicId, topicId));
   return { likeCount: total?.count ?? 0, likedByMe: liked };
+}
+
+// Жалобы на тему и сообщение: только на видимое и чужое. Повторная от того же человека не дублируется
+type ReportInput = { reason: string; details?: string | undefined };
+const selfReport = () => new ApiError(400, 'validation_error', 'На себя пожаловаться нельзя', 'reports.self');
+
+export async function reportTopic(db: Db, me: ProfileRef, topicId: string, input: ReportInput): Promise<void> {
+  const topic = await visibleTopicRow(db, topicId, me.profileId);
+  if (topic.authorProfileId === me.profileId) throw selfReport();
+  await fileContentReport(db, { reporterProfileId: me.profileId, targetType: 'forum_topic', targetId: topicId, targetAuthorProfileId: topic.authorProfileId, ...input });
+}
+
+export async function reportMessage(db: Db, me: ProfileRef, messageId: string, input: ReportInput): Promise<void> {
+  const message = await messageRow(db, messageId);
+  if (await messageHidden(db, message, me.profileId)) throw messageNotFound();
+  if (message.authorProfileId === me.profileId) throw selfReport();
+  await fileContentReport(db, { reporterProfileId: me.profileId, targetType: 'forum_message', targetId: messageId, targetAuthorProfileId: message.authorProfileId, ...input });
 }
 
 export async function setMessageLike(db: Db, me: ProfileRef, messageId: string, liked: boolean): Promise<LikeResponse> {

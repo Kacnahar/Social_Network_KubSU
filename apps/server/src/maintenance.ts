@@ -7,7 +7,7 @@ import { findAbandonedGuestIds } from './core/auth/service';
 import { purgeExpiredMailChanges } from './core/auth/credentials';
 import { purgeOldNotifications } from './core/notifications/service';
 import { deleteMedia, type MediaDeps } from './core/media/service';
-import { adPhotos, dmAttachments, events, forumMessageAttachments, forumTopicPhotos, mediaFiles, postPhotos, profiles, stories, storyLayerMedia } from './db/schema';
+import { adPhotos, dmAttachments, events, forumMessageAttachments, forumTopicPhotos, mediaFiles, postPhotos, profiles, stories, storyLayerMedia, supportRequestMedia } from './db/schema';
 import { purgeOldAds } from './modules/ads/service';
 import { sendDueReminders } from './modules/events/service';
 import { purgeExpiredForumTopics } from './modules/forum/service';
@@ -32,6 +32,7 @@ export async function purgeUnusedMedia(deps: MediaDeps, now: Date): Promise<numb
     .leftJoin(adPhotos, eq(adPhotos.mediaId, mediaFiles.id))
     .leftJoin(forumMessageAttachments, eq(forumMessageAttachments.mediaId, mediaFiles.id))
     .leftJoin(events, eq(events.coverMediaId, mediaFiles.id))
+    .leftJoin(supportRequestMedia, eq(supportRequestMedia.mediaId, mediaFiles.id))
     .where(
       and(
         lte(mediaFiles.createdAt, new Date(now.getTime() - UNUSED_MEDIA_AGE_MS)),
@@ -44,6 +45,7 @@ export async function purgeUnusedMedia(deps: MediaDeps, now: Date): Promise<numb
         isNull(adPhotos.adId),
         isNull(forumMessageAttachments.messageId),
         isNull(events.id),
+        isNull(supportRequestMedia.requestId),
       ),
     );
   for (const file of unused) await deleteMedia(deps, file.id);
