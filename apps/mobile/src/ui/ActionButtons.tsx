@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
 import { CommentIcon, HeartIcon, ShareIcon } from './icons';
-import { type, useColors, useReduceMotion } from './theme';
+import { type, useColors, useReduceMotion, circle } from './theme';
 import { t } from '../i18n';
 
 // Кнопки под постом и под комментарием: «нравится», «комментарии», «поделиться».
@@ -163,9 +163,7 @@ function Burst({ progress, size, color }: { progress: Animated.Value; size: numb
             key={i}
             style={{
               position: 'absolute',
-              width: dot,
-              height: dot,
-              borderRadius: dot / 2,
+              ...circle(dot),
               backgroundColor: color,
               opacity,
               transform: [{ translateX: x }, { translateY: y }, { scale }],

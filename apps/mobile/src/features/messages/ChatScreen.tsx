@@ -16,7 +16,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
 import { BlockIcon, CloseIcon, DotsIcon, GalleryIcon, SearchIcon, TrashIcon } from '../../ui/icons';
 import { RoleLabel } from '../../ui/RoleLabel';
-import { type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { showToast } from '../../ui/toastStore';
 import { PhotoViewer } from '../ads/detail/AdGallery';
 import { useBlockAction } from '../blocks/useBlockAction';
@@ -678,6 +678,6 @@ const styles = StyleSheet.create({
   threadEmpty: { flexGrow: 1, justifyContent: 'center' },
   older: { paddingVertical: 12 },
   day: { alignItems: 'center', marginVertical: 10 },
-  dayPill: { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3 },
+  dayPill: { ...rounded('md'), paddingHorizontal: 10, paddingVertical: 3 },
   cannot: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 24, paddingVertical: 16 },
 });

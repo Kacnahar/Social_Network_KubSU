@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { circle } from './theme';
 
 // Линейные иконки, нарисованные из простых фигур: библиотек иконок в проекте нет.
 // Цвет задаётся снаружи и следует теме. У иконок вкладок есть «залитый» вид для активной вкладки.
@@ -379,9 +380,9 @@ export function CakeIcon({ color }: { color: string }) {
 export function PeopleIcon({ color }: { color: string }) {
   return (
     <View style={styles.box}>
-      <View style={{ position: 'absolute', left: 5, top: 4, width: 8, height: 8, borderRadius: 4, borderWidth: W, borderColor: color }} />
+      <View style={{ position: 'absolute', left: 5, top: 4, ...circle(8), borderWidth: W, borderColor: color }} />
       <View style={{ position: 'absolute', left: 2.5, top: 14, width: 13, height: 6, borderWidth: W, borderBottomWidth: 0, borderTopLeftRadius: 6, borderTopRightRadius: 6, borderColor: color }} />
-      <View style={{ position: 'absolute', left: 15, top: 6, width: 6, height: 6, borderRadius: 3, borderWidth: W, borderColor: color }} />
+      <View style={{ position: 'absolute', left: 15, top: 6, ...circle(6), borderWidth: W, borderColor: color }} />
       <View style={{ position: 'absolute', left: 16, top: 14, width: 7, height: 5, borderWidth: W, borderBottomWidth: 0, borderTopLeftRadius: 4, borderTopRightRadius: 4, borderColor: color }} />
     </View>
   );
@@ -391,8 +392,8 @@ export function PeopleIcon({ color }: { color: string }) {
 export function OnlineIcon({ color }: { color: string }) {
   return (
     <View style={styles.box}>
-      <View style={{ position: 'absolute', width: 18, height: 18, borderRadius: 9, borderWidth: W, borderColor: color }} />
-      <View style={{ position: 'absolute', width: 7, height: 7, borderRadius: 3.5, backgroundColor: color }} />
+      <View style={{ position: 'absolute', ...circle(18), borderWidth: W, borderColor: color }} />
+      <View style={{ position: 'absolute', ...circle(7), backgroundColor: color }} />
     </View>
   );
 }
@@ -425,7 +426,7 @@ export function TrashIcon({ color }: { color: string }) {
 function TurnArrow({ color }: { color: string }) {
   return (
     <View style={styles.box}>
-      <View style={{ position: 'absolute', left: 3, top: 3, width: 18, height: 18, borderRadius: 9, borderWidth: W, borderColor: color, borderTopColor: 'transparent' }} />
+      <View style={{ position: 'absolute', left: 3, top: 3, ...circle(18), borderWidth: W, borderColor: color, borderTopColor: 'transparent' }} />
       <View style={{ position: 'absolute', left: 2.4, top: 3.2, width: 0, height: 0, borderLeftWidth: 4, borderRightWidth: 4, borderBottomWidth: 6.5, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: color, transform: [{ rotate: '45deg' }] }} />
     </View>
   );
@@ -639,13 +640,13 @@ const styles = StyleSheet.create({
   feedCard: { width: 19, height: 8, borderWidth: W, borderRadius: 3, marginVertical: 1 },
 
   tag: { width: 17, height: 17, borderWidth: W, borderRadius: 4, borderTopLeftRadius: 1, transform: [{ rotate: '45deg' }], marginTop: 3 },
-  tagHole: { position: 'absolute', left: 2.5, top: 2.5, width: 4, height: 4, borderRadius: 2 },
+  tagHole: { position: 'absolute', left: 2.5, top: 2.5, ...circle(4)},
 
-  lens: { width: 15, height: 15, borderRadius: 7.5, borderWidth: W, marginRight: 4, marginBottom: 4 },
+  lens: { ...circle(15), borderWidth: W, marginRight: 4, marginBottom: 4 },
   lensHandle: { position: 'absolute', right: 3, bottom: 4, width: W, height: 8, borderRadius: 1, transform: [{ rotate: '-45deg' }] },
 
-  gear: { width: 18, height: 18, borderRadius: 9, borderWidth: W, borderStyle: 'dashed' },
-  gearDot: { position: 'absolute', width: 6, height: 6, borderRadius: 3 },
+  gear: { ...circle(18), borderWidth: W, borderStyle: 'dashed' },
+  gearDot: { position: 'absolute', ...circle(6)},
 
   caseHandle: { width: 9, height: 5, borderWidth: W, borderBottomWidth: 0, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
   caseBody: { width: 20, height: 14, borderWidth: W, borderRadius: 4, justifyContent: 'center' },
@@ -670,23 +671,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 3,
   },
-  pinDot: { width: 5, height: 5, borderRadius: 2.5 },
+  pinDot: { ...circle(5)},
 
-  head: { width: 9, height: 9, borderRadius: 4.5, borderWidth: W, marginBottom: 2 },
+  head: { ...circle(9), borderWidth: W, marginBottom: 2 },
   shoulders: { width: 19, height: 9, borderWidth: W, borderTopLeftRadius: 9.5, borderTopRightRadius: 9.5, borderBottomLeftRadius: 3, borderBottomRightRadius: 3 },
 
   wave: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
 
   dots: { flexDirection: 'row', gap: 3, alignItems: 'center', justifyContent: 'center', width: 24, height: 24 },
-  dot: { width: 4, height: 4, borderRadius: 2 },
+  dot: { ...circle(4)},
 
   frame: { width: 21, height: 17, borderWidth: W, borderRadius: 4, overflow: 'hidden' },
-  sun: { position: 'absolute', left: 3, top: 2.5, width: 4, height: 4, borderRadius: 2 },
+  sun: { position: 'absolute', left: 3, top: 2.5, ...circle(4)},
   hill: { position: 'absolute', right: -1, bottom: -7, width: 12, height: 12, borderLeftWidth: W, borderTopWidth: W, borderTopLeftRadius: 2, transform: [{ rotate: '45deg' }] },
 
   cameraBump: { width: 8, height: 3, borderTopLeftRadius: 2, borderTopRightRadius: 2, marginBottom: -0.5 },
   cameraBody: { width: 22, height: 15, borderWidth: W, borderRadius: 4, alignItems: 'center', justifyContent: 'center' },
-  cameraLens: { width: 7, height: 7, borderRadius: 3.5, borderWidth: W },
+  cameraLens: { ...circle(7), borderWidth: W },
 
   gridWrap: { width: 21, flexDirection: 'row', flexWrap: 'wrap', gap: 3 },
   gridCell: { width: 9, height: 9, borderWidth: W, borderRadius: 2.5 },
@@ -702,21 +703,21 @@ const styles = StyleSheet.create({
   calendarPegRight: { right: 7 },
 
   sliderLine: { position: 'absolute', left: 2, width: 20, height: W, borderRadius: 1 },
-  sliderKnob: { position: 'absolute', width: 7, height: 7, borderRadius: 3.5, borderWidth: W, backgroundColor: 'transparent' },
+  sliderKnob: { position: 'absolute', ...circle(7), borderWidth: W, backgroundColor: 'transparent' },
   chevronBox: { width: 12, height: 20, alignItems: 'center', justifyContent: 'center' },
   chevronRight: { width: 8, height: 8, borderRightWidth: 2, borderTopWidth: 2, transform: [{ rotate: '45deg' }], marginLeft: -3 },
   bellBody: { width: 16, height: 15, borderWidth: W, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, marginTop: -2 },
   bellTongue: { position: 'absolute', bottom: 2, width: 6, height: 2.5, borderRadius: 1.5 },
   lockShackle: { width: 10, height: 9, borderWidth: W, borderBottomWidth: 0, borderTopLeftRadius: 5, borderTopRightRadius: 5, marginBottom: -1 },
   lockBody: { width: 16, height: 11, borderWidth: W, borderRadius: 3 },
-  ring20: { position: 'absolute', width: 20, height: 20, borderRadius: 10, borderWidth: W },
+  ring20: { position: 'absolute', ...circle(20), borderWidth: W },
   blockLine: { position: 'absolute', width: 18, height: W, borderRadius: 1, transform: [{ rotate: '-45deg' }] },
   globeMeridian: { position: 'absolute', width: 9, height: 20, borderRadius: 5, borderWidth: W },
   globeEquator: { position: 'absolute', width: 20, height: W },
   themeHalf: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 9 },
   mark: { fontSize: 13, lineHeight: 16, fontWeight: '600' },
 
-  storyRing: { position: 'absolute', width: 21, height: 21, borderRadius: 10.5, borderWidth: W, borderStyle: 'dashed' },
+  storyRing: { position: 'absolute', ...circle(21), borderWidth: W, borderStyle: 'dashed' },
 
   sendHead: { position: 'absolute', top: 6, width: 9, height: 9, borderLeftWidth: 2, borderTopWidth: 2, transform: [{ rotate: '45deg' }] },
   sendStem: { position: 'absolute', top: 6, width: 2, height: 13, borderRadius: 1 },

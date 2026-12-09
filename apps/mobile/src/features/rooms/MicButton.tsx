@@ -2,7 +2,7 @@ import { Mic, MicOff } from 'lucide-react-native';
 import { useRef } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { t } from '../../i18n';
-import { type, useColors, useReduceMotion } from '../../ui/theme';
+import { type, useColors, useReduceMotion, circle } from '../../ui/theme';
 
 const SIZE = 88;
 
@@ -53,6 +53,6 @@ export function MicButton({ enabled, busy, onPress, disabled = false, note = nul
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', gap: 12 },
-  button: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, alignItems: 'center', justifyContent: 'center' },
+  button: { ...circle(SIZE), alignItems: 'center', justifyContent: 'center' },
   caption: { textAlign: 'center' },
 });

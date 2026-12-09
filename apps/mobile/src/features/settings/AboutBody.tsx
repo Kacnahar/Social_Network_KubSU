@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { Share, StyleSheet, Text, View } from 'react-native';
 import { t } from '../../i18n';
 import { Emblem } from '../../ui/Emblem';
-import { radius, type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { openLink } from './HelpBody';
 import { NavRow, Section } from './parts';
 import { appAbout, APP_BUILD, appMadeFor, appName, APP_RATE_URL, appRights, appShareText, appSlogan, APP_VERSION, DOCS, SOCIALS, WHATS_NEW } from './settingsContent';
@@ -114,10 +114,10 @@ export function DocPage({ id }: { id: string }) {
 const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: 6, paddingTop: 8, paddingBottom: 20 },
   center: { textAlign: 'center' },
-  card: { padding: 16, gap: 8, borderRadius: radius.field, borderCurve: 'continuous' },
+  card: { padding: 16, gap: 8, ...rounded('xl') },
   footer: { alignItems: 'center', gap: 2, paddingTop: 28, paddingBottom: 12 },
   list: { gap: 16, paddingTop: 8 },
-  release: { gap: 6, padding: 14, borderRadius: radius.field, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth },
+  release: { gap: 6, padding: 14, ...rounded('xl'), borderWidth: StyleSheet.hairlineWidth },
   releaseHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   docSection: { gap: 6 },
 });

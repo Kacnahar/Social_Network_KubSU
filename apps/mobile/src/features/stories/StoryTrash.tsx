@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import Animated, { interpolate, interpolateColor, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
+import { circle } from '../../ui/theme';
 
 // Корзина внизу по центру, как в Instagram (reanimated, всё на потоке анимации).
 // drag 0..1 — выезд снизу; over 0..1 — слой над корзиной (растёт до 1.3×, белый фон, чёрная иконка, крышка приоткрыта на ~20°);
@@ -56,7 +57,7 @@ export function StoryTrash({ x, y, anim }: { x: number; y: number; anim: TrashAn
 }
 
 const styles = StyleSheet.create({
-  box: { position: 'absolute', width: TRASH_SIZE, height: TRASH_SIZE, borderRadius: TRASH_SIZE / 2, borderWidth: 1, borderColor: 'rgba(255,255,255,0.55)', alignItems: 'center', justifyContent: 'center' },
+  box: { position: 'absolute', ...circle(TRASH_SIZE), borderWidth: 1, borderColor: 'rgba(255,255,255,0.55)', alignItems: 'center', justifyContent: 'center' },
   layer: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   glyph: { width: 24, height: 24 },
 });

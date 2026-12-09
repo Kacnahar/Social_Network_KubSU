@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { radius, type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { getAddressIndex, searchAddresses, type KnownDistrict, type Suggestion } from './addressSearch';
 import { Collapsible } from './Collapsible';
 import { FloatingField } from './FloatingField';
@@ -98,7 +98,7 @@ export function AddressField({ value, onChangeText, onPickDistrict, label = t('a
 }
 
 const styles = StyleSheet.create({
-  list: { marginTop: 8, marginBottom: 4, borderRadius: radius.field, borderCurve: 'continuous', overflow: 'hidden' },
+  list: { marginTop: 8, marginBottom: 4, ...rounded('xl'), overflow: 'hidden' },
   scroll: { maxHeight: LIST_MAX_HEIGHT },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 14, paddingVertical: 8 },
   text: { flex: 1 },

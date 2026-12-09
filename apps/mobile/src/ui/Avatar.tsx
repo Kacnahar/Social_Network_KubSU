@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 import { mediaUrl } from '../lib/api';
-import { type, useColors } from './theme';
+import { type, useColors, circle } from './theme';
 import { t } from '../i18n';
 
 type AvatarProps = {
@@ -21,7 +21,7 @@ export function Avatar({ avatarUrl, localUri = null, name, size, busy = false }:
   useEffect(() => setFailed(false), [uri]);
 
   const initial = Array.from(name.trim())[0]?.toUpperCase() ?? '?';
-  const shape = { width: size, height: size, borderRadius: size / 2 };
+  const shape = circle(size);
 
   return (
     <View

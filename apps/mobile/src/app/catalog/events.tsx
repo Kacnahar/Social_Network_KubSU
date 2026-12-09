@@ -18,7 +18,7 @@ import { SlidersIcon } from '../../ui/icons';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
 import { SearchField } from '../../ui/SearchField';
 import { showToast } from '../../ui/toastStore';
-import { type, useColors } from '../../ui/theme';
+import { type, useColors, circle } from '../../ui/theme';
 
 // Афиша: события университета большими карточками по дням. «+» нет ни у кого: события добавляют только админы.
 // Данные с сервера; «Посмотреть» открывает окно события снизу
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   search: { flex: 1, minWidth: 0 },
   filter: { minWidth: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  dot: { position: 'absolute', top: 8, right: 8, width: 7, height: 7, borderRadius: 4 },
+  dot: { position: 'absolute', top: 8, right: 8, ...circle(7)},
   groupTitle: { fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.4, paddingTop: 14, paddingBottom: 8 },
   cardWrap: { paddingBottom: 14 },
   spinner: { paddingVertical: 48 },

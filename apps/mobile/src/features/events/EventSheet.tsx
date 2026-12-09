@@ -11,7 +11,7 @@ import { BottomSheet } from '../../ui/BottomSheet';
 import { ShareIcon } from '../../ui/icons';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
 import { showToast } from '../../ui/toastStore';
-import { radius, type, useColors } from '../../ui/theme';
+import { rounded, type, useColors, circle } from '../../ui/theme';
 import { useGuestInvite } from '../forum/GuestInvite';
 import { attendEvent, unattendEvent } from './api';
 import { coverUri } from './EventCover';
@@ -191,7 +191,7 @@ export function EventSheet({ event, canAttend, onClose, onChanged, remindLabel, 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 24, gap: 14 },
   head: { flexDirection: 'row', gap: 14 },
-  cover: { width: 84, height: 84, borderRadius: radius.field - 2, borderCurve: 'continuous' },
+  cover: { width: 84, height: 84, ...rounded('lg') },
   headText: { flex: 1, minWidth: 0, gap: 2 },
   block: { gap: 4 },
   moreLink: { alignSelf: 'flex-start', minHeight: 28, justifyContent: 'center' },
@@ -199,12 +199,12 @@ const styles = StyleSheet.create({
   going: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 36 },
   goingText: { fontWeight: '600' },
   faces: { flexDirection: 'row', alignItems: 'center' },
-  face: { borderWidth: 2, borderRadius: 16 },
+  face: { borderWidth: 2, ...circle(32) },
   actions: { flexDirection: 'row' },
-  main: { flex: 1, minHeight: 48, borderRadius: radius.field - 2, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
+  main: { flex: 1, minHeight: 48, ...rounded('lg'), alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
   mainText: { fontWeight: '700' },
   secondary: { flexDirection: 'row', gap: 10 },
-  small: { flex: 1, minHeight: 44, borderRadius: radius.control + 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  small: { flex: 1, minHeight: 44, ...rounded('lg'), alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   smallText: { fontWeight: '600' },
-  icon: { width: 48, minHeight: 44, height: 44, borderRadius: radius.control + 1, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 48, minHeight: 44, height: 44, ...rounded('lg'), alignItems: 'center', justifyContent: 'center' },
 });

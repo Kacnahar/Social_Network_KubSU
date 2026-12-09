@@ -7,7 +7,7 @@ import { Chips } from '../../ui/Chips';
 import { Screen, Title } from '../../ui/components';
 import { BackButton } from '../../ui/BackButton';
 import { IconButton } from '../../ui/IconButton';
-import { radius, type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 
 const GROUPS = EXAMPLE_GROUPS.map((value) => ({ value, label: value }));
 
@@ -59,7 +59,7 @@ export default function ScheduleScreen() {
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', marginBottom: -4 },
-  banner: { borderRadius: radius.field, paddingHorizontal: 14, paddingVertical: 10 },
+  banner: { ...rounded('xl'), paddingHorizontal: 14, paddingVertical: 10 },
   bannerText: { fontWeight: '600' },
   group: { gap: 8 },
   label: { fontWeight: '500', marginLeft: 4 },

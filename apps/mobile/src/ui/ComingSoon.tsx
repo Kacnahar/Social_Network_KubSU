@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Screen } from './components';
-import { type, useColors } from './theme';
+import { rounded, type, useColors, circle } from './theme';
 import { t } from '../i18n';
 
 // Экран-заглушка для раздела, которого ещё нет: крупная иконка, название и «Скоро»
@@ -27,9 +27,9 @@ export function ComingSoon({ title, text, icon }: { title: string; text: string;
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center', gap: 14 },
-  badge: { width: 112, height: 112, borderRadius: 56, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  badge: { ...circle(112), alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   icon: { transform: [{ scale: 2.2 }] },
   text: { textAlign: 'center' },
-  pill: { paddingHorizontal: 14, paddingVertical: 5, borderRadius: 999 },
+  pill: { paddingHorizontal: 14, paddingVertical: 5, ...rounded('sm') },
   pillText: { fontWeight: '600' },
 });

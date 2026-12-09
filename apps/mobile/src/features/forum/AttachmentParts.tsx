@@ -1,7 +1,7 @@
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { t } from '../../i18n';
 import { CloseIcon } from '../../ui/icons';
-import { darkColors, radius, type, useColors } from '../../ui/theme';
+import { darkColors, rounded, type, useColors, circle } from '../../ui/theme';
 import { FILE_KIND_LABEL, fileKind, formatSize, type Attachment } from './attachments';
 
 // Значок файла по типу: плитка с подписью PDF / DOC / XLS / ZIP / FILE
@@ -129,17 +129,17 @@ export function BubbleAttachments({ items, tone, onOpenImage, onOpenFile }: { it
 }
 
 const styles = StyleSheet.create({
-  badge: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  badge: { width: 40, height: 40, ...rounded('xs'), alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontWeight: '800', letterSpacing: 0.3 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, borderRadius: radius.field, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, ...rounded('xl'), borderWidth: StyleSheet.hairlineWidth },
   cardText: { flex: 1, minWidth: 0 },
   fileName: { fontWeight: '600' },
-  remove: { position: 'absolute', right: -5, top: -5, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 1, shadowRadius: 5, elevation: 2 },
+  remove: { position: 'absolute', right: -5, top: -5, ...circle(20), alignItems: 'center', justifyContent: 'center', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 1, shadowRadius: 5, elevation: 2 },
   strip: { flexGrow: 0 },
   stripContent: { gap: 10, paddingTop: 8, paddingRight: 6, paddingLeft: 2, paddingBottom: 2 },
-  thumb: { width: 56, height: 56, borderRadius: 10, borderCurve: 'continuous' },
+  thumb: { width: 56, height: 56, ...rounded('md') },
   bubbleWrap: { gap: 4, width: GRID },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, borderRadius: 10, overflow: 'hidden' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, ...rounded('sm'), overflow: 'hidden' },
   tile: { overflow: 'hidden' },
   tileImage: { width: '100%', height: '100%' },
   more: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },

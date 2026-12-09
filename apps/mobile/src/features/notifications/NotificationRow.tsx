@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { t } from '../../i18n';
 import { formatPostTime } from '../../lib/relativeTime';
 import { Avatar } from '../../ui/Avatar';
-import { type, useColors } from '../../ui/theme';
+import { type, useColors, circle } from '../../ui/theme';
 import { notificationParts } from './format';
 
 // Строка уведомления: аватар, «кто + что сделал» (имя жирным), начало текста серым и время. У непрочитанного слева точка
@@ -41,7 +41,7 @@ export const NotificationRow = memo(RowView);
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   dotSlot: { width: 8, height: 40, alignItems: 'center', justifyContent: 'center' },
-  dot: { width: 8, height: 8, borderRadius: 4 },
+  dot: { ...circle(8)},
   body: { flex: 1, minWidth: 0, gap: 3 },
   bold: { fontWeight: '700' },
 });

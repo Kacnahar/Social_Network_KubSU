@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { radius, type, useColors, useReduceMotion, useScheme } from '../../ui/theme';
+import { rounded, type, useColors, useReduceMotion, useScheme } from '../../ui/theme';
 
 const native = Platform.OS !== 'web';
 
@@ -83,8 +83,7 @@ export function SectionCard({ tone, title, caption, badge, preview, watermark, i
 const styles = StyleSheet.create({
   card: {
     minHeight: 132,
-    borderRadius: radius.field,
-    borderCurve: 'continuous',
+    ...rounded('xl'),
     padding: 16,
     gap: 3,
     overflow: 'hidden',
@@ -96,6 +95,6 @@ const styles = StyleSheet.create({
   mark: { position: 'absolute', right: -14, top: -8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontWeight: '700' },
-  badge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 },
+  badge: { ...rounded('sm'), paddingHorizontal: 8, paddingVertical: 2 },
   badgeText: { fontWeight: '600' },
 });

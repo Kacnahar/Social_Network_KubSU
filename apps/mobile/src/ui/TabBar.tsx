@@ -5,7 +5,7 @@ import { Glass, TAB_BAR } from './components';
 import { CatalogIcon, FeedIcon, MapIcon, ProfileIcon, VoiceIcon } from './icons';
 import { VoicePulse } from './VoicePulse';
 import { VoiceWaves } from './VoiceWaves';
-import { radius, type, useColors, useReduceMotion } from './theme';
+import { capsule, type, useColors, useReduceMotion, circle } from './theme';
 import { t } from '../i18n';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
@@ -141,7 +141,7 @@ export function TabBar({ state, navigateToTab, emitter, insets }: TabBarProps) {
   return (
     <View pointerEvents="box-none" style={[styles.anchor, { bottom: Math.max(insets.bottom, TAB_BAR.margin) }]}>
       <View pointerEvents="box-none" style={styles.column}>
-        <Glass cornerRadius={radius.pill} contentStyle={styles.bar}>
+        <Glass cornerRadius={capsule.borderRadius} contentStyle={styles.bar}>
           {/* Слой с подложкой: на всю панель, мерит её ширину */}
           <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={(event) => setBarWidth(event.nativeEvent.layout.width)}>
             {slot > 0 ? (
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   column: { width: '100%', maxWidth: 480, paddingHorizontal: 10 },
   bar: { flexDirection: 'row', alignItems: 'center', height: TAB_BAR.height, paddingHorizontal: 2 },
   itemWrap: { flex: 1 },
-  pill: { position: 'absolute', top: 7, bottom: 7, left: 0, borderRadius: radius.pill },
+  pill: { position: 'absolute', top: 7, bottom: 7, left: 0, ...capsule },
   iconStack: { width: 24, height: 24 },
   iconTop: { position: 'absolute', left: 0, top: 0 },
   item: { height: TAB_BAR.height, alignItems: 'center', justifyContent: 'center', gap: 3 },
@@ -242,5 +242,5 @@ const styles = StyleSheet.create({
   voiceLabel: { textAlign: 'center' },
   voiceAnchor: { position: 'absolute', left: 0, right: 0, top: -VOICE_LIFT, alignItems: 'center' },
   voiceShadow: { borderRadius: VOICE / 2, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 1, shadowRadius: 14, elevation: 6 },
-  voice: { width: VOICE, height: VOICE, borderRadius: VOICE / 2, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
+  voice: { ...circle(VOICE), borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
 });

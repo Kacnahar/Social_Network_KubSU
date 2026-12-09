@@ -1,9 +1,10 @@
+import './processShim';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarSpace } from '../../ui/components';
-import { useColors, useReduceMotion } from '../../ui/theme';
+import { useColors, useReduceMotion, rounded, circle } from '../../ui/theme';
 import { MapChrome } from './MapChrome';
 import { createControls, type MapMode } from './controls';
 import { STICK_RADIUS, createGestures, type StickView } from './gestures';
@@ -211,9 +212,9 @@ const MINI_WIDTH = 132;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, overflow: 'hidden' },
-  mini: { position: 'absolute', borderRadius: 12, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, backgroundColor: '#eee' },
+  mini: { position: 'absolute', ...rounded('lg'), overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, backgroundColor: '#eee' },
   me: { position: 'absolute', width: 18, height: 18, alignItems: 'center', justifyContent: 'center' },
-  meDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#e02424', borderWidth: 1.5, borderColor: '#fff' },
+  meDot: { ...circle(10), backgroundColor: '#e02424', borderWidth: 1.5, borderColor: '#fff' },
   meArrow: {
     position: 'absolute',
     top: -7,
@@ -228,14 +229,12 @@ const styles = StyleSheet.create({
   },
   stick: {
     position: 'absolute',
-    width: STICK_RADIUS * 2,
-    height: STICK_RADIUS * 2,
-    borderRadius: STICK_RADIUS,
+    ...circle(STICK_RADIUS * 2),
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  knob: { width: 52, height: 52, borderRadius: 26, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
+  knob: { ...circle(52), shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   source: { position: 'absolute' },
   sourceText: { fontSize: 11, lineHeight: 14 },
 });

@@ -8,7 +8,7 @@ import { noOutline } from '../../ui/components';
 import { CameraIcon, CloseIcon, GalleryIcon, SendIcon } from '../../ui/icons';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
 import { showToast } from '../../ui/toastStore';
-import { type, useColors, useReduceMotion } from '../../ui/theme';
+import { rounded, type, useColors, useReduceMotion, circle, bar } from '../../ui/theme';
 import { DraftStrip } from './AttachmentParts';
 import { ATTACHMENTS_MAX, FILE_TYPES, fileAttachment, fileProblem, imageAttachment, roomLeft, type Attachment } from './attachments';
 import { replyPreview } from './chat';
@@ -204,15 +204,15 @@ export function ReplyComposer({
 
 const styles = StyleSheet.create({
   composer: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8, paddingBottom: 8, gap: 6 },
-  box: { borderRadius: 12, borderCurve: 'continuous', paddingHorizontal: 8, paddingVertical: 4, gap: 4 },
+  box: { ...rounded('lg'), paddingHorizontal: 8, paddingVertical: 4, gap: 4 },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
   inputWrap: { flex: 1, minWidth: 0, overflow: 'hidden' },
   input: { flex: 1, paddingHorizontal: 6, paddingTop: INPUT_PAD, paddingBottom: INPUT_PAD, textAlignVertical: 'top' },
   mirror: { position: 'absolute', left: 0, right: 0, top: 0, opacity: 0, paddingHorizontal: 6, paddingTop: INPUT_PAD, paddingBottom: INPUT_PAD },
   clip: { width: 36, height: 32, alignItems: 'center', justifyContent: 'center' },
-  send: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  send: { ...circle(32), alignItems: 'center', justifyContent: 'center' },
   quote: { flexDirection: 'row', alignItems: 'stretch', gap: 10, paddingHorizontal: 4, minHeight: 40 },
-  quoteBar: { width: 3, borderRadius: 2 },
+  quoteBar: { width: 3, ...bar(3) },
   quoteText: { flex: 1, minWidth: 0, justifyContent: 'center' },
   quoteName: { fontWeight: '700' },
   quoteClose: { width: 28, alignItems: 'center', justifyContent: 'center' },

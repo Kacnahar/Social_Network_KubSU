@@ -8,7 +8,7 @@ import { useFail } from '../../lib/useFail';
 import { BackButton } from '../../ui/BackButton';
 import { Button } from '../../ui/components';
 import { LinkIcon } from '../../ui/icons';
-import { type, useColors } from '../../ui/theme';
+import { rounded, type, useColors, bar } from '../../ui/theme';
 import { PhotoViewer } from '../ads/detail/AdGallery';
 import { formatSize } from '../forum/attachments';
 import { getConversation, getMedia } from './api';
@@ -207,13 +207,13 @@ const styles = StyleSheet.create({
   tabsWrap: { marginTop: -4, borderBottomWidth: StyleSheet.hairlineWidth },
   tabs: { paddingHorizontal: 12, gap: 6 },
   tab: { paddingHorizontal: 10, paddingTop: 12, minHeight: 44 },
-  underline: { height: 2, borderRadius: 1, marginTop: 8 },
+  underline: { height: 2, ...bar(2), marginTop: 8 },
   content: { paddingBottom: 40 },
   month: { fontWeight: '700', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
   rowBody: { flex: 1, minWidth: 0 },
-  icon: { width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 44, height: 44, ...rounded('md'), alignItems: 'center', justifyContent: 'center' },
   empty: { textAlign: 'center', marginTop: 64 },
   more: { paddingVertical: 16 },
   errorBox: { alignItems: 'center', gap: 12, marginTop: 48, paddingHorizontal: 32 },

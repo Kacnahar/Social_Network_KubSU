@@ -5,7 +5,7 @@ import { t } from '../../i18n';
 import { Collapsible } from '../ads/Collapsible';
 import { CheckIcon } from '../../ui/icons';
 import { SearchField } from '../../ui/SearchField';
-import { radius, type, useColors, useReduceMotion } from '../../ui/theme';
+import { rounded, type, useColors, useReduceMotion } from '../../ui/theme';
 import { NavRow, Note, Section, ToggleRow } from './parts';
 import { usePref } from './prefs';
 import { translateIntro, TRANSLATE_LANGUAGES, translateNote, translateSampleOriginal, type TranslateLanguage } from './settingsContent';
@@ -126,9 +126,9 @@ export function TranslateLanguagePage() {
 }
 
 const styles = StyleSheet.create({
-  intro: { padding: 16, borderRadius: radius.field, borderCurve: 'continuous', marginTop: 4 },
+  intro: { padding: 16, ...rounded('xl'), marginTop: 4 },
   introText: { lineHeight: 21 },
-  sample: { marginHorizontal: 20, padding: 14, gap: 8, borderRadius: radius.field, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth },
+  sample: { marginHorizontal: 20, padding: 14, gap: 8, ...rounded('xl'), borderWidth: StyleSheet.hairlineWidth },
   link: { alignSelf: 'flex-start', minHeight: 24, justifyContent: 'center' },
   linkText: { fontWeight: '600' },
   page: { gap: 4, paddingTop: 4 },

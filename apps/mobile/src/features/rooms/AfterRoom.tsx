@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 import { t } from '../../i18n';
 import { Button, Screen } from '../../ui/components';
-import { type, useColors } from '../../ui/theme';
+import { type, useColors, rounded, circle } from '../../ui/theme';
 
 type AfterRoomProps = {
   // Ники тех, кто был в комнате вместе со мной (без меня)
@@ -79,9 +79,9 @@ export function AfterRoom({ nicknames, onDone }: AfterRoomProps) {
 const styles = StyleSheet.create({
   heading: { gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-  circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  circle: { ...circle(44), alignItems: 'center', justifyContent: 'center' },
   name: { flex: 1 },
-  note: { borderRadius: 20, padding: 16, gap: 4 },
+  note: { ...rounded('xl'), padding: 16, gap: 4 },
   noteTitle: { fontWeight: '600' },
   stub: { textAlign: 'center' },
 });

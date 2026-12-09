@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Checkbox } from '../../ui/Checkbox';
-import { radius, type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { asksAudienceIn, countActive, emptyFilters, FILTER_CATEGORIES, selectCategory, showCountText, TIME_TO_UNI_FILTERS, type AdFilters } from './adFilters';
 import { useAdsCount } from './store';
 import { Collapsible } from './Collapsible';
@@ -201,10 +201,10 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 14 },
   tiles: { gap: 8 },
   tileRow: { flexDirection: 'row', gap: 8 },
-  tile: { paddingHorizontal: 12, paddingVertical: 7, minHeight: 32, borderRadius: radius.control, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  tile: { paddingHorizontal: 12, paddingVertical: 7, minHeight: 32, ...rounded('md'), alignItems: 'center', justifyContent: 'center' },
   pair: { flexDirection: 'row', gap: 16 },
   half: { flex: 1 },
   block: { gap: 14, paddingTop: 10 },
   footer: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 12, borderTopWidth: StyleSheet.hairlineWidth },
-  apply: { minHeight: 50, borderRadius: 12, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  apply: { minHeight: 50, ...rounded('lg'), alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
 });

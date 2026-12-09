@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { noOutline } from './components';
 import { SearchIcon } from './icons';
-import { radius, type, useColors, useScheme } from './theme';
+import { rounded, type, useColors, useScheme } from './theme';
 
 // Строка поиска: лупа слева, без рамки; активная — чуть плотнее фон, как у остальных полей
 export function SearchField({ value, onChangeText, placeholder, autoFocus = false }: { value: string; onChangeText: (text: string) => void; placeholder: string; autoFocus?: boolean }) {
@@ -33,6 +33,6 @@ export function SearchField({ value, onChangeText, placeholder, autoFocus = fals
 }
 
 const styles = StyleSheet.create({
-  box: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, borderRadius: 10, borderCurve: 'continuous' },
+  box: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, ...rounded('lg') },
   input: { flex: 1, minHeight: 44, paddingVertical: 8 },
 });

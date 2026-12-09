@@ -9,7 +9,7 @@ import { Button, noOutline } from '../../ui/components';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { SearchIcon } from '../../ui/icons';
 import { RoleLabel } from '../../ui/RoleLabel';
-import { type, useColors } from '../../ui/theme';
+import { rounded, type, useColors, circle } from '../../ui/theme';
 import { showToast } from '../../ui/toastStore';
 import { useSignedIn } from '../../lib/session';
 import { useFail } from '../../lib/useFail';
@@ -276,11 +276,11 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 52, paddingRight: 8 },
   title: { flex: 1, textAlign: 'center' },
   new: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginBottom: 8, paddingHorizontal: 12, minHeight: 40, borderRadius: 12, borderCurve: 'continuous' },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginBottom: 8, paddingHorizontal: 12, minHeight: 40, ...rounded('lg') },
   searchInput: { flex: 1, minHeight: 40, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
-  ring: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  online: { position: 'absolute', right: 1, bottom: 1, width: 13, height: 13, borderRadius: 7, borderWidth: 2 },
+  ring: { ...circle(52), alignItems: 'center', justifyContent: 'center' },
+  online: { position: 'absolute', right: 1, bottom: 1, ...circle(13), borderWidth: 2 },
   body: { flex: 1, minWidth: 0, gap: 3 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   name: { flexShrink: 1 },

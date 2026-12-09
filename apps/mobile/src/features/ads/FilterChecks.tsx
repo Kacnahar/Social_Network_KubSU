@@ -3,7 +3,7 @@ import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 
 import { BottomSheet } from '../../ui/BottomSheet';
 import { ChevronRightIcon } from '../../ui/icons';
 import { Popover, PopoverItem, useAnchor, type Rect } from '../../ui/Popover';
-import { type, useColors, useReduceMotion } from '../../ui/theme';
+import { rounded, type, useColors, useReduceMotion, bar } from '../../ui/theme';
 import { groupKey, groupLeaves, groupState, groupSummary, multiSummary, toggleGroup, toggleLeaf, type FilterGroup, type GroupState } from './adFilters';
 import { toggleChoice } from './choices';
 import { Collapsible } from './Collapsible';
@@ -143,10 +143,10 @@ function Row({ label, state, onPress }: { label: string; state: GroupState; onPr
 }
 
 const styles = StyleSheet.create({
-  box: { borderWidth: 1.5, borderRadius: 5, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  box: { borderWidth: 1.5, ...rounded('xs'), alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   fill: { ...StyleSheet.absoluteFill },
   tick: { width: 10, height: 5, borderLeftWidth: 2, borderBottomWidth: 2, transform: [{ rotate: '-45deg' }], marginTop: -2 },
-  dash: { width: 10, height: 2, borderRadius: 1 },
+  dash: { width: 10, height: 2, ...bar(10) },
   list: { paddingHorizontal: 20, paddingBottom: 24 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
   rowSub: { paddingLeft: 32, minHeight: 44 },

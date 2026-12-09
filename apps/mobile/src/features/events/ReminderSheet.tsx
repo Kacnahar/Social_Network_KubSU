@@ -4,7 +4,7 @@ import { t } from '../../i18n';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Button } from '../../ui/components';
 import { CheckIcon } from '../../ui/icons';
-import { type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { TimeWheels, clampTime } from './TimeWheels';
 
 // Окно «Когда напомнить?» снизу: «За 30 минут», «За 2 часа», «За 1 день», «Своё время» (колёсики день · часы · минуты).
@@ -87,7 +87,7 @@ export function ReminderSheet({ visible, options, selected, customValue, customM
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 24, gap: 16 },
-  list: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, borderCurve: 'continuous', overflow: 'hidden' },
+  list: { borderWidth: StyleSheet.hairlineWidth, ...rounded('lg'), overflow: 'hidden' },
   row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
   rowText: { flex: 1 },
   custom: { gap: 12 },

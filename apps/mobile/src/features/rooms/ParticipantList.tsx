@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import { t } from '../../i18n';
 import { formatRemaining } from '../../mocks/voice';
-import { type, useColors, useReduceMotion } from '../../ui/theme';
+import { type, useColors, useReduceMotion, rounded, circle } from '../../ui/theme';
 import { ParticipantActions } from './ParticipantActions';
 import { useNow } from './useNow';
 import type { CallParticipant } from './voiceTypes';
@@ -23,7 +23,7 @@ function Wave({ size, delay, color }: { size: number; delay: number; color: stri
     return () => cancelAnimation(progress);
   }, [delay, progress]);
   const style = useAnimatedStyle(() => ({ opacity: 0.55 * (1 - progress.value), transform: [{ scale: 1 + 0.75 * progress.value }] }));
-  return <Animated.View pointerEvents="none" style={[styles.abs, { width: size, height: size, borderRadius: size / 2, borderWidth: 1, borderColor: color }, style]} />;
+  return <Animated.View pointerEvents="none" style={[styles.abs, { ...circle(size), borderWidth: 1, borderColor: color }, style]} />;
 }
 
 type NodeProps = { participant: CallParticipant; size: number; labelWidth: number; x: number; y: number; selected: boolean; onPress: () => void };
@@ -74,11 +74,11 @@ function Node({ participant, size, labelWidth, x, y, selected, onPress }: NodePr
             <Wave size={size} delay={WAVE_MS / 2} color={colors.text} />
           </>
         ) : null}
-        <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, borderColor: border, backgroundColor: selected ? colors.accentTint : colors.background, opacity: isLocallyMuted ? 0.4 : 1 }]}>
+        <View style={[styles.avatar, { ...circle(size), borderColor: border, backgroundColor: selected ? colors.accentTint : colors.background, opacity: isLocallyMuted ? 0.4 : 1 }]}>
           <Text style={[styles.letter, { color: colors.text, fontSize: size * 0.36, lineHeight: size * 0.46 }]}>{name.charAt(0).toUpperCase()}</Text>
         </View>
         {/* Яркое кольцо говорящего проявляется поверх тонкой рамки */}
-        <Animated.View pointerEvents="none" style={[styles.abs, { width: size, height: size, borderRadius: size / 2, borderWidth: 1.5, borderColor: colors.text }, ring]} />
+        <Animated.View pointerEvents="none" style={[styles.abs, { ...circle(size), borderWidth: 1.5, borderColor: colors.text }, ring]} />
         {isMuted || isLocallyMuted ? (
           <View style={[styles.badge, { backgroundColor: colors.background, borderColor: colors.border }]}>
             <MicOff color={colors.muted} size={11} strokeWidth={1.75} />
@@ -115,9 +115,9 @@ function Stage({ size, radius }: { size: number; radius: number }) {
   const halo = Math.min(size, orbit + 56);
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.centered]}>
-      <Animated.View style={[styles.abs, { width: halo, height: halo, borderRadius: halo / 2, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border }, outer]} />
-      <View style={[styles.abs, { width: orbit, height: orbit, borderRadius: radius, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border }]} />
-      <Animated.View style={[styles.abs, { width: core, height: core, borderRadius: core / 2, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border }, inner]} />
+      <Animated.View style={[styles.abs, { ...circle(halo), borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border }, outer]} />
+      <View style={[styles.abs, { ...circle(orbit), borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border }]} />
+      <Animated.View style={[styles.abs, { ...circle(core), borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border }, inner]} />
       {reduceMotion ? null : (
         <Animated.View style={[styles.abs, { width: orbit, height: orbit, alignItems: 'center' }, satellite]}>
           <View style={[styles.satellite, { backgroundColor: colors.text, shadowColor: colors.text }]} />
@@ -212,10 +212,10 @@ const styles = StyleSheet.create({
   avatarWrap: { alignItems: 'center', justifyContent: 'center' },
   avatar: { alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
   letter: { fontWeight: '300' },
-  badge: { position: 'absolute', right: -2, bottom: -2, width: 20, height: 20, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', right: -2, bottom: -2, ...circle(20), borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   name: { fontSize: 12, lineHeight: 16, letterSpacing: 0.2, maxWidth: '100%' },
-  satellite: { width: 5, height: 5, borderRadius: 2.5, marginTop: -2.5, shadowOpacity: 0.9, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } },
+  satellite: { ...circle(5), marginTop: -2.5, shadowOpacity: 0.9, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } },
   timer: { fontSize: 40, lineHeight: 46, fontWeight: '200', letterSpacing: 1, fontVariant: ['tabular-nums'] },
   count: { fontSize: 12, lineHeight: 16, letterSpacing: 0.4 },
-  panel: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: 16, gap: 10 },
+  panel: { ...rounded('xl'), borderWidth: StyleSheet.hairlineWidth, padding: 16, gap: 10 },
 });

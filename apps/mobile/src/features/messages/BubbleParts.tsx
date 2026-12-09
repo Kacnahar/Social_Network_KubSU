@@ -5,7 +5,7 @@ import { mediaUrl } from '../../lib/api';
 import { Avatar } from '../../ui/Avatar';
 import { CalendarIcon } from '../../ui/icons';
 import { RoleLabel } from '../../ui/RoleLabel';
-import { type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { formatPrice } from '../ads/ads';
 import { eventDay, eventTime } from '../events/eventsView';
 import { AdShareCard } from './AdShareParts';
@@ -160,19 +160,19 @@ export function ShareBlock({ share, color, soft, border, bubble }: { share: Shar
 }
 
 const styles = StyleSheet.create({
-  gif: { borderRadius: 10, overflow: 'hidden', alignSelf: 'flex-start' },
-  gifTag: { position: 'absolute', left: 6, top: 6, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 5, paddingHorizontal: 5, paddingVertical: 1 },
-  card: { borderWidth: 1, borderRadius: 10, padding: 8, maxWidth: 250 },
+  gif: { ...rounded('md'), overflow: 'hidden', alignSelf: 'flex-start' },
+  gifTag: { position: 'absolute', left: 6, top: 6, backgroundColor: 'rgba(0,0,0,0.45)', ...rounded('xs'), paddingHorizontal: 5, paddingVertical: 1 },
+  card: { borderWidth: 1, ...rounded('md'), padding: 8, maxWidth: 250 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   post: { gap: 6, width: 240 },
   postAuthor: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  postPhoto: { width: '100%', height: 140, borderRadius: 8 },
+  postPhoto: { width: '100%', height: 140, ...rounded('sm') },
   text: { flexShrink: 1, minWidth: 0 },
   nameLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   bold: { fontWeight: '700' },
   story: { gap: 4, alignSelf: 'flex-start' },
-  storyThumb: { width: 72, height: 128, borderRadius: 8 },
+  storyThumb: { width: 72, height: 128, ...rounded('sm') },
   storyText: { alignItems: 'center', justifyContent: 'center', padding: 6 },
   storyTextLabel: { fontSize: 9, lineHeight: 12, fontWeight: '600', textAlign: 'center' },
-  eventIcon: { width: 36, height: 36, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  eventIcon: { width: 36, height: 36, ...rounded('sm'), alignItems: 'center', justifyContent: 'center' },
 });

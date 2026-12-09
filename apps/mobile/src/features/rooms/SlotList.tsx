@@ -5,7 +5,7 @@ import { formatSlotStart, formatTimeUntil } from './slotTime';
 import type { SlotsState } from './useSlots';
 import { t } from '../../i18n';
 import { Body, Button, ErrorText, Separator } from '../../ui/components';
-import { type, useColors } from '../../ui/theme';
+import { type, useColors, circle } from '../../ui/theme';
 
 const MAX_SLOTS = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -66,6 +66,6 @@ const styles = StyleSheet.create({
   row: { gap: 2 },
   slotTitle: { fontWeight: '500' },
   liveRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  liveDot: { width: 8, height: 8, borderRadius: 4 },
+  liveDot: { ...circle(8)},
   live: { fontWeight: '600' },
 });

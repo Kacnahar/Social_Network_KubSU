@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useFrameCallback, useSharedValue, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { t } from '../../i18n';
-import { useColors, useReduceMotion } from '../../ui/theme';
+import { useColors, useReduceMotion, circle } from '../../ui/theme';
 import { MicIcon } from '../messages/MessageIcons';
 
 // Большая кнопка микрофона по центру Войса. Открыто: кнопка бьётся как сердце (двойной удар, период 1,5 с), а на каждый удар
@@ -119,7 +119,7 @@ export function VoiceMic({ active, onPress, disabledLabel, onTap }: Props) {
 
 const styles = StyleSheet.create({
   wrap: { width: SIZE, height: SIZE, alignItems: 'center', justifyContent: 'center' },
-  button: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, alignItems: 'center', justifyContent: 'center' },
+  button: { ...circle(SIZE), alignItems: 'center', justifyContent: 'center' },
   // Круги лежат в центре, рисуются размером кнопки и растут масштабом до ×2,8
-  ring: { position: 'absolute', width: SIZE, height: SIZE, borderRadius: SIZE / 2, borderWidth: 1.2 },
+  ring: { position: 'absolute', ...circle(SIZE), borderWidth: 1.2 },
 });

@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { ChevronRightIcon } from '../../ui/icons';
-import { radius, type, useColors, useReduceMotion, useScheme } from '../../ui/theme';
+import { rounded, type, useColors, useReduceMotion, useScheme } from '../../ui/theme';
 
 const native = Platform.OS !== 'web';
 
@@ -60,12 +60,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 14,
     paddingHorizontal: 16,
-    borderRadius: radius.field,
-    borderCurve: 'continuous',
+    ...rounded('xl'),
     shadowOffset: { width: 0, height: 4 },
     shadowRadius: 12,
   },
   cardTall: { minHeight: 110 },
-  icon: { width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 44, height: 44, ...rounded('md'), alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, gap: 2 },
 });

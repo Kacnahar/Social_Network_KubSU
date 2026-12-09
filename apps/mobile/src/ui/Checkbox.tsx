@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { type, useColors } from './theme';
+import { rounded, type, useColors } from './theme';
 
 // Галочка с подписью; нажимается вся строка
 export function Checkbox({ label, checked, onChange, compact = false }: { label: string; checked: boolean; onChange: (checked: boolean) => void; compact?: boolean }) {
@@ -23,8 +23,8 @@ export function Checkbox({ label, checked, onChange, compact = false }: { label:
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 32, marginLeft: 4 },
-  box: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  box: { width: 24, height: 24, ...rounded('sm'), borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   rowCompact: { marginLeft: 0, minHeight: 44 },
-  boxCompact: { width: 20, height: 20, borderRadius: 5, borderWidth: 1.5 },
+  boxCompact: { width: 20, height: 20, ...rounded('xs'), borderWidth: 1.5 },
   tick: { width: 11, height: 6, borderLeftWidth: 2, borderBottomWidth: 2, transform: [{ rotate: '-45deg' }], marginTop: -2 },
 });

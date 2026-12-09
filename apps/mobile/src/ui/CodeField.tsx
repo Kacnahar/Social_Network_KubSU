@@ -1,7 +1,7 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { noOutline } from './components';
-import { radius, type, useColors } from './theme';
+import { rounded, type, useColors } from './theme';
 
 type CodeFieldProps = {
   label: string;
@@ -85,8 +85,7 @@ const styles = StyleSheet.create({
     aspectRatio: 0.82,
     maxHeight: 68,
     borderWidth: 1,
-    borderRadius: radius.field,
-    borderCurve: 'continuous',
+    ...rounded('lg'),
     alignItems: 'center',
     justifyContent: 'center',
   },

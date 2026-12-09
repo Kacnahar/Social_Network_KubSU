@@ -9,7 +9,7 @@ import { useSignedIn } from '../../lib/session';
 import { useFail } from '../../lib/useFail';
 import { Avatar } from '../../ui/Avatar';
 import { Body, Button, Card, CardTitle, ErrorText } from '../../ui/components';
-import { radius, type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { banAccount, dismissPostReport, removeReportedRecord, unbanAccount } from './api';
 import { BanControl } from './BanControl';
 import { ACCOUNT_BAN_DAY_OPTIONS, offenderBannedText, photoPreview, postReportTitle, postReporterLabel, reportsOnTargetNote, resolutionLabel } from './format';
@@ -153,9 +153,9 @@ export function PostReportCard({ report, now, onDone }: Props) {
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   // Сплошная тонированная вставка: стекло на стекло не кладём
-  record: { borderRadius: radius.field, borderCurve: 'continuous', padding: 12, gap: 10 },
+  record: { ...rounded('xl'), padding: 12, gap: 10 },
   author: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
   authorName: { flexShrink: 1 },
   thumbs: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  thumb: { width: THUMB, height: THUMB, borderRadius: radius.field, borderCurve: 'continuous' },
+  thumb: { width: THUMB, height: THUMB, ...rounded('lg') },
 });

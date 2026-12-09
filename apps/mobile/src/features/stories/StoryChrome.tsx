@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { circle } from '../../ui/theme';
 
 // Кнопки и подложки поверх истории. История может быть любого цвета (даже белой), поэтому значки белые, у круглых кнопок
 // полупрозрачная тёмная подложка (чёрный 35%) и мягкая тень, а сверху и снизу экрана — лёгкое затемнение (ступенями вместо градиента).
@@ -16,7 +17,7 @@ export function ChromeButton({ onPress, label, children, active = false, size = 
       disabled={disabled}
       hitSlop={6}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, { width: size, height: size, borderRadius: size / 2, backgroundColor: active ? 'rgba(0,0,0,0.6)' : CHROME_DIM, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 }, active && styles.activeRing, style]}
+      style={({ pressed }) => [styles.button, { ...circle(size), backgroundColor: active ? 'rgba(0,0,0,0.6)' : CHROME_DIM, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 }, active && styles.activeRing, style]}
     >
       {children}
     </Pressable>

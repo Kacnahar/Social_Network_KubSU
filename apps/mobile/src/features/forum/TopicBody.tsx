@@ -4,7 +4,7 @@ import { formatPostTime } from '../../lib/relativeTime';
 import { LikeButton } from '../../ui/ActionButtons';
 import { Avatar } from '../../ui/Avatar';
 import { CommentIcon } from '../../ui/icons';
-import { radius, type, useColors } from '../../ui/theme';
+import { rounded, type, useColors } from '../../ui/theme';
 import { TickIcon } from './ForumIcons';
 import { categoryLabel, isSolved, type Topic } from './forum';
 
@@ -81,13 +81,13 @@ const styles = StyleSheet.create({
   who: { flex: 1, minWidth: 0, gap: 1 },
   nameLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { flexShrink: 1 },
-  teacher: { paddingHorizontal: 7, paddingVertical: 1, borderRadius: 8, flexShrink: 0 },
+  teacher: { paddingHorizontal: 7, paddingVertical: 1, ...rounded('sm'), flexShrink: 0 },
   teacherText: { fontWeight: '600' },
-  solved: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 8 },
+  solved: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, ...rounded('sm') },
   solvedText: { fontWeight: '600' },
   photoScroll: { marginHorizontal: -20 },
   photos: { gap: 8, paddingHorizontal: 20 },
-  photo: { width: 220, height: 220, borderRadius: radius.field, borderCurve: 'continuous' },
+  photo: { width: 220, height: 220, ...rounded('lg') },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 22, marginLeft: -2 },
   count: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   rule: { height: StyleSheet.hairlineWidth, marginHorizontal: -20, marginTop: 2 },

@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { radius, type, useColors } from './theme';
+import { innerRadius, radius, rounded, type, useColors } from './theme';
 
 type SegmentedProps<T extends string> = {
   options: readonly { value: T; label: string }[];
@@ -7,7 +7,7 @@ type SegmentedProps<T extends string> = {
   onChange: (value: T) => void;
 };
 
-// Переключатель в стиле Apple: «таблетки» в общей тонированной капсуле, выбранная — сплошная
+// Переключатель в стиле Apple: сегменты в общей тонированной подложке, выбранный — сплошной
 export function Segmented<T extends string>({ options, value, onChange }: SegmentedProps<T>) {
   const colors = useColors();
   return (
@@ -32,6 +32,6 @@ export function Segmented<T extends string>({ options, value, onChange }: Segmen
 }
 
 const styles = StyleSheet.create({
-  capsule: { flexDirection: 'row', padding: 4, borderRadius: radius.pill, gap: 4 },
-  pill: { flex: 1, minHeight: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  capsule: { flexDirection: 'row', padding: 4, ...rounded('xl'), gap: 4 },
+  pill: { flex: 1, minHeight: 48, borderRadius: innerRadius(radius.xl, 4), borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
 });

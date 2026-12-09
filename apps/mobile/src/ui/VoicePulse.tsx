@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
-import { useReduceMotion } from './theme';
+import { useReduceMotion, circle } from './theme';
 
 // Как «оживает» круглая кнопка «Войс», пока вкладка открыта. Выбор одной строкой:
 //   'pulse' — вариант А, «пульс динамика»: круг мягко увеличивается до 1,07 и возвращается (цикл 1,4 с);
@@ -71,8 +71,8 @@ export function VoicePulse({ active, size, color, mode = VOICE_ANIMATION, childr
     <View style={{ width: size, height: size }}>
       {mode === 'rings' ? (
         <>
-          <Animated.View pointerEvents="none" style={[styles.ring, { width: size, height: size, borderRadius: size / 2, borderColor: color }, ringStyle(ringA)]} />
-          <Animated.View pointerEvents="none" style={[styles.ring, { width: size, height: size, borderRadius: size / 2, borderColor: color }, ringStyle(ringB)]} />
+          <Animated.View pointerEvents="none" style={[styles.ring, { ...circle(size), borderColor: color }, ringStyle(ringA)]} />
+          <Animated.View pointerEvents="none" style={[styles.ring, { ...circle(size), borderColor: color }, ringStyle(ringB)]} />
         </>
       ) : null}
       <Animated.View style={{ transform: [{ scale }] }}>{children}</Animated.View>

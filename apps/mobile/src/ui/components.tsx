@@ -18,7 +18,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { radius, type, useColors, useReduceMotion, useReduceTransparency, useScheme } from './theme';
+import { radius, rounded, type, useColors, useReduceMotion, useReduceTransparency, useScheme } from './theme';
 
 // Настоящее «жидкое стекло» есть только на iOS 26+; на остальных платформах — размытие с подсветкой края
 const liquidGlass = isLiquidGlassAvailable();
@@ -121,7 +121,7 @@ type GlassProps = {
 };
 
 // Стеклянная поверхность: родное стекло на iOS 26+, размытие в остальных случаях, сплошная при «Понижении прозрачности»
-export function Glass({ children, style, contentStyle, cornerRadius = radius.card }: GlassProps) {
+export function Glass({ children, style, contentStyle, cornerRadius = radius.xl }: GlassProps) {
   const colors = useColors();
   const scheme = useScheme();
   const solid = useReduceTransparency();
@@ -319,8 +319,8 @@ export function Button({ title, onPress, variant = 'primary', loading = false, d
           isPlain && styles.buttonPlain,
           size === 'compact' && styles.buttonCompact,
           size === 'thin' && styles.buttonThin,
-          square && { borderRadius: radius.control },
-          rect && !isPlain && { borderRadius: 11, minHeight: 50, width: '100%' },
+          square && rounded('md'),
+          rect && !isPlain && { ...rounded('lg'), minHeight: 50, width: '100%' },
           variant === 'outline' && { borderWidth: 1, borderColor: colors.border },
           { backgroundColor: background, opacity: inactive ? 0.45 : pressed ? 0.8 : 1 },
         ]}
@@ -373,8 +373,7 @@ const styles = StyleSheet.create({
   inputBox: {
     minHeight: 58,
     borderWidth: 1,
-    borderRadius: radius.field,
-    borderCurve: 'continuous',
+    ...rounded('lg'),
     justifyContent: 'center',
   },
   // Подпись в покое стоит на месте текста; с текстом или фокусом уезжает наверх и уменьшается
@@ -388,7 +387,7 @@ const styles = StyleSheet.create({
   button: {
     minHeight: 50,
     paddingHorizontal: 20,
-    borderRadius: radius.pill,
+    ...rounded('lg'),
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -396,6 +395,6 @@ const styles = StyleSheet.create({
   rectText: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
   buttonCompact: { minHeight: 42, paddingHorizontal: 12 },
   buttonCompactText: { ...type.subhead, fontWeight: '600' },
-  buttonThin: { minHeight: 38, paddingHorizontal: 2, borderRadius: radius.control },
+  buttonThin: { minHeight: 38, paddingHorizontal: 2, ...rounded('md') },
   buttonThinText: { ...type.footnote, fontSize: 12, letterSpacing: -0.2, fontWeight: '600' },
 });
