@@ -121,5 +121,5 @@ export default function ForgotPasswordScreen() {
 
 const styles = StyleSheet.create({
   submit: { marginTop: 10 },
-  link: { fontSize: 14, lineHeight: 20, textAlign: 'center', paddingVertical: 12, marginVertical: -4 },
+  link: { ...type.subhead, textAlign: 'center', paddingVertical: 12, marginVertical: -4 },
 });

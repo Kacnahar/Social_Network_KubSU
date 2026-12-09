@@ -15,7 +15,7 @@ import { noOutline } from '../../ui/components';
 import { LikeButton } from '../../ui/ActionButtons';
 import { CloseIcon, HeartIcon, SendIcon, ShareIcon, TrashIcon } from '../../ui/icons';
 import { showToast } from '../../ui/toastStore';
-import { darkColors, type, useReduceMotion, rounded, radius, bar } from '../../ui/theme';
+import { darkColors, type, useReduceMotion, rounded, radius, bar, onMedia } from '../../ui/theme';
 import type { Gif } from '../gif/gifs';
 import { GifSheet } from '../gif/GifPicker';
 import { deleteStory, getStoryViewers, markStoryViewed, replyToStory, setStoryLike } from './api';
@@ -265,7 +265,7 @@ export function StoryViewer({ group, onClose }: { group: StoryGroup; onClose: ()
         <View pointerEvents="box-none" style={[styles.top, { paddingTop: insets.top + 8 }]}>
           <View style={styles.bars} pointerEvents="none">
             {stories.map((item, i) => (
-              <View key={item.storyId} style={[styles.track, { backgroundColor: 'rgba(255,255,255,0.35)' }]}>
+              <View key={item.storyId} style={[styles.track, { backgroundColor: onMedia.track }]}>
                 {i < index || (i === index && reduceMotion) ? (
                   <View style={[styles.fill, { width: '100%', backgroundColor: VIEWER_TEXT }]} />
                 ) : i === index ? (
@@ -414,7 +414,7 @@ const styles = StyleSheet.create({
   views: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
   visIcon: { marginLeft: 4 },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  inputBox: { flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', ...rounded('lg'), borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', paddingHorizontal: 12 },
+  inputBox: { flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', ...rounded('lg'), borderWidth: 1, borderColor: onMedia.line, paddingHorizontal: 12 },
   input: { flex: 1, minHeight: 44, paddingVertical: 8 },
-  sendInside: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  sendInside: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
 });
